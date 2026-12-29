@@ -426,6 +426,21 @@ def generate(cfg, work, ff, only=(), force=False):
         print(sc["id"], f"{duration(ff, out):.1f}s", f"({len(chunks)} part{'s' if len(chunks) > 1 else ''})", flush=True)
 
 
+def lufs(ff, path):
+    """Integrated loudness of a file (EBU R128), for linear gain staging. Silence reads as -70."""
+    err = subprocess.run([ff, "-hide_banner", "-i", path, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, errors="replace").stderr
+    m = re.findall(r"I:\s+(-?[\d.]+) LUFS", err)
+    return max(float(m[-1]), -70.0) if m else -70.0
+
+
+def stream_duration(ff, path, kind):
+    """Length of the first video ("v") or audio ("a") stream, read by remuxing it to null (fast, no decode)."""
+    err = subprocess.run([ff, "-hide_banner", "-i", path, "-map", f"0:{kind}:0", "-c", "copy", "-f", "null", "-"],
+                         capture_output=True, text=True, errors="replace").stderr
+    h, m, sec = re.findall(r"time=(\d+):(\d+):([\d.]+)", err)[-1]
+    return int(h) * 3600 + int(m) * 60 + float(sec)
+
+
 def duration(ff, path):
     err = subprocess.run([ff, "-i", path], capture_output=True, text=True).stderr
     h, m, s = err.split("Duration: ")[1].split(",")[0].split(":")

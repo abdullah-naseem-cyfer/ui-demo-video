@@ -7,6 +7,7 @@
   python demo.py voice  <storyboard.json> [ids] [--force]   generate narration (cached by text + voice)
   python demo.py record <storyboard.json> [ids] [--draft]   record scenes (--draft: no audio, estimated timing)
   python demo.py sheet  <storyboard.json> [ids]  contact sheet PNG per recorded scene, for review
+  python demo.py sync   <storyboard.json> [ids]  per cue: word time, action fire and land times, how far the picture leads
   python demo.py join   <storyboard.json>        final MP4 with fades, chapters and an SRT file
   python demo.py login  <storyboard.json> --until <url-part>   log in by hand once, save the session for recording
   python demo.py all    <storyboard.json>        voice + record + join
@@ -20,6 +21,7 @@ from safepath import asset_path, contained  # noqa: E402
 
 FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
 LEAD, TAIL, CPS = 0.5, 0.8, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
+PAINT = 0.05  # evaluate -> repaint -> screencast frame latency, measured with scripts/synctest.py
 # LEAD + TAIL - transition (0.45 s) leaves ~0.85 s of breath between scenes, and lets a transition sit in silence.
 
 
@@ -251,7 +253,7 @@ def action_lead(a, cfg):
     """Seconds to fire an action before its cue word, so its visible result lands with the word.
 
     "lead": ms on the action overrides; otherwise motion that has to travel first starts early by its travel time
-    (moveclick: move + 60 ms to the click, move: the move, zoom/unzoom: half the ease), plus the global
+    (moveclick: move + 60 ms to the click, move: the move, zoom/unzoom: the ease), plus the global
     "sync_lead_ms" (default 150) so the picture leads the word slightly. Captions never lead."""
     g = cfg.get("sync_lead_ms", 150)
     if isinstance(a, list):
@@ -259,7 +261,7 @@ def action_lead(a, cfg):
     if a.get("lead") is not None:
         return a["lead"] / 1000
     travel = (a.get("ms", 450) + 60 if "moveclick" in a else a.get("ms", 600) if "move" in a
-              else a.get("ms", 900) / 2 if ("zoom" in a or "unzoom" in a) else 0)
+              else a.get("ms", 900) if ("zoom" in a or "unzoom" in a) else 0)
     return (travel + g) / 1000
 
 
@@ -371,6 +373,7 @@ def cmd_record(cfg, ids, draft=False):
             json.dump(sorted(events, key=lambda e: e["t"]), open(os.path.join(edir, sid + ".json"), "w"), indent=0)
             if cfg.get("captions", True):
                 sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
+            sched = [(max(0.0, t - PAINT), js) for t, js in sched]  # a call shows up on screen ~PAINT s after it is made
             sched.sort(key=lambda x: x[0])
             fdir = os.path.join(cfg["_work"], "frames", sid)
             assert os.path.commonpath([os.path.realpath(cfg["_work"]), os.path.realpath(fdir)]) == os.path.realpath(cfg["_work"])
@@ -422,13 +425,32 @@ def cmd_record(cfg, ids, draft=False):
             else:
                 # adelay writes real silence; -itsoffset only shifted timestamps, which loudnorm then discarded (voice early by LEAD)
                 aud = ["-i", os.path.join(cfg["_work"], "audio", sid + ".mp3")]
+                # linear gain to -16 LUFS (measured), not a dynamic loudnorm that rides the first syllables
+                mp3 = os.path.join(cfg["_work"], "audio", sid + ".mp3")
                 flt = (f"[0:v]{vf}[v];[1:a]aresample=48000,adelay={int(LEAD * 1000)}:all=1,apad,atrim=0:{total:.3f},"
-                       f"loudnorm=I=-16:TP=-1.5:LRA=11:linear=true,aresample=48000,asetpts=PTS-STARTPTS[a]")
+                       f"volume={-16 - tts.lufs(FF, mp3):.2f}dB,alimiter=limit=0.84:level=disabled,asetpts=PTS-STARTPTS[a]")
             subprocess.run([FF, "-y", "-loglevel", "error", *vid, *aud, "-filter_complex", flt, "-map", "[v]", "-map", "[a]",
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
                             "-t", f"{total:.3f}", outp], check=True)
+            dv, da = tts.stream_duration(FF, outp, "v"), tts.stream_duration(FF, outp, "a")
+            if abs(dv - da) > 0.03 + 1 / cfg["fps"]:
+                raise SystemExit(f"{sid}: A/V length mismatch, video {dv:.3f}s audio {da:.3f}s")
             shutil.rmtree(fdir, ignore_errors=True)
             print(sid, f"{total:.1f}s", "(draft)" if draft else "", "->", outp, flush=True)
+
+
+def cmd_sync(cfg, ids):
+    """Per cue: when the word is spoken, when the action fires and when its visible result lands (all scene seconds)."""
+    for sid in ids:
+        sc = scene(cfg, sid); text, st, en = timings(cfg, sid)
+        print(sid)
+        for at, act in sc.get("cues", []):
+            word = LEAD + cue_time(text, st, at, sid)
+            for a in act if isinstance(act, list) else [act]:
+                lead = action_lead(a, cfg); fire = max(0.0, word - lead)
+                land = fire + lead - cfg.get("sync_lead_ms", 150) / 1000 + ((a.get("after", 0) or 0) / 1000 if isinstance(a, dict) else 0)
+                verb = next(iter(a), "?") if isinstance(a, dict) else "group"
+                print(f"  {str(at)[:28]:30} word {word:6.2f}  fire {fire:6.2f}  lands {land:6.2f}  picture leads {(word - land) * 1000:+5.0f} ms  {verb}")
 
 
 def cmd_sheet(cfg, ids):
@@ -521,6 +543,8 @@ def main(argv):
         cmd_record(cfg, ids, "--draft" in flags)
     elif cmd == "sheet":
         cmd_sheet(cfg, ids)
+    elif cmd == "sync":
+        cmd_sync(cfg, ids)
     elif cmd == "join":
         cmd_join(cfg)
     elif cmd == "cost":

@@ -22,7 +22,7 @@ FONT_DIRS = ["C:/Windows/Fonts", "/System/Library/Fonts", "/Library/Fonts", "/us
              "/usr/share/fonts/TTF", os.path.expanduser("~/.fonts")]
 VENC = ["-c:v", "libx264", "-preset", "medium", "-crf", "18", "-pix_fmt", "yuv420p", "-color_range", "tv", "-r", str(FPS), "-movflags", "+faststart"]
 # Synthesised sound effects (lavfi, no assets, no licences): short enveloped sine/noise bursts.
-SFX = {"click": "aevalsrc='0.5*sin(2*PI*2300*t)*exp(-t*170)+0.25*(random(0)*2-1)*exp(-t*320)':d=0.06:s=48000",
+SFX = {"click": "aevalsrc='0.22*sin(2*PI*2600*t)*exp(-t*220)+0.08*(random(0)*2-1)*exp(-t*400)':d=0.05:s=48000,highpass=f=900",
        "key": "aevalsrc='0.28*(random(0)*2-1)*exp(-t*420)+0.12*sin(2*PI*1400*t)*exp(-t*260)':d=0.045:s=48000",
        "whoosh": "anoisesrc=d=0.6:c=pink:a=0.6:r=48000,bandpass=f=900:width_type=o:w=2,afade=t=in:d=0.28:curve=qsin,afade=t=out:st=0.28:d=0.32:curve=qsin"}
 
@@ -119,8 +119,11 @@ def render(FF, master, mfile, fmt, W, H, path):
                     "-vf", fit(fmt, W, H), "-c:a", "copy"] + VENC + [path], check=True)
 
 
-def plan(cfg, scene, FF, segs):
-    """Ordered clips as (path, duration, chapter title, scene id or None, transition into it, overlap seconds)."""
+def plan(cfg, scene, FF, segs, speech=lambda sid, d: (d, 0.0)):
+    """Ordered clips as (path, duration, chapter title, scene id or None, transition into it, overlap seconds).
+
+    speech(sid, d) -> (first word, last word) in clip seconds. An overlap never exceeds the silence on either side,
+    minus 60 ms, so a transition never covers a word."""
     dflt, dms = cfg.get("transition", "fade"), cfg.get("transition_ms", 450)
     clips = []
     if cfg.get("intro"):
@@ -135,11 +138,41 @@ def plan(cfg, scene, FF, segs):
         kind = src.get("transition", dflt) if i else "cut"
         if kind not in XFADE and kind not in ALLOWED:
             raise SystemExit(f"Unknown transition {kind!r}. Use one of: {', '.join(sorted(set(XFADE) | ALLOWED))}")
-        sec = 0.0 if kind == "cut" else min(src.get("transition_ms", dms) / 1000, 0.45 * d, 0.45 * out[-1][1])
+        first, _ = speech(sid, d)
+        room = min(first, out[-1][1] - out[-1][6]) - 0.06 if i else 0.0
+        sec = 0.0 if kind == "cut" else min(src.get("transition_ms", dms) / 1000, 0.45 * d, 0.45 * out[-1][1], room)
         if sec < 0.04:
             kind, sec = "cut", 0.0
-        out.append((p, d, title, sid, kind, sec))
+        out.append((p, d, title, sid, kind, sec, speech(sid, d)[1]))
     return out
+
+
+def runs(text, st, en, lead, gap=0.7):
+    """Speech runs [(start, end)] in clip seconds: non-space characters merged across pauses shorter than gap."""
+    out = []
+    for k, ch in enumerate(text):
+        if ch.isspace():
+            continue
+        a, b = lead + st[k], lead + max(en[k], st[k])
+        if out and a - out[-1][1] < gap:
+            out[-1][1] = max(out[-1][1], b)
+        else:
+            out.append([a, b])
+    return [tuple(r) for r in out]
+
+
+def duck_expr(talk, db, up=0.35, down=0.6):
+    """ffmpeg volume expression: full bed in gaps, -db under speech. Ramps start `up` s before a word and release over
+    `down` s after it, so the bed breathes instead of pumping; gaps shorter than up+down stay ducked."""
+    merged = []
+    for a, b in sorted(talk):
+        if merged and a - up - merged[-1][1] < down:
+            merged[-1][1] = max(merged[-1][1], b)
+        else:
+            merged.append([a, b])
+    depth = 1 - 10 ** (-db / 20)
+    terms = "+".join(f"clip((t-{a - up:.3f})/{up},0,1)*clip(({b + down:.3f}-t)/{down},0,1)" for a, b in merged)
+    return f"1-{depth:.4f}*min(1,{terms})"
 
 
 def timeline(clips):
@@ -154,7 +187,7 @@ def timeline(clips):
 def sfx_events(cfg, clips, starts):
     """[(kind, seconds on the final timeline)] from events/<scene>.json plus one whoosh per transition."""
     sf, ev = cfg.get("sfx") or {}, []
-    for i, (p, d, title, sid, kind, sec) in enumerate(clips):
+    for i, (p, d, title, sid, kind, sec, _) in enumerate(clips):
         if sf.get("transitions", True) and kind != "cut":
             ev.append(("whoosh", max(0.0, starts[i] + sec / 2 - 0.3)))  # whoosh peaks mid-transition
         f = os.path.join(cfg["_work"], "events", f"{sid}.json")
@@ -162,8 +195,8 @@ def sfx_events(cfg, clips, starts):
             continue
         for e in json.load(open(f, encoding="utf-8")):
             t = starts[i] + float(e.get("t", 0))
-            if e.get("type") == "click":
-                ev.append(("click", t))
+            if e.get("type") == "click":  # the ripple paints a frame after the click: tick with it
+                ev.append(("click", t + float(sf.get("click_delay_ms", 30)) / 1000))
             elif e.get("type") == "key":
                 ev.append(("key", t))
             elif e.get("type") == "type":  # a burst of soft ticks for the typing duration
@@ -180,12 +213,25 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     out = os.path.join(cfg["_dir"], cfg.get("output", "demo.mp4")); os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     fmt, res = cfg.get("format", "16:9"), cfg.get("resolution", "1080p")
     W, H = out_size(fmt, res)
-    clips = plan(cfg, scene, FF, segs)
+    sp = {}  # sid -> speech runs [(start, end)] in clip seconds, from the narration timings
+    for s in cfg["scenes"]:
+        if os.path.exists(os.path.join(cfg["_work"], "audio", s["id"] + ".json")):
+            text, st, en = timings(cfg, s["id"])
+            sp[s["id"]] = runs(text, st, en, LEAD)
+    speech = lambda sid, d: (sp[sid][0][0], sp[sid][-1][1]) if sp.get(sid) else (d, 0.0)
+    clips = plan(cfg, scene, FF, segs, speech)
     starts, D = timeline(clips)
+    talk = [(starts[i] + a, starts[i] + b) for i, c in enumerate(clips) for a, b in sp.get(c[3]) or []]
+    report = []
+    for i in range(1, len(clips)):
+        before = starts[i] - (starts[i - 1] + clips[i - 1][6])  # last word of the previous clip -> picture cut
+        after = speech(clips[i][3], clips[i][1])[0]
+        report.append(f"  boundary {i}: {clips[i - 1][2][:24]!r} -> {clips[i][2][:24]!r}  {clips[i][4]} {clips[i][5] * 1000:.0f} ms  "
+                      f"silence before {before * 1000:.0f} ms, after {min(after, clips[i][1]) * 1000:.0f} ms")
 
     # chapters + SRT on the overlapped (shortened) timeline
     meta, srt = [";FFMETADATA1", f"title={cfg.get('title', '')}"], []
-    for i, (p, d, title, sid, kind, sec) in enumerate(clips):
+    for i, (p, d, title, sid, kind, sec, _) in enumerate(clips):
         end = starts[i + 1] if i + 1 < len(clips) else D
         meta += ["[CHAPTER]", "TIMEBASE=1/1000", f"START={int(starts[i] * 1000)}", f"END={int(end * 1000)}", f"title={title}"]
         if sid and os.path.exists(os.path.join(cfg["_work"], "audio", sid + ".json")):
@@ -199,16 +245,22 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     for i, (p, d, *_r) in enumerate(clips):
         inputs += ["-i", p]
         g.append(f"[{i}:v]scale=1920:1080:out_range=tv,setsar=1,format=yuv420p,tpad=stop_mode=clone:stop_duration=2,trim=end={d:.3f},setpts=PTS-STARTPTS,fps={FPS},settb=AVTB[v{i}]")
-        g.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur={d:.3f},atrim=end={d:.3f},asetpts=PTS-STARTPTS[a{i}]")
+        a0 = clips[i][5] / 2 if i else 0.0
+        a1 = d - (clips[i + 1][5] / 2 if i + 1 < len(clips) else 0.0)
+        fades = (",afade=in:d=0.04" if i else "") + (f",afade=out:st={a1 - a0 - 0.04:.3f}:d=0.04" if i + 1 < len(clips) else "")
+        g.append(f"[{i}:a]aformat=sample_rates=48000:channel_layouts=stereo,apad=whole_dur={d:.3f},atrim=start={a0:.3f}:end={a1:.3f},"
+                 f"asetpts=PTS-STARTPTS{fades}[a{i}]")
     va, aa = "v0", "a0"
     for i in range(1, len(clips)):
         kind, sec = clips[i][4], clips[i][5]
         if kind == "cut":
-            g += [f"[{va}][v{i}]concat=n=2:v=1:a=0[vx{i}]", f"[{aa}][a{i}]concat=n=2:v=0:a=1[ax{i}]"]
+            g.append(f"[{va}][v{i}]concat=n=2:v=1:a=0[vx{i}]")
         else:
-            g += [f"[{va}][v{i}]xfade=transition={XFADE.get(kind, kind)}:duration={sec:.3f}:offset={starts[i]:.3f}[vx{i}]",
-                  f"[{aa}][a{i}]acrossfade=d={sec:.3f}:c1=tri:c2=tri[ax{i}]"]
-        va, aa = f"vx{i}", f"ax{i}"
+            g.append(f"[{va}][v{i}]xfade=transition={XFADE.get(kind, kind)}:duration={sec:.3f}:offset={starts[i]:.3f}[vx{i}]")
+        va = f"vx{i}"
+    # Voice is never crossfaded: each clip's audio is cut at the middle of its overlap, which plan() keeps in silence.
+    g.append("".join(f"[a{i}]" for i in range(len(clips))) + f"concat=n={len(clips)}:v=0:a=1[ax]")
+    aa = "ax"
     g.append(f"[{va}]fade=in:st=0:d=0.5,fade=out:st={max(0, D - 0.8):.3f}:d=0.8[vm]")
     g.append(f"[{aa}]afade=in:st=0:d=0.3,afade=out:st={max(0, D - 0.8):.3f}:d=0.8[voice]")
     buses = ["voice"]
@@ -218,14 +270,14 @@ def join(cfg, FF, LEAD, scene, timings, captions):
         mf = asset_path(cfg, mus["file"])
         if not os.path.exists(mf):
             raise SystemExit(f"music file not found: {mf}")
-        k = inputs.count("-i"); inputs += ["-stream_loop", "-1", "-i", mf]
+        # Back-timed: a track longer than the video starts late so its own ending lands on the outro.
+        mlen = tts.duration(FF, mf)
+        k = inputs.count("-i"); inputs += (["-ss", f"{mlen - D:.3f}", "-i", mf] if mlen > D else ["-stream_loop", "-1", "-i", mf])
+        gain = float(mus.get("lufs", -22)) - tts.lufs(FF, mf)  # bed level where nobody speaks (default -22 LUFS)
+        env = duck_expr(talk, float(mus.get("duck_db", 9))) if mus.get("duck", True) and talk else "1"
         g.append(f"[{k}:a]aformat=sample_rates=48000:channel_layouts=stereo,atrim=end={D:.3f},asetpts=PTS-STARTPTS,"
-                 f"volume={float(mus.get('volume', 0.12))},afade=in:st=0:d=1.5,afade=out:st={max(0, D - 2.5):.3f}:d=2.5[bed]")
-        if mus.get("duck", True):  # voice is the sidechain: the bed dips whenever someone speaks
-            g += ["[voice]asplit[vo][sc]", "[bed][sc]sidechaincompress=threshold=0.02:ratio=10:attack=15:release=400[bd]"]
-            buses = ["vo", "bd"]
-        else:
-            buses.append("bed")
+                 f"volume={gain:.2f}dB,volume='{env}':eval=frame,afade=in:st=0:d=1.5,afade=out:st={max(0, D - 2.5):.3f}:d=2.5[bed]")
+        buses.append("bed")
 
     sf = cfg.get("sfx")
     ev = sfx_events(cfg, clips, starts) if sf else []
@@ -248,7 +300,9 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     if len(buses) > 1:
         g.append("".join(f"[{b}]" for b in buses) + f"amix=inputs={len(buses)}:duration=first:normalize=0[mix]")
         buses = ["mix"]
-    g.append(f"[{buses[0]}]loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[am]")
+    # The voice bus is already -16 LUFS (per scene, linear, in record). A dynamic loudnorm here would pump the music up
+    # in every pause, so the mix only gets a true-peak limiter.
+    g.append(f"[{buses[0]}]alimiter=limit=0.84:attack=5:release=80:level=disabled,aresample=48000[am]")
 
     ci = inputs.count("-i"); inputs += ["-i", mfile]
     master = out if (fmt, res) == ("16:9", "1080p") else os.path.join(segs, "_master.mp4")
@@ -261,6 +315,10 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     subprocess.run([FF, "-y", "-loglevel", "error"] + inputs + fc + ["-map", "[vm]", "-map", "[am]",
                     "-map_metadata", str(ci), "-map_chapters", str(ci), "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
                    + VENC + [master], check=True)
+    va_, aa_ = tts.stream_duration(FF, master, "v"), tts.stream_duration(FF, master, "a")
+    if abs(va_ - aa_) > 0.03 + 1 / FPS:
+        raise SystemExit(f"A/V length mismatch in {master}: video {va_:.3f}s, audio {aa_:.3f}s")
+    print("\n".join(report))
     if master != out:
         render(FF, master, mfile, fmt, W, H, out)
 
@@ -289,4 +347,4 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     kinds = sorted({c[4] for c in clips[1:]})
     print(f"{out}  {int(D // 60)}:{D % 60:04.1f}  {W}x{H}  {os.path.getsize(out) / 1048576:.1f} MB  "
           f"({len(clips)} chapters, transitions: {', '.join(kinds) or 'none'}{', music' if mus else ''}"
-          f"{f', {len(ev)} sfx' if ev else ''}, -16 LUFS)" + (f"  + {', '.join(extras)}" if extras else ""))
+          f"{f', {len(ev)} sfx' if ev else ''}, voice -16 LUFS)" + (f"  + {', '.join(extras)}" if extras else ""))

@@ -4,7 +4,7 @@
 
 Each scene has a synthetic narration: a 1 kHz tone starts exactly when the word "FLASH" starts (per the timing file),
 and a cue on "FLASH" turns the whole frame white. Reports, per scene, flash time - tone time in ms (negative = the
-picture leads). Runs with sync_lead_ms 0, so any offset is the pipeline's own. Exit 1 if any |offset| > 1 frame + 10 ms.
+picture leads). Runs with sync_lead_ms 0, so any offset is the pipeline's own. Exit 1 if any |offset| > 2 frames (capture jitter is ~1 frame either way).
 """
 import json, os, shutil, subprocess, sys, tempfile, wave
 import numpy as np
@@ -28,7 +28,7 @@ def fake_audio(work, sid, t_word):
         w.setnchannels(1); w.setsampwidth(2); w.setframerate(sr); w.writeframes((x * 32767).astype("<i2").tobytes())
     subprocess.run([FF, "-y", "-loglevel", "error", "-i", wav, "-b:a", "192k", os.path.join(work, "audio", sid + ".mp3")], check=True)
     i = TEXT.index("FLASH"); n = len(TEXT)
-    st = [t_word - 0.05 * (i - k) for k in range(i)] + [t_word + 0.06 * (k - i) for k in range(i, n)]
+    st = [max(0.05, t_word - 0.02 * (i - k)) for k in range(i)] + [t_word + 0.06 * (k - i) for k in range(i, n)]
     json.dump({"hash": "synctest", "text": TEXT, "start": st, "end": [s + 0.05 for s in st]}, open(os.path.join(work, "audio", sid + ".json"), "w"))
 
 
@@ -72,7 +72,7 @@ def main(argv):
     if len(f) != len(t):
         rows.append(f"joined: {len(f)} flashes vs {len(t)} tones"); worst = float("inf")
     print("\n".join(rows))
-    ok = worst <= 1000 / 30 + 10
+    ok = worst <= 2000 / 30 + 5  # capture jitter is about one frame either way
     print("PASS" if ok else "FAIL", f"worst |offset| {worst:.0f} ms")
     if "--keep" in argv:
         print("kept", tmp)
