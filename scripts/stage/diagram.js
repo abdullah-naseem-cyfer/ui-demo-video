@@ -746,10 +746,11 @@ D.dfocus = (ids, o = {}) => when(() => {
   return 'ok';
 });
 
-// before/after money shot: old steps fly into the new one. {"dmerge": ["copy", "search", "status"], "into": "bulk"}
+// before/after money shot: old steps fly into the new one. {"dmerge": ["copy", "search", "status"], "to": "bulk"}
+// ("to", not "into": demo.py routes any action with an "into" key to its own D.into verb.)
 D.dmerge = (ids, o = {}) => when(() => {
-  const into = targets(String(o.into))[0];
-  if (!into) return 'nf:diagram ' + o.into;
+  const dest = o.to ?? o.into, into = targets(String(dest))[0];
+  if (!into) return 'nf:diagram ' + dest;
   const b = into.el._n, from = list(ids).map(id => targets(String(id))[0]).filter(Boolean);
   if (from.length < list(ids).length) return 'nf:diagram ' + list(ids).join(',');
   const ms = o.ms || 800, st = o.stagger ?? 90;
@@ -838,7 +839,7 @@ D.dlink = (arg, o = {}) => {
     if (me.stop || !el.isConnected) return;
     const fr = iframe.getBoundingClientRect(), sx = fr.width / iframe.offsetWidth, sy = fr.height / iframe.offsetHeight, r = el.getBoundingClientRect();
     const x = fr.left + r.left * sx - 8, y = fr.top + r.top * sy - 8, w = r.width * sx + 16, h = r.height * sy + 16;
-    const anc = t.el.querySelector('.ring') || t.el, nb = anc.getBoundingClientRect(), a = [nb.right + 4, nb.top + nb.height / 2], b = [x - 4, y + h / 2];
+    const nb = t.el.getBoundingClientRect(), a = [nb.right + 4, nb.top + nb.height / 2], b = [x - 4, y + h / 2];
     const k = Math.max(60, (b[0] - a[0]) * .45);
     cn.setAttribute('d', `M${a}C${a[0] + k},${a[1]} ${b[0] - k},${b[1]} ${b}`);
     Object.entries({x, y, width: w, height: h}).forEach(([kk, v]) => bx.setAttribute(kk, v));

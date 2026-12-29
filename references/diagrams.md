@@ -131,7 +131,7 @@ It writes `.demo-work/icons/<slug>.json` (path + official colour) and `NOTICES.t
 | dpulse | `{"dpulse": "a", "times": 2}` | ring pulse without dimming |
 | dflow | `{"dflow": ["store", "sys", "cust"], "icon": "mail"}`, `null` | a packet travels the edges, looping; `icon` makes it an icon disc; `delay`, `speed`, `ms`, `once: true` |
 | dstrike | `{"dstrike": "copy"}`, `{"dstrike": "copy", "line": true}`, `null` | retire a step: 35% opacity, grayscale, 8px left; optional thin neutral line |
-| dmerge | `{"dmerge": ["copy", "search", "status"], "into": "bulk"}` | the listed nodes fly into the target and fade; the target pops in and pulses |
+| dmerge | `{"dmerge": ["copy", "search", "status"], "to": "bulk"}` | the listed nodes fly into the target (use `to`; an `into` key would be taken by the core `into` verb) and fade; the target pops in and pulses |
 | dlabel | `{"dlabel": ["bulk", "2 clicks"], "tone": "accent", "icon": "zap"}` | text pill on the node corner (after the label for compare rows); `tone`: `accent`, `alert`, `muted` |
 | dbadge | `{"dbadge": ["slack", "check"]}` | symbol badge: `check`, `x`, `alert`, `lock`, `sparkle`, `shield`, `clock`, `zap`, `star` |
 | dsuccess | `{"dsuccess": "bulk"}`, `{"dsuccess": null}` | small green check with a ray burst (on a node, or centred) |
@@ -158,7 +158,7 @@ Unknown ids return `nf:diagram <id>`, so `demo.py check` lists them. In v1 two-p
           ["select rows", {"dreveal": "select"}], ["add to project", {"dreveal": "bulk"}], ["Two steps", {"dlabel": ["bulk", "2 clicks"], "tone": "accent"}]]}
 ```
 
-Or collapse instead of strike: `["fold into one", {"dmerge": ["copy", "search", "status"], "into": "bulk"}]`. For a cold open, `tally` ("twenty clicks", `dtally`) then `loop` ("five times round", `dspin`) then `compare` tells the whole story without a flowchart.
+Or collapse instead of strike: `["fold into one", {"dmerge": ["copy", "search", "status"], "to": "bulk"}]`. For a cold open, `tally` ("twenty clicks", `dtally`) then `loop` ("five times round", `dspin`) then `compare` tells the whole story without a flowchart.
 
 **Integration hub**: `assets/diagram-templates/integration-hub.json`, then one packet per spoken tool: `{"dflow": ["shopify", "app"], "icon": "cart"}`, `{"dflow": ["app", "slack"], "icon": "bell"}` and `{"dbadge": ["slack", "check"]}`.
 
