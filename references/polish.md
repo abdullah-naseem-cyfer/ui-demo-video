@@ -9,6 +9,9 @@ A demo looks professional when the viewer never has to search the screen. Every 
 - **Speed:** 400–650 ms per move. Long trips (across the screen) up to 800 ms. Several quick moves in a row read as frantic; cut actions instead.
 - **Zoom with purpose:** zoom when the thing being discussed is smaller than about a fifth of the frame. Scale 1.4–1.8 for a panel, up to 2.2 for a single control. Never zoom past where text stays crisp.
 - **Unzoom before travelling.** Moving the cursor to something outside the zoomed area means `unzoom` first (600–900 ms), then move.
+- **Auto camera for flows:** `"camera": "auto"` zooms in on each click and typed field and drifts out when idle, so a click-through needs no zoom cues. Keep manual `zoom` for a held detail shot; don't mix both in the same moment. See `camera.md`.
+- **One pointer at a time:** spotlight, callout, box or arrow, never two at once. Clear it (`{"annotate": null}`, `{"spotlight": null}`) when the voice moves on.
+- **Frame it:** `"frame": "browser"` with a `url_label` reads as a real product; `"phone"` for mobile viewports. Use `"scale": 2` and `"fps": 60` for the final take.
 - **Let things land.** After a click that opens something, give it a beat (cue the next action to the next phrase, not the same word).
 
 ## Layers and labels
@@ -37,7 +40,7 @@ Open `.demo-work/<name>/sheets/<scene>.png` for each scene and check:
 2. Did every click visibly land on the intended control (ring on the right element, the expected panel or menu open next)?
 3. Is anything important cut off by the zoom or hidden behind the caption, chip or tag?
 4. Is the right chip showing for the version on screen?
-5. Any dev UI, "needs backend" notes, real customer data, error toasts or loading spinners in frame?
+5. Any real emails, names or phone numbers that should be blurred (`{"blur": "css:…"}`)? Any dev UI, "needs backend" notes, real customer data, error toasts or loading spinners in frame?
 6. Do the captions read cleanly (digits, names, no odd breaks)?
 7. Is the first frame of each scene a sensible starting point (not mid-transition)?
 8. On cards: do the items appear in time with the voice, and is the text big enough to read on a laptop?

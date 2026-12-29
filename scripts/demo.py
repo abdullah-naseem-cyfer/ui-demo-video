@@ -60,7 +60,9 @@ def origin_and_start(cfg):
 def stage_html(cfg, start):
     t = cfg["target"]
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
-            "hide": t.get("hide", []), "theme": cfg.get("theme", {})}
+            "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
+            "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"),
+            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac")}
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
     # Plug-ins: every scripts/stage/*.css is added to the stage's styles, every *.js runs after the core (they extend window.D).
@@ -76,7 +78,7 @@ def open_stage(p, cfg, headless=True):
     stage = stage_html(cfg, start)
     b = p.chromium.launch(headless=headless, channel=cfg["target"].get("browser_channel"))
     ss = cfg["target"].get("storage_state")
-    ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1,
+    ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=cfg.get("scale", 1),
                         storage_state=os.path.join(cfg["_dir"], ss) if ss and os.path.exists(os.path.join(cfg["_dir"], ss)) else None)
 
     def handle(route):
@@ -122,15 +124,15 @@ from cards import card_html  # noqa: E402
 def js_for(a, cfg):
     """One storyboard action (a dict whose first known key is the verb) -> a JS expression on the stage."""
     if isinstance(a, list):
-        return "[" + ",".join(js_for(x, cfg) for x in a) + "].find(r=>r&&String(r).startsWith('nf'))||'ok'"
+        return "Promise.all([" + ",".join(js_for(x, cfg) for x in a) + "]).then(rs=>rs.find(r=>r&&/^(nf|err)/.test(String(r)))||'ok')"
     j = json.dumps
     if "go" in a: s = f"D.go({j(a['go'])})"
     elif "moveclick" in a:
         ms = a.get("ms", 450)
-        s = f"(()=>{{const r=D.move({j(a['moveclick'])},{ms});setTimeout(()=>D.click({j(a['moveclick'])}),{ms + 60});return r}})()"
+        s = f"D.moveclick({j(a['moveclick'])},{ms})"
     elif "move" in a: s = f"D.move({j(a['move'])},{a.get('ms', 600)})"
     elif "click" in a: s = f"D.click({j(a['click'])})"
-    elif "type" in a: s = f"D.type({j(a['type'][0])},{j(a['type'][1])},{a.get('ms', 70)})"
+    elif "type" in a: s = f"D.type({j(a['type'][0])},{j(a['type'][1])},{a.get('ms', 70)},{j({'human': bool(a.get('human'))})})"
     elif "press" in a: s = f"D.press({j(a['press'])},{j(a.get('show', True))})"
     elif "zoom" in a:
         z, sc, ms = a["zoom"], a.get("scale", 1.6), a.get("ms", 900)
@@ -169,8 +171,54 @@ def js_for(a, cfg):
         opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait")}
         s = f"(typeof D.{verb}==='function'?D.{verb}({j(a[verb])},{j(opts)}):'err:unknown action {verb}')"
     if a.get("after"):
-        s = f"(setTimeout(()=>{{const r={s};if(r&&String(r).startsWith('nf'))console.warn('DEMO',r)}},{a['after']}),'ok')"
+        s = f"(setTimeout(()=>Promise.resolve({s}).then(r=>{{if(r&&/^(nf|err)/.test(String(r)))console.warn('DEMO',r)}}),{a['after']}),'ok')"
     return s
+
+
+def nowait(s):
+    """Fire an action without blocking the recording clock: a pending (retrying) action reports its result to the console."""
+    return f"(()=>{{const r=({s});if(r&&typeof r.then==='function'){{r.then(v=>{{if(v&&/^(nf|err)/.test(String(v)))console.warn('DEMO',v)}});return 'ok'}}return r}})()"
+
+
+def camera_js(cfg, sc):
+    """Scene "camera" overrides top-level "camera": "auto" | "off" | {"mode": "auto", "scale": 1.5, "idle_ms": 1800}."""
+    c = sc.get("camera", cfg.get("camera"))
+    if not c:
+        return None
+    c = c if isinstance(c, dict) else {"mode": c}
+    return f"D.camera({json.dumps(c.get('mode', 'auto'))},{json.dumps({k: v for k, v in c.items() if k != 'mode'})})"
+
+
+def run_setup(pg, cfg, sc, report):
+    cj = camera_js(cfg, sc)
+    if cj:
+        pg.evaluate(cj)
+    for a in sc.get("setup", []):
+        r = pg.evaluate(js_for(a, cfg))
+        if isinstance(a, dict) and "go" in a:
+            settle(pg)
+        pg.wait_for_timeout(a.get("wait", 700) if isinstance(a, dict) else 700)
+        if r and str(r).startswith(("nf", "err")):
+            report(r)
+
+
+def settle(pg, ms=5000):
+    """After a navigation: wait for the network to go quiet in the page and the app frame (best effort)."""
+    for f in pg.frames:
+        try:
+            f.wait_for_load_state("networkidle", timeout=ms)
+        except Exception:
+            pass
+
+
+EVENT_TYPES = {"click": "click", "moveclick": "click", "type": "type", "press": "key", "zoom": "zoom", "unzoom": "zoom", "card": "card", "go": "go"}
+
+
+def event_type(a):
+    if isinstance(a, dict):
+        if a.get("press") and a.get("show") is False:
+            return None
+        return next((EVENT_TYPES[k] for k in a if k in EVENT_TYPES), None)
 
 
 # ---------- timing, cues and captions ----------
@@ -236,17 +284,20 @@ def cmd_check(cfg, ids):
             b, pg = open_stage(p, cfg)
             warns = []
             pg.on("console", lambda m: m.text.startswith("DEMO") and warns.append(m.text))
-            for a in sc.get("setup", []):
-                r = pg.evaluate(js_for(a, cfg)); pg.wait_for_timeout(a.get("wait", 700) if isinstance(a, dict) else 700)
-                if r and str(r).startswith(("nf", "err")):
-                    print(f"  {sid} setup  {r}"); problems += 1
+            bad = []
+            run_setup(pg, cfg, sc, bad.append)
+            for r in bad:
+                print(f"  {sid} setup  {r}"); problems += 1
             for at, act in sc.get("cues", []):
                 try:
                     cue_time(text, list(range(len(text))), at, sid)
                 except SystemExit as e:
                     print("  " + str(e)); problems += 1
                 for a in act if isinstance(act, list) else [act]:
-                    r = pg.evaluate(js_for(a, cfg)); pg.wait_for_timeout(900 + (a.get("after", 0) if isinstance(a, dict) else 0))
+                    r = pg.evaluate(js_for(a, cfg))
+                    if isinstance(a, dict) and "go" in a:
+                        settle(pg)
+                    pg.wait_for_timeout(900 + (a.get("after", 0) if isinstance(a, dict) else 0))
                     if r and str(r).startswith(("nf", "err")):
                         print(f"  {sid} cue {at!r}: {r}"); problems += 1
             for w in warns:
@@ -266,19 +317,24 @@ def cmd_record(cfg, ids, draft=False):
             text, st, en = timings(cfg, sid, draft)
             caps = captions(cfg, text, st, en)
             total = LEAD + en[-1] + sc.get("tail", TAIL)
-            sched = []
+            sched, events = [], []
             for at, act in sc.get("cues", []):
                 for a in act if isinstance(act, list) else [act]:
-                    sched.append((LEAD + cue_time(text, st, at, sid), js_for(a, cfg)))
+                    t_ = LEAD + cue_time(text, st, at, sid)
+                    sched.append((t_, nowait(js_for(a, cfg))))
+                    ev = event_type(a)
+                    if ev:  # moveclick clicks when the cursor arrives
+                        extra = (a.get("ms", 450) + 60) / 1000 if "moveclick" in a else 0
+                        events.append({"t": round(t_ + (a.get("after", 0) or 0) / 1000 + extra, 3), "type": ev})
+            edir = os.path.join(cfg["_work"], "events"); os.makedirs(edir, exist_ok=True)
+            json.dump(sorted(events, key=lambda e: e["t"]), open(os.path.join(edir, sid + ".json"), "w"), indent=0)
             if cfg.get("captions", True):
                 sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
             sched.sort(key=lambda x: x[0])
             fdir = os.path.join(cfg["_work"], "frames", sid); shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
             b, pg = open_stage(p, cfg)
-            for a in sc.get("setup", []):
-                r = pg.evaluate(js_for(a, cfg)); pg.wait_for_timeout(a.get("wait", 700) if isinstance(a, dict) else 700)
-                if r and str(r).startswith(("nf", "err")):
-                    print("  SETUP", r)
+            pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
+            run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
             pg.wait_for_timeout(800)
             frames, cdp = [], pg.context.new_cdp_session(pg)
 
@@ -286,7 +342,7 @@ def cmd_record(cfg, ids, draft=False):
                 frames.append((e["metadata"]["timestamp"], e["data"]))
                 cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
             cdp.on("Page.screencastFrame", on_frame)
-            cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920, "maxHeight": 1080, "everyNthFrame": 1})
+            cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920 * cfg.get("scale", 1), "maxHeight": 1080 * cfg.get("scale", 1), "everyNthFrame": 1})
             pg.wait_for_timeout(300); t0 = time.time(); k = 0
             while True:
                 now = time.time() - t0
@@ -311,12 +367,14 @@ def cmd_record(cfg, ids, draft=False):
                 L.write(f"file 'f{len(fr) - 1:05d}.jpg'\n")
             outp = os.path.join(segs, sid + ".mp4")
             vid = ["-f", "concat", "-safe", "0", "-i", lst]
+            fps = cfg.get("fps", 30)
+            vf = (f"scale=1920:1080:flags=lanczos," if cfg.get("scale", 1) != 1 else "") + f"fps={fps},format=yuv420p"
             if draft:
                 aud = ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
-                flt = "[0:v]fps=30,format=yuv420p[v];[1:a]anull[a]"
+                flt = f"[0:v]{vf}[v];[1:a]anull[a]"
             else:
                 aud = ["-itsoffset", str(LEAD), "-i", os.path.join(cfg["_work"], "audio", sid + ".mp3")]
-                flt = f"[0:v]fps=30,format=yuv420p[v];[1:a]apad,atrim=0:{total:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]"
+                flt = f"[0:v]{vf}[v];[1:a]apad,atrim=0:{total:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]"
             subprocess.run([FF, "-y", "-loglevel", "error", *vid, *aud, "-filter_complex", flt, "-map", "[v]", "-map", "[a]",
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
                             "-t", f"{total:.3f}", outp], check=True)

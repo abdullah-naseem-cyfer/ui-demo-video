@@ -26,6 +26,10 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `chips` | Named labels for the top-left chip, e.g. `{"before": {"label": "Today", "color": "#5b6b7f"}}`. |
 | `display` | Caption replacements, applied in order: `{"three hundred and nine": "309", "Key Hires": "KeyHires"}`. |
 | `captions` | `false` to turn off burned-in captions (the SRT is still written). |
+| `camera` | `"auto"` for Screen-Studio-style auto zoom on clicks and typing, or `{"mode": "auto", "scale": 1.6, "idle_ms": 2200}`. A scene's own `camera` overrides it. See `camera.md`. |
+| `cursor_style` | `"mac"` (default), `"large"`, `"dot"`. |
+| `scale` | `2` renders at device scale 2 and downsamples (crisper text). Default 1. |
+| `fps` | Output frame rate, `30` (default) or `60`. |
 | `scenes` | The scenes, in order. |
 
 ## target
@@ -41,6 +45,10 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `navigate` | For apps with a JS router: a template where `{}` is the JSON-quoted argument of `go`, e.g. `"window.router.push({})"`. `go` values starting with `/`, `#` or `http` always do a normal navigation. |
 | `hide` | CSS selectors hidden in the app during recording (dev toolbars, cookie banners, prototype chrome). Hidden elements are also never matched as targets. |
 | `storage_state` | A saved login session file. Create it once with `demo.py login storyboard.json --until /dashboard` (a browser opens; log in by hand). Treat it like a password. |
+| `frame` | Device frame: `window` (default), `browser`, `mac`, `phone`, `none`. See `camera.md`. |
+| `frame_theme` | `light` (default) or `dark` browser/mac chrome. |
+| `url_label` | Text in the browser URL bar; `{path}` is replaced with the live path. |
+| `retry_ms` | How long actions wait for a target to appear (default 1500). |
 | `browser_channel` | Optional: `"msedge"` or `"chrome"` to record with an installed browser instead of Playwright's Chromium. |
 
 ## voices and scenes
@@ -66,6 +74,7 @@ A scene:
   "voice": "narrator",                 // optional voice for "say" / unnamed lines
   "setup": [ actions ],                // run before recording; each waits 700 ms (override with "wait": ms)
   "cues": [ [at, action-or-list], … ],
+  "camera": "auto",                    // optional, overrides the top-level camera
   "tail": 0.8                          // seconds held after the last word
 }
 ```
@@ -91,7 +100,7 @@ Each action is an object; the verb is its main key.
 | move | `{"move": "Reorder", "ms": 600}` | Glide the cursor to a target. |
 | click | `{"click": "Reorder"}` | Click ring + real click. With no target, clicks at the cursor. |
 | moveclick | `{"moveclick": "Confirm", "ms": 450}` | Move, then click when the cursor arrives. The usual way to click. |
-| type | `{"type": ["label:Search", "Liam"], "ms": 70}` | Types character by character (fires input events). |
+| type | `{"type": ["label:Search", "Liam"], "ms": 70, "human": true}` | Types character by character (fires input events). `human` varies the rhythm. |
 | press | `{"press": "Enter"}`, `{"press": "2", "show": true}` | Key event to the focused element; shows a keycap overlay unless `"show": false`. |
 | zoom | `{"zoom": "has:Quantity", "scale": 1.6, "ms": 900}`, `{"zoom": [720, 400], "scale": 1.5}` | Eased camera zoom centred on a target or app coordinates. Stays inside the app frame. |
 | unzoom | `{"unzoom": true, "ms": 700}` | Back to full view. |
@@ -108,6 +117,11 @@ Each action is an object; the verb is its main key.
 | show | `{"show": "app"}` | Switch layers: `app`, `image`, `clip`, `card`. |
 | js | `{"js": "D.tag('Custom')"}` | Escape hatch: any stage JS. Return `'ok'` or `'nf:…'`. |
 | wait | `{"wait": 1500}` | Setup only: pause before the next setup action. |
+| camera / follow | `{"camera": "auto"}`, `{"follow": true}` | Auto zoom on or off mid-scene; keep the cursor in view while zoomed. |
+| spotlight, highlight, callout, blur, unblur | `{"spotlight": "css:.totals", "pad": 12}`, `{"callout": "Total", "text": "1 click", "side": "right"}`, `{"blur": "css:.email"}` | Effects that track the element. See `camera.md`. |
+| box, circle, arrow, underline, annotate | `{"box": "has:Pool", "label": "New"}`, `{"arrow": "Icons", "from": "bottom"}`, `{"annotate": null}` | Hand-drawn annotations in the accent colour. See `camera.md`. |
+
+Actions wait up to `target.retry_ms` for a target that isn't on screen yet, then act as soon as it appears; the recording clock never waits.
 
 A cue's action can be a list: `["confirm", [{"unzoom": true}, {"moveclick": "Confirm", "after": 300}]]`.
 
