@@ -1,5 +1,5 @@
 {
-  "title": "Acme Orders: shipping a morning's orders in one pass (ui-demo-video showcase)",
+  "title": "Acme Orders: shipping a morning's orders in one pass (ui-demo-video showcase v2)",
   "output": "out/Acme-Showcase.mp4",
   "target": {
     "file": "../acme-orders/app/index.html",
@@ -16,12 +16,16 @@
     "narrator": {
       "voice": "XrExE9yKIg1WjnnlVkGX",
       "provider": "elevenlabs",
-      "speed": 0.97
+      "speed": 1.0,
+      "stability": 0.4,
+      "style": 0.15
     },
     "customer": {
       "voice": "IKne3meq5aSn9XLyUdCD",
       "provider": "elevenlabs",
-      "speed": 1.0
+      "speed": 1.0,
+      "stability": 0.4,
+      "style": 0.15
     }
   },
   "default_voice": "narrator",
@@ -29,11 +33,10 @@
     "preset": "brand",
     "accent": "#4f46e5",
     "brand_dark": "#1e1b4b",
-    "logo": "media/logo.png",
-    "logo_position": "bottom-right",
     "bg1": "#3730a3",
     "bg2": "#1e1b4b",
-    "bg3": "#0f0d2e"
+    "bg3": "#0f0d2e",
+    "card": "#16133a"
   },
   "chips": {
     "before": {
@@ -47,30 +50,41 @@
   },
   "display": {
     "twenty": "20",
+    "Twenty": "20",
     "four": "4",
-    "Five": "5",
     "five": "5",
-    "one screen": "1 screen"
+    "Five": "5",
+    "One screen": "1 screen",
+    "of two": "of 2"
   },
-  "camera": "auto",
+  "camera": {
+    "mode": "auto",
+    "intensity": "moderate",
+    "base": 1,
+    "max_moves": 6
+  },
   "scale": 2,
+  "sync_lead_ms": 150,
   "transition": "fade",
-  "intro": {
-    "title": "Acme Orders",
-    "subtitle": "Shipping a morning's orders in one pass",
-    "logo": "media/logo.png",
-    "seconds": 3
-  },
+  "transition_ms": 400,
+  "lower_ms": 2600,
   "outro": {
     "title": "Made with ui-demo-video",
-    "subtitle": "One storyboard file, recorded from the real app",
+    "subtitle": "One storyboard file. Recorded from the real app.",
     "seconds": 3,
     "transition": "dip"
   },
+  "credits": {
+    "preset": "piecyfer",
+    "style": "3d",
+    "line": "Developed by",
+    "seconds": 5
+  },
   "music": {
     "file": "media/bed.mp3",
-    "volume": 0.08,
-    "duck": true
+    "lufs": -22,
+    "duck": true,
+    "duck_db": 9
   },
   "sfx": {
     "click": true,
@@ -78,190 +92,44 @@
     "volume": 0.3
   },
   "also_export": [
-    "9:16",
-    "gif"
+    "9:16"
   ],
   "scenes": [
     {
       "id": "open",
-      "title": "The job today",
-      "say": "Every morning, Jordan's team ships the orders that came in overnight. Each one means opening it, changing the status, saving, and going back to the list. Five orders … twenty clicks.",
-      "setup": [
-        {
-          "card": {
-            "kicker": "Acme fulfilment team",
-            "title": "Shipping one order today",
-            "steps": [
-              "Open the order",
-              "Change the status",
-              "Save",
-              "Back to the list"
-            ],
-            "big": "× 5 orders = 20 clicks"
-          }
-        },
-        {
-          "lower": "Title card",
-          "role": "steps reveal with the voice"
-        }
-      ],
-      "cues": [
-        [
-          "opening it",
-          {
-            "reveal": "step:0"
-          }
-        ],
-        [
-          "changing the status",
-          {
-            "reveal": "step:1"
-          }
-        ],
-        [
-          "saving",
-          {
-            "reveal": "step:2"
-          }
-        ],
-        [
-          "going back",
-          {
-            "reveal": "step:3"
-          }
-        ],
-        [
-          "Five orders",
-          {
-            "reveal": "big"
-          }
-        ]
-      ]
-    },
-    {
-      "id": "flow",
-      "title": "The same job as a flow",
-      "say": "Here's the same job as a flow. Today, all four steps repeat for every order. The new design selects the orders first, then ships them together, so the repeating steps disappear.",
+      "title": "Twenty clicks",
+      "say": "Every morning, Jordan's team ships about five orders. On today's screen, that takes twenty clicks.",
       "setup": [
         {
           "diagram": {
-            "compare": [
-              {
-                "nodes": [
-                  {
-                    "id": "a",
-                    "label": "Open order"
-                  },
-                  {
-                    "id": "b",
-                    "label": "Change status"
-                  },
-                  {
-                    "id": "c",
-                    "label": "Save"
-                  },
-                  {
-                    "id": "d",
-                    "label": "Back to list"
-                  }
-                ],
-                "direction": "TB"
-              },
-              {
-                "nodes": [
-                  {
-                    "id": "x",
-                    "label": "Select orders"
-                  },
-                  {
-                    "id": "y",
-                    "label": "Mark shipped"
-                  },
-                  {
-                    "id": "z",
-                    "label": "Customers notified",
-                    "kind": "end"
-                  }
-                ],
-                "direction": "TB"
-              }
-            ],
-            "labels": [
-              "Today · per order",
-              "New design · once"
-            ]
+            "layout": "tally",
+            "title": "Shipping a morning's orders",
+            "units": 5,
+            "per": 4,
+            "icon": "box",
+            "label": "clicks every morning"
           },
-          "modes": [
-            "build",
-            "manual"
-          ]
+          "mode": "build"
         },
         {
-          "lower": "Animated diagram",
-          "role": "build, reveal, strike, label"
+          "lower": "Animated tally",
+          "role": "icons and a counter, cued to the voice"
         }
       ],
       "cues": [
         [
-          "all four steps repeat",
+          "twenty clicks",
           {
-            "dhighlight": [
-              "left:a",
-              "left:b",
-              "left:c",
-              "left:d"
-            ]
+            "dtally": 20
           }
-        ],
-        [
-          "selects the orders first",
-          [
-            {
-              "dhighlight": null
-            },
-            {
-              "dreveal": "right:x"
-            }
-          ]
-        ],
-        [
-          "ships them together",
-          {
-            "dreveal": [
-              "right:y",
-              "right:z"
-            ]
-          }
-        ],
-        [
-          "repeating steps disappear",
-          [
-            {
-              "dstrike": "left:b"
-            },
-            {
-              "dstrike": "left:c",
-              "after": 250
-            },
-            {
-              "dstrike": "left:d",
-              "after": 500
-            },
-            {
-              "dlabel": [
-                "right:y",
-                "4 clicks"
-              ],
-              "after": 700
-            }
-          ]
         ]
-      ]
+      ],
+      "tail": 1.0
     },
     {
       "id": "before",
       "title": "Today's screen",
-      "say": "This is the screen they use today. It's clear, and nobody needs training on it. But every order is edited on its own. Edit, [pause 0.5] pick Shipped, [pause 0.6] save, and you're back at the top, looking for the next one.",
+      "say": "Here's why. The list is clear, and nobody needs training on it. But each order is opened, changed and saved on its own. Edit. Shipped. Save. Then back to the top for the next one.",
       "setup": [
         {
           "go": "#/old"
@@ -275,17 +143,17 @@
         {
           "cursor": [
             900,
-            260
+            300
           ]
         },
         {
-          "lower": "Browser frame · auto camera",
+          "lower": "Browser frame and auto camera",
           "role": "the real app, zoomed on every click"
         }
       ],
       "cues": [
         [
-          "edited on its own",
+          "on its own",
           {
             "callout": "label:Edit order 1048",
             "text": "One order at a time",
@@ -293,60 +161,197 @@
           }
         ],
         [
-          "Edit,",
+          "Edit.",
           [
             {
               "annotate": null
             },
             {
               "moveclick": "label:Edit order 1048"
+            },
+            {
+              "tag": "Clicks: 1"
             }
           ]
         ],
         [
-          "pick Shipped",
+          "Shipped.",
           [
             {
               "circle": "css:#old-status"
             },
             {
               "js": "(document.getElementById('app').contentDocument.getElementById('old-status').value='shipped','ok')",
-              "after": 600
+              "after": 300
+            },
+            {
+              "tag": "Clicks: 2"
             }
           ]
         ],
         [
-          "save,",
+          "Save.",
           [
             {
               "annotate": null
             },
             {
-              "moveclick": "Save changes",
-              "after": 150
+              "moveclick": "Save changes"
+            },
+            {
+              "tag": "Clicks: 3"
             }
           ]
         ],
         [
-          "looking for the next one",
-          {
-            "move": "label:Edit order 1047",
-            "ms": 600
-          }
+          "back to the top",
+          [
+            {
+              "move": "label:Edit order 1047",
+              "ms": 600
+            },
+            {
+              "tag": "Clicks: 4, per order"
+            }
+          ]
         ]
       ]
+    },
+    {
+      "id": "flow",
+      "title": "The same job, drawn",
+      "transition": "fade",
+      "say": "Drawn out, it's a loop. Four steps, five times round. The new design picks the orders first, then ships them once.",
+      "setup": [
+        {
+          "tag": null
+        },
+        {
+          "chip": null
+        },
+        {
+          "diagram": {
+            "layout": "compare",
+            "before": {
+              "label": "Today · per order",
+              "nodes": [
+                {
+                  "id": "open",
+                  "label": "Open order",
+                  "icon": "folder-open"
+                },
+                {
+                  "id": "status",
+                  "label": "Change status",
+                  "icon": "refresh-cw"
+                },
+                {
+                  "id": "save",
+                  "label": "Save",
+                  "icon": "save"
+                },
+                {
+                  "id": "back",
+                  "label": "Back to list",
+                  "icon": "corner-up-left"
+                }
+              ]
+            },
+            "after": {
+              "label": "New design · once",
+              "mode": "manual",
+              "nodes": [
+                {
+                  "id": "select",
+                  "label": "Select orders",
+                  "icon": "check-square"
+                },
+                {
+                  "id": "ship",
+                  "label": "Mark shipped",
+                  "icon": "truck"
+                },
+                {
+                  "id": "notify",
+                  "label": "Customers notified",
+                  "icon": "mail-check"
+                }
+              ]
+            }
+          },
+          "mode": "build"
+        },
+        {
+          "lower": "Icon diagram",
+          "role": "compare, retire, label"
+        }
+      ],
+      "cues": [
+        [
+          "five times round",
+          {
+            "dlabel": [
+              "back",
+              "× 5"
+            ],
+            "tone": "muted"
+          }
+        ],
+        [
+          "picks the orders first",
+          {
+            "dreveal": "select"
+          }
+        ],
+        [
+          "then ships them",
+          {
+            "dreveal": [
+              "ship",
+              "notify"
+            ]
+          }
+        ],
+        [
+          "once",
+          [
+            {
+              "dstrike": "status"
+            },
+            {
+              "dstrike": "save",
+              "after": 120
+            },
+            {
+              "dstrike": "back",
+              "after": 240
+            },
+            {
+              "dlabel": [
+                "ship",
+                "4 clicks"
+              ],
+              "tone": "accent",
+              "icon": "zap",
+              "after": 400
+            }
+          ]
+        ]
+      ],
+      "tail": 1.0
     },
     {
       "id": "after",
       "title": "Ship them together",
       "transition": "wipe",
+      "transition_ms": 600,
       "lines": [
         {
           "voice": "customer",
           "say": "Can't I just ship everything that's ready in one go?"
         },
         {
-          "say": "Now you can. Pick Ready to ship, tick the box at the top, and the actions appear at the bottom. Mark shipped, confirm once, and all five go out together, with an email to each customer."
+          "say": "Now you can. Filter to Ready to ship and tick the box at the top. The actions show up only when something's selected. Mark shipped, confirm once, and all five go out, each with an email to the customer."
         }
       ],
       "setup": [
@@ -366,32 +371,25 @@
           ]
         },
         {
-          "lower": "Two voices · annotations",
+          "lower": "Two voices",
           "role": "an Australian customer, then the narrator"
         }
       ],
       "cues": [
         [
-          "Pick Ready to ship",
-          [
-            {
-              "lower": null
-            },
-            {
-              "moveclick": "has:Ready to ship",
-              "ms": 550
-            }
-          ]
+          "Filter to Ready to ship",
+          {
+            "moveclick": "has:Ready to ship"
+          }
         ],
         [
           "tick the box",
           {
-            "moveclick": "label:Select all",
-            "ms": 600
+            "moveclick": "label:Select all"
           }
         ],
         [
-          "the actions appear",
+          "only when something's selected",
           {
             "box": "css:#bulk",
             "label": "Only when needed",
@@ -405,16 +403,14 @@
               "annotate": null
             },
             {
-              "moveclick": "css:#bulk .go",
-              "ms": 450
+              "moveclick": "css:#bulk .go"
             }
           ]
         ],
         [
           "confirm once",
           {
-            "moveclick": "css:.modal .btn.primary",
-            "ms": 500
+            "moveclick": "css:.modal .btn.primary"
           }
         ],
         [
@@ -424,25 +420,29 @@
           }
         ],
         [
-          "an email to each",
+          "each with an email",
           {
             "highlight": "css:#toast",
-            "ms": 2200
+            "ms": 2400
           }
         ]
       ],
-      "tail": 1.2
+      "tail": 1.0
     },
     {
       "id": "link",
-      "title": "From the flow to the screen",
-      "say": "Each step in the flow is a real control. Select orders is this checkbox. Mark shipped is this button, and it only shows up once something is selected.",
+      "title": "The flow is the screen",
+      "say": "Each step in that flow is a real control. Select is this checkbox. Ship is this button.",
+      "camera": "off",
       "setup": [
         {
           "go": "#/new"
         },
         {
           "show": "app"
+        },
+        {
+          "tag": null
         },
         {
           "click": "label:Select order 1048"
@@ -452,69 +452,60 @@
         },
         {
           "diagram": {
+            "layout": "track",
+            "direction": "TB",
             "nodes": [
               {
-                "id": "x",
-                "label": "Select orders"
+                "id": "select",
+                "label": "Select orders",
+                "icon": "check-square"
               },
               {
-                "id": "y",
-                "label": "Mark shipped"
+                "id": "ship",
+                "label": "Mark shipped",
+                "icon": "truck"
               },
               {
-                "id": "z",
+                "id": "notify",
                 "label": "Customers notified",
-                "kind": "end"
+                "icon": "mail-check"
               }
-            ],
-            "direction": "TB"
+            ]
           },
-          "mode": "static"
+          "mode": "static",
+          "split": true
         },
         {
-          "lower": "Diagram linked to the live UI",
-          "role": "connector follows the camera"
+          "lower": "Diagram linked to the live app",
+          "role": "connectors follow the camera"
         }
       ],
       "cues": [
         [
-          "is a real control",
-          [
-            {
-              "lower": null
-            },
-            {
-              "dlink": [
-                "x",
-                "label:Select order 1048"
-              ]
-            }
-          ]
-        ],
-        [
-          "Mark shipped is this button",
+          "Select is this checkbox",
           {
             "dlink": [
-              "y",
-              "css:#bulk .go"
+              "select",
+              "label:Select order 1048"
             ]
           }
         ],
         [
-          "only shows up",
+          "Ship is this button",
           {
-            "highlight": "css:#bulk",
-            "ms": 1800
+            "dlink": [
+              "ship",
+              "css:#bulk .go"
+            ]
           }
         ]
       ],
-      "tail": 1.0,
-      "camera": "off"
+      "tail": 1.2
     },
     {
       "id": "panel",
-      "title": "Details without leaving the list",
-      "say": "To check an order first, click its row. The items, the address and the payment history open on the side, and the list stays exactly where you left it. For a public cut, customer names can be blurred.",
+      "title": "Check before you ship",
+      "say": "Need to check an order first? Click its row. The items, the address and the payment open beside the list, and the list stays where you left it.",
       "setup": [
         {
           "go": "#/new"
@@ -526,38 +517,35 @@
           "chip": "after"
         },
         {
+          "blur": "css:.cust"
+        },
+        {
           "cursor": [
             700,
             300
           ]
         },
         {
-          "lower": "Spotlight · underline · box · blur",
-          "role": "one emphasis at a time"
+          "lower": "Spotlight, underline and blur",
+          "role": "customer names blurred from the first frame"
         }
       ],
       "cues": [
         [
-          "click its row",
-          [
-            {
-              "lower": null
-            },
-            {
-              "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)",
-              "ms": 550
-            }
-          ]
+          "Click its row",
+          {
+            "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)"
+          }
         ],
         [
           "The items",
           {
-            "spotlight": "css:#panel .items",
-            "pad": 14
+            "spotlight": "css:#panel",
+            "pad": 10
           }
         ],
         [
-          "the address",
+          "beside the list",
           [
             {
               "spotlight": null
@@ -568,19 +556,7 @@
           ]
         ],
         [
-          "payment history",
-          [
-            {
-              "annotate": null
-            },
-            {
-              "box": "has:Payment captured",
-              "style": "dashed"
-            }
-          ]
-        ],
-        [
-          "the list stays",
+          "stays where you left it",
           [
             {
               "annotate": null
@@ -588,17 +564,6 @@
             {
               "move": "css:tbody tr:nth-child(6) td:nth-child(3)",
               "ms": 600
-            }
-          ]
-        ],
-        [
-          "can be blurred",
-          [
-            {
-              "blur": "css:.cust"
-            },
-            {
-              "blur": "css:#panel h2"
             }
           ]
         ]
@@ -609,7 +574,7 @@
       "id": "close",
       "title": "The result",
       "transition": "dip",
-      "say": "Shipping five orders went from twenty clicks to four, on one screen. If this matches how your team works, tell us, and we'll put it in the next release.",
+      "say": "Twenty clicks, now four. One screen in place of two. If that's how your team works, say yes, and it goes into the next release.",
       "setup": [
         {
           "chip": null
@@ -640,33 +605,26 @@
       ],
       "cues": [
         [
-          "twenty clicks to four",
+          "Twenty clicks",
           {
             "reveal": "stat:0"
           }
         ],
         [
-          "one screen",
+          "One screen",
           {
             "reveal": "stat:1"
           }
         ],
         [
-          "tell us",
+          "in place of two",
           {
-            "reveal": "stat:2"
+            "reveal": "stat:2",
+            "after": 300
           }
         ]
       ],
-      "tail": 1.4
+      "tail": 1.2
     }
-  ],
-  "gif_range": [
-    44,
-    58
-  ],
-  "credits": {
-    "preset": "piecyfer",
-    "style": "minimal"
-  }
+  ]
 }

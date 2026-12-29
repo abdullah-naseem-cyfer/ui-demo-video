@@ -18,6 +18,7 @@ record --draft     silent rough cut, free           voice           generate nar
 record [ids]       record in sync with the voice    sheet [ids]     contact sheet per scene
 join               final MP4, SRT, extra exports    login           save a signed-in session
 all                voice + record + join, for re-running an already approved storyboard
+sync [ids]         per cue: word time, when the action fires and lands     icons     cache brand logos (auto before check/record)
 ```
 
 ## How to work
@@ -116,6 +117,10 @@ Read the other references only for the features this video uses:
 | A name the voice says wrong, a beat of silence | `pronounce`, `[pause 0.5]` | `references/voices.md` |
 | Motion and pacing judgement: when to zoom, how long to hold | | `references/visual-language.md` |
 
+| Icon diagrams, real brand logos (LinkedIn, AWS, Stripe…), integration hubs, loops, tallies | `diagram` layouts `tally`, `loop`, `track`, `hub`, `integrations`, `compare`, `scene` | `references/diagrams.md` |
+| A "Developed by" end card (PieCyfer kit with a 3D logo, or your own company) | `credits` | `references/production-craft.md` |
+| Three candidate looks to pick from before recording | style preview step, `assets/style-presets/` | `references/slides-and-style-presets.md` |
+
 Restraint reads as professional. One transition style for the whole video, one accent colour, a zoom only when the subject is small, a diagram only where a screen can't make the point. If a feature doesn't help the viewer understand faster, leave it out.
 
 For a chart with real data, or a diagram beyond what `diagrams.md` covers, the `dataviz` and `diagram-design` skills (if installed) can produce an SVG to show on a card.
@@ -130,6 +135,8 @@ demo.py voice  storyboard.json           # narration, cached per scene
 demo.py record storyboard.json           # every scene in sync with the voice
 demo.py sheet  storyboard.json           # one contact sheet per scene
 ```
+
+**Timing.** Actions fire early by their own travel time (a `moveclick` by its move, a zoom by its ease) plus `sync_lead_ms` (default 150), so the result lands just before the word. Override per action with `"lead": ms` (0 = exactly on the word). Captions are never led. `demo.py sync` lists every cue with its lead. Transitions never cover a word: overlaps are clamped to the silence around speech, the voice is cut (never crossfaded) inside that silence, and `join` prints each boundary's silence.
 
 **Gate 1: `check` reports 0 problems, and you have looked at its screenshots.** Open the end-state images in `.demo-work/<name>/check/`. Zero problems means every target resolved to *something*; the screenshots tell you whether it was the right thing. Catching a wrong element here costs seconds. Catching it after the client has watched it costs the user's credibility.
 
@@ -207,4 +214,7 @@ Report to the user:
 | `references/design-system.md` | Phases 3–4, for type scale, colour rules, highlight and diagram style, anti-slop visual rules. |
 | `references/skill-bridges.md` | When a diagram, chart, brand theme or app polish is beyond this skill: hand off to `diagram-design`, `dataviz`, `brandkit`, `impeccable`. |
 | `docs/competitive-research.md`, `docs/backlog.md` | Only when improving this skill itself: what other demo tools do well and badly. |
+| `references/production-craft.md` | Phases 3–7: editing grammar, sound design, voice direction, title and end cards, the production checklist. Read it for any client-facing video. |
+| `references/slides-and-style-presets.md` | Phase 3: slide segments, style presets and the three-look preview step. |
+| `examples/showcase/` | A complete production-grade storyboard using every feature, with PieCyfer credits. |
 | `examples/acme-orders/` | Any time you want a complete working storyboard to copy from. |

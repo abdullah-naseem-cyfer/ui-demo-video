@@ -132,6 +132,11 @@ def plan(cfg, scene, FF, segs, speech=lambda sid, d: (d, 0.0)):
         clips.append((os.path.join(segs, s["id"] + ".mp4"), scene(cfg, s["id"]).get("title", s["id"]), s["id"], s))
     if cfg.get("outro"):
         clips.append((card_clip(FF, cfg, cfg["outro"], os.path.join(segs, "_outro.mp4")), cfg["outro"].get("title", "Outro"), None, cfg["outro"]))
+    if cfg.get("credits"):  # optional "Developed by ..." end card (scripts/credits.py)
+        import credits
+        cr = cfg["credits"]
+        clips.append((credits.render(cfg, FF, os.path.join(segs, "_credits.mp4")), "Credits", None,
+                      {"transition": cr.get("transition", "dip"), "transition_ms": cr.get("transition_ms", 600)}))
     out = []
     for i, (p, title, sid, src) in enumerate(clips):
         d = round(tts.duration(FF, p) * FPS) / FPS  # whole frames, so xfade offsets and audio cuts share one grid

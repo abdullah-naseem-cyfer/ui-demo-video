@@ -134,3 +134,13 @@ body[data-theme=paper] #card .cd h1,body[data-theme=forest] #card .cd h1,body[da
 #card .bn{margin-top:20px}
 #card .bn b{display:block;font:300 240px/.95 var(--font-display),var(--font),sans-serif;letter-spacing:-.05em;color:var(--card-hi);font-variant-numeric:tabular-nums;white-space:nowrap}
 #card .bn .lab{font-size:36px;color:var(--card-soft);margin:22px 0 0;max-width:30ch}
+
+/* v2: stats card is a centred, full-canvas moment (review 4.8: 76px/600 title, ~148px tabular figures) */
+#card .cd-stats{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;height:100%;width:100%}
+#card .cd-stats h1{font-size:76px;font-weight:600;letter-spacing:-.02em;margin:0}
+#card .cd-stats .grid{width:min(1500px,100%);gap:36px;margin-top:64px}
+#card .cd-stats .grid .stat{padding:44px 36px 40px}
+#card .cd-stats .grid b{font-size:136px;font-weight:400;font-variant-numeric:tabular-nums}
+#card .cd-stats .grid .stat>span{font-size:28px}
+#card .cd-stats{max-width:none;align-self:stretch}
+#card .cd-stats h1{max-width:none}

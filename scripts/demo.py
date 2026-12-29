@@ -75,7 +75,7 @@ def stage_html(cfg, start):
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
             "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
             "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"), "url_show_query": bool(t.get("url_show_query")),
-            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac")}
+            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "captions": cfg.get("captions", True)}
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
     # Load the open fonts a theme names (e.g. "Geist, sans-serif") from Google Fonts; system fonts simply fall back.
@@ -153,44 +153,48 @@ def js_for(a, cfg):
     if isinstance(a, list):
         return "Promise.all([" + ",".join(js_for(x, cfg) for x in a) + "]).then(rs=>rs.find(r=>r&&/^(nf|err)/.test(String(r)))||'ok')"
     j = json.dumps
-    if "go" in a: s = f"D.go({j(a['go'])})"
-    elif "moveclick" in a:
+    verb = next((k for k in a if k not in ("after", "lead")), None)  # the verb is the first key; later keys are options
+    if verb == "go": s = f"D.go({j(a['go'])})"
+    elif verb == "moveclick":
         ms = a.get("ms", 450)
         s = f"D.moveclick({j(a['moveclick'])},{ms})"
-    elif "move" in a: s = f"D.move({j(a['move'])},{a.get('ms', 600)})"
-    elif "click" in a: s = f"D.click({j(a['click'])})"
-    elif "type" in a: s = f"D.type({j(a['type'][0])},{j(a['type'][1])},{a.get('ms', 70)},{j({'human': bool(a.get('human'))})})"
-    elif "press" in a: s = f"D.press({j(a['press'])},{j(a.get('show', True))})"
-    elif "zoom" in a:
+    elif verb == "move": s = f"D.move({j(a['move'])},{a.get('ms', 600)})"
+    elif verb == "click": s = f"D.click({j(a['click'])})"
+    elif verb == "type": s = f"D.type({j(a['type'][0])},{j(a['type'][1])},{a.get('ms', 70)},{j({'human': bool(a.get('human'))})})"
+    elif verb == "press": s = f"D.press({j(a['press'])},{j(a.get('show', True))})"
+    elif verb == "zoom":
         z, sc, ms = a["zoom"], a.get("scale", 1.6), a.get("ms", 900)
         s = f"D.zoomAt({z[0]},{z[1]},{sc},{ms})" if isinstance(z, list) else f"D.zoom({j(z)},{sc},{ms})"
-    elif "unzoom" in a: s = f"D.unzoom({a.get('ms', 900)})"
-    elif "scroll" in a:
+    elif verb == "unzoom": s = f"D.unzoom({a.get('ms', 900)})"
+    elif verb == "scroll":
         s = f"D.scroll(null,{a['scroll']})" if isinstance(a["scroll"], (int, float)) else f"D.scroll({j(a['scroll'])},{a.get('by', 400)})"
-    elif "into" in a: s = f"D.into({j(a['into'])})"
-    elif "cursor" in a:
+    elif verb == "into": s = f"D.into({j(a['into'])})"
+    elif verb == "cursor":
         c = a["cursor"]
         s = f"D.moveXY({c[0]},{c[1]},{a.get('ms', 10)})" if isinstance(c, list) else f"(D.cursor({j(bool(c))}),'ok')"
-    elif "chip" in a:
+    elif verb == "chip":
         c = a["chip"]
         if not c: s = "D.chip(null)"
         else:
             d = cfg.get("chips", {}).get(c, {"label": c})
             s = f"D.chip({j(d['label'])},{j(d.get('color'))})"
-    elif "tag" in a: s = f"D.tag({j(a['tag'])})"
-    elif "card" in a: s = f"D.card({j(card_html(a['card'], cfg))})"
-    elif "reveal" in a:
+    elif verb == "tag": s = f"D.tag({j(a['tag'])})"
+    elif verb == "lower" and a["lower"] and not a.get("hold"):  # labels get out of the way after a few seconds
+        ms = int(a.get("ms", cfg.get("lower_ms", 3000)))
+        s = f"(D.lower({j(a['lower'])},{j({k: v for k, v in a.items() if k not in ('lower', 'after', 'lead', 'ms', 'hold')})}),setTimeout(()=>D.lower(null),{ms}),'ok')"
+    elif verb == "card": s = f"D.card({j(card_html(a['card'], cfg))})"
+    elif verb == "reveal":
         kind, _, n = a["reveal"].partition(":")
         s = f"D.reveal({j({'step': '#s', 'stat': '#t'}.get(kind, '#') + (n if n else kind))})"
-    elif "image" in a:
+    elif verb == "image":
         o = {k: v for k, v in a.items() if k not in ("image", "after", "lead")}
         s = f"D.image({j(media(a['image']))},{j(o)})"
-    elif "pan" in a: s = f"D.pan({j(a['pan'])})"
-    elif "clip" in a: s = f"D.clip({j(media(a['clip']))},{a.get('start', 0)},{a.get('rate', 1)})"
-    elif "show" in a: s = f"(D.layer({j(a['show'])}),'ok')"
-    elif "exists" in a: s = f"D.exists({j(a['exists'])})"
-    elif "js" in a: s = a["js"]
-    elif next(iter(a), None) == "wait": s = "'ok'"
+    elif verb == "pan": s = f"D.pan({j(a['pan'])})"
+    elif verb == "clip": s = f"D.clip({j(media(a['clip']))},{a.get('start', 0)},{a.get('rate', 1)})"
+    elif verb == "show": s = f"(D.layer({j(a['show'])}),'ok')"
+    elif verb == "exists": s = f"D.exists({j(a['exists'])})"
+    elif verb == "js": s = a["js"]
+    elif verb == "wait": s = "'ok'"
     else:  # any other verb is a stage plug-in method: {"verb": arg, ...options} -> D.verb(arg, options)
         verb = next((k for k in a if k not in ("after", "wait", "lead")), None)
         if not verb or not re.match(r"^[A-Za-z_]\w*$", verb):
@@ -313,7 +317,13 @@ def captions(cfg, text, st, en, width=72):
         shown = re.sub(r"\s+", " ", shown.replace("…", "")).strip()
         if shown:
             out.append((st[i], en[min(k, len(en) - 1)] + 0.25, shown))
-    return out
+    merged = []
+    for a, b, t in out:  # no caption fragments under three words: fold them into the previous cue
+        if merged and len(t.split()) < 3 and len(merged[-1][2]) + len(t) < width + 12:
+            merged[-1] = (merged[-1][0], b, merged[-1][2] + " " + t)
+        else:
+            merged.append((a, b, t))
+    return [(a, min(b, merged[n + 1][0] - 0.02) if n + 1 < len(merged) else b, t) for n, (a, b, t) in enumerate(merged)]
 
 
 # ---------- commands ----------
@@ -386,7 +396,10 @@ def cmd_record(cfg, ids, draft=False):
 
             def on_frame(e):
                 frames.append((e["metadata"]["timestamp"], e["data"]))
-                cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
+                try:
+                    cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
+                except Exception:  # a late frame after the browser closed
+                    pass
             cdp.on("Page.screencastFrame", on_frame)
             cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920 * cfg.get("scale", 1), "maxHeight": 1080 * cfg.get("scale", 1), "everyNthFrame": 1})
             pg.wait_for_timeout(300); t0 = time.time(); k = 0
@@ -535,6 +548,16 @@ def main(argv):
         elif not (n and rest[n - 1] == "--until"):
             pos.append(a)
     ids = pick(cfg, [] if cmd == "login" else pos)
+    if cmd in ("check", "record", "all", "icons") and "--no-icons" not in flags:
+        brands = set(re.findall(r'"(?:brand|icon)"\s*:\s*"(?:brand:)?([a-z0-9.+-]+)"', json.dumps(cfg)))
+        if brands and (cmd == "icons" or '"brand' in json.dumps(cfg)):
+            try:
+                import icons
+                icons.main([None, os.path.join(cfg["_dir"], os.path.basename(argv[2]))])
+            except Exception as e:  # logos fall back to monochrome tiles; never block a recording
+                print("icons: could not cache brand logos:", str(e)[:120])
+        if cmd == "icons":
+            return
     if cmd == "check":
         sys.exit(1 if cmd_check(cfg, ids) else 0)
     elif cmd in ("voice", "tts"):

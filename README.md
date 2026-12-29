@@ -6,7 +6,7 @@
 
 <img src="docs/media/demo.gif" alt="Demo: selecting orders, the bulk bar appears with an annotation, all five ship at once" width="760">
 
-<sub>From <code>examples/showcase</code>: a 1:40 video with two voices, auto-zoom, annotations, animated diagrams, transitions, music and a vertical cut, made from one storyboard file.</sub>
+<sub>From <code>examples/showcase</code>: an 83-second film with two voices, auto camera, annotations, icon diagrams, transitions, music, a vertical cut and 3D end credits, made from one storyboard file.</sub>
 
 </div>
 
@@ -21,7 +21,7 @@
 
 Because every video is a storyboard file, a demo can be re-recorded in minutes when the UI changes, translated into another language, or re-themed for another client.
 
-<p align="center"><img src="docs/media/tour.jpg" alt="Four frames: title card, before/after flow diagram, bulk action with annotation, stats card" width="860"></p>
+<p align="center"><img src="docs/media/tour.jpg" alt="Six frames: animated tally, icon before/after diagram, bulk bar with annotation, diagram linked to the live app, spotlight with blurred names, 3D end credits" width="900"></p>
 
 ## Features
 
@@ -33,9 +33,10 @@ Because every video is a storyboard file, a demo can be re-recorded in minutes w
 | **Device frames** | Browser (with a live address bar), macOS window, phone, or full-bleed. |
 | **Pointing at things** | Spotlight, highlight, callout bubble, hand-drawn circle, box, arrow, underline, privacy blur (also from the very first frame). |
 | **Slides between screens** | Title, section, before/after compare, stats that count up, checklist, agenda, timeline, quote and big-number cards. Lower thirds. |
-| **Animated diagrams** | Flows built from a short JSON spec or an SVG: draw-on, step reveal, highlight, moving packets, strike-through, badges, before/after flows. A diagram step can be linked to the real button with a live connector, or the camera can fly from a diagram into the screen. |
+| **Illustrated explainers** | Icon diagrams from a short JSON spec: flow, journey, loop, tally, hub, integrations, compare, stack, funnel, orbit, grid and free scenes. 100+ line icons, real brand logos (LinkedIn, AWS, Stripe, Slack…, fetched from Simple Icons with per-mark licences), devices, documents, avatars and metric tiles. Gradient connectors, packets that carry an icon, badges, count-ups, merges. A diagram step can be linked to the real button with a live connector. |
 | **Look and feel** | 8 theme presets, a `brand` preset that derives a full palette from one colour, 10 contrast-checked palettes, animated or video backgrounds, logo watermark. |
-| **Finishing** | Scene transitions (fade, dip, slide, wipe, zoom, cut), intro and outro cards, music ducked under the voice, subtle click and whoosh sounds, loudness normalised to −16 LUFS. |
+| **Sound and sync** | Picture leads the voice by 150 ms, measured, not guessed (`demo.py sync`, `synctest.py`). Transitions never touch a word. Natural ElevenLabs delivery with break tags, music ducked from the narration timings, subtle click and whoosh sounds, −16 LUFS. |
+| **Finishing** | Scene transitions (fade, dip, slide, wipe, zoom, cut), intro and outro cards, and optional end credits, such as the PieCyfer kit with an exact vector mark and a 3D logo animation rendered in Blender. |
 | **Outputs** | MP4 with chapters plus SRT; 16:9, 9:16 or 1:1; 1080p, 1440p or 4K; GIF. |
 | **Safe by default** | `check` dry-runs every action before any money is spent, `record --draft` gives a free silent cut, narration is cached per scene, and API keys are never printed or stored. |
 

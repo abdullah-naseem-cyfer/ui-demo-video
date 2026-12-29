@@ -444,3 +444,18 @@ Report in under 600 words:
 5. The six highest-value fixes, concrete and ranked.
 End with SHIP or ONE MORE PASS (at most three fixes).
 ```
+
+## End credits (`credits`)
+
+An optional "Developed by" card after the last scene or outro, rendered by `scripts/credits.py` and joined with a dip.
+
+```json
+"credits": {"preset": "piecyfer", "style": "3d", "line": "Developed by", "seconds": 5}
+"credits": {"preset": "piecyfer", "style": "minimal"}
+"credits": {"name": "Acme Studio", "logo": "media/logo.svg", "url": "acme.studio", "tagline": "Product design",
+            "line": "Designed by", "colors": {"bg": "#0b0f17", "accent": "#e11d48"}, "theme": "dark"}
+```
+
+- `style`: `minimal` (the vector mark animates in: pieces swing into place, the dot pops), `3d` (a Blender-rendered logo animation with alpha, cached as `assets/credits/<kit>/logo3d.webm`; re-render with `blender -b -P assets/credits/<kit>/blender_logo.py -- <dir>`), or `wordmark` (text only).
+- The PieCyfer kit (`assets/credits/piecyfer/`) holds the exact vector mark (`mark.py` → `mark.svg`, `mark-white.svg`), the site logos, and the Blender script. New kits follow the same shape and are registered in `PRESETS` in `credits.py`.
+- Credits are for the maker of the video. Leave them off a client's own release video unless they asked for them.
