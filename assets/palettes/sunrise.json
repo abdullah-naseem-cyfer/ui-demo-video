@@ -1,0 +1,27 @@
+{
+  "name": "sunrise",
+  "mood": "Warm plum to amber. Consumer apps, marketplaces, people-centred products.",
+  "bg1": "#5b2a4a",
+  "bg2": "#3b1d35",
+  "bg3": "#241226",
+  "card": "#2a1529",
+  "card-ink": "#fff7f0",
+  "card-soft": "#e3c4cf",
+  "card-hi": "#ffb86b",
+  "accent": "#d8572a",
+  "alert": "#ff6f91",
+  "annot": "#6d28d9",
+  "annot-ink": "#ffffff",
+  "font": "Outfit",
+  "font-display": "Outfit",
+  "_contrast": {
+    "card-ink on card": 16.01,
+    "card-soft on card": 10.55,
+    "card-hi on card": 9.95,
+    "accent on card": 4.3,
+    "alert on card": 6.41,
+    "annot-ink on annot": 7.1,
+    "#ffffff on accent": 3.95,
+    "annot on #ffffff": 7.1
+  }
+}

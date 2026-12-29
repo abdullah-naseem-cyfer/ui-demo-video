@@ -1,0 +1,27 @@
+{
+  "name": "terminal",
+  "mood": "CRT black, phosphor white, one green readout. Dev tools, APIs, CLIs. (industrial-brutalist-ui terminal, diagram-design terminal skin)",
+  "bg1": "#1b1b1b",
+  "bg2": "#141414",
+  "bg3": "#0a0a0a",
+  "card": "#141414",
+  "card-ink": "#f5f5f5",
+  "card-soft": "#9a9a9a",
+  "card-hi": "#4af626",
+  "accent": "#ff5a36",
+  "alert": "#ff5a36",
+  "annot": "#ff5a36",
+  "annot-ink": "#0a0a0a",
+  "font": "IBM Plex Sans",
+  "font-display": "IBM Plex Mono",
+  "_contrast": {
+    "card-ink on card": 16.9,
+    "card-soft on card": 6.55,
+    "card-hi on card": 12.72,
+    "accent on card": 5.94,
+    "alert on card": 5.94,
+    "annot-ink on annot": 6.38,
+    "#ffffff on accent": 3.1,
+    "annot on #ffffff": 3.1
+  }
+}

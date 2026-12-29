@@ -1,0 +1,27 @@
+{
+  "name": "forest",
+  "mood": "Deep green with lime. Sustainability, agriculture, ops, anything 'growth'.",
+  "bg1": "#1f4d3a",
+  "bg2": "#153a2c",
+  "bg3": "#0c241b",
+  "card": "#10291f",
+  "card-ink": "#f2f5ef",
+  "card-soft": "#b5c7b9",
+  "card-hi": "#c6f36b",
+  "accent": "#2f9e6b",
+  "alert": "#ff8f6b",
+  "annot": "#b02a6b",
+  "annot-ink": "#ffffff",
+  "font": "Hanken Grotesk",
+  "font-display": "Fraunces",
+  "_contrast": {
+    "card-ink on card": 14.04,
+    "card-soft on card": 8.71,
+    "card-hi on card": 12.09,
+    "accent on card": 4.58,
+    "alert on card": 6.91,
+    "annot-ink on annot": 6.2,
+    "#ffffff on accent": 3.37,
+    "annot on #ffffff": 6.2
+  }
+}

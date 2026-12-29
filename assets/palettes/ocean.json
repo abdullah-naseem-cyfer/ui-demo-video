@@ -1,0 +1,27 @@
+{
+  "name": "ocean",
+  "mood": "Bright blue to deep sea. Friendly SaaS, fintech, healthcare.",
+  "bg1": "#1f6fb2",
+  "bg2": "#124a7c",
+  "bg3": "#0b2f52",
+  "card": "#0d3358",
+  "card-ink": "#ffffff",
+  "card-soft": "#c0d6ea",
+  "card-hi": "#7fd4ff",
+  "accent": "#1d93cc",
+  "alert": "#ff8a65",
+  "annot": "#c2410c",
+  "annot-ink": "#ffffff",
+  "font": "Manrope",
+  "font-display": "Manrope",
+  "_contrast": {
+    "card-ink on card": 12.87,
+    "card-soft on card": 8.61,
+    "card-hi on card": 7.82,
+    "accent on card": 3.74,
+    "alert on card": 5.56,
+    "annot-ink on annot": 5.18,
+    "#ffffff on accent": 3.44,
+    "annot on #ffffff": 5.18
+  }
+}
