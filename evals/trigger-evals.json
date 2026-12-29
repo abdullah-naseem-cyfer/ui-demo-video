@@ -1,0 +1,14 @@
+[
+  {"query": "ok so the redesign of the settings page is done on my branch (npm run dev, localhost:3000/settings). client call is friday and i wont be on it, can you put together something they can just watch that explains what changed vs the current one, with someone talking over it", "should_trigger": true},
+  {"query": "Record the prototype in docs/mockups/onboarding.html, click through the 4 steps and narrate it. 90 seconds tops. British voice if possible.", "should_trigger": true},
+  {"query": "we shipped saved filters last week. need a short vertical clip for linkedin showing it in the actual app, captions burned in, maybe 30s", "should_trigger": true},
+  {"query": "I have an ElevenLabs key through OpenRouter. Can you use it to do a voiceover walking through our admin dashboard at https://staging.acme.dev/admin and give me an mp4 with subtitles?", "should_trigger": true},
+  {"query": "The demo you made yesterday is great but the client is in Madrid, can we get the same thing in Spanish with a native-sounding voice, and swap the blue for their brand green", "should_trigger": true},
+  {"query": "make a how-to for the help center showing new users how to invite a teammate, it should be a video of the real UI with the cursor doing it and a voice explaining each step", "should_trigger": true},
+  {"query": "I recorded a 12 minute Loom of the sprint demo (sprint-demo.mp4 in Downloads). Can you cut out the first 40 seconds, trim the dead air and export it at 720p?", "should_trigger": false},
+  {"query": "Build me a 10 slide deck for the client presentation on Thursday covering the redesign, before/after screenshots and the timeline", "should_trigger": false},
+  {"query": "how do I set up OBS to record my screen and webcam at the same time on windows? audio keeps desyncing", "should_trigger": false},
+  {"query": "Write a Playwright test that logs in, opens the pipeline page, selects two rows and checks that the bulk actions bar appears. Record a trace and video on failure.", "should_trigger": false},
+  {"query": "generate a 15 second cinematic ad for our app with Veo, a person on a rooftop looking at their phone, product logo at the end", "should_trigger": false},
+  {"query": "I need a voiceover mp3 of this paragraph for our podcast intro using ElevenLabs, male american voice, nothing on screen just the audio", "should_trigger": false}
+]

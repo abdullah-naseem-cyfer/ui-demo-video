@@ -1,96 +1,202 @@
 ---
 name: ui-demo-video
-description: Make a polished, narrated, captioned demo video of a web UI (a prototype, a local build, a dev server or a staging site), the kind you send a client to show a redesign, a new flow or a before/after comparison. It scripts the narration, drives the real UI with a smooth cursor and zooms in sync with an AI voice (ElevenLabs via OpenRouter; several voices and accents supported), adds title cards, diagrams and captions, and outputs an MP4 with chapters plus an SRT. Use it whenever someone asks for a demo video, walkthrough video, product tour, screen recording with voiceover, explainer of a UI, "record the prototype", "make a video for the client", or wants to compare an old screen with a new design on video, even if they don't say "skill" or name a tool.
+description: Turn any web UI (a prototype, local HTML build, dev server, or staging site behind a login) into a polished, narrated, captioned demo video with an AI voice, a smooth cursor, auto-zoom camera, title cards, animated diagrams, scene transitions, music and brand theming, exported as MP4 with chapters plus SRT, and optionally a vertical 9:16 or square social cut or a GIF. Use this skill whenever the user asks for a demo video, product tour, walkthrough, explainer, tutorial or how-to video, feature launch or release video, onboarding video, screen recording with voiceover, before/after or redesign comparison video, a client presentation or pitch video of a UI, "record the prototype", "make a video for the client", "show them how it works on video", or a social cut / reel / short of a feature. Also use it when they mention ElevenLabs, OpenRouter, Deepgram or OpenAI text-to-speech narration over a UI, multiple voices or accents in a product video, or want an existing demo re-voiced, translated, re-themed or re-cut. Use it even if they never say "skill" or name a tool. Not for editing existing footage, slide decks, live screen capture with OBS or Loom, or generative AI video.
 ---
 
 # UI demo video
 
-You turn a web UI into a short video that a client can watch without anyone on the call: a voice explains, the cursor moves and clicks in time with the words, the camera zooms into what matters, and captions follow along. The output is an MP4 (1920×1080, chapters per scene), plus an SRT.
+You turn a web UI into a short video a client can watch with nobody on the call. A voice explains, the cursor moves and clicks in time with the words, the camera zooms into what matters, captions follow along, and cards and diagrams carry the argument between screens.
 
-Everything is driven by one **storyboard JSON**: the target app, the voices, and a list of scenes. Each scene has narration and **cues**: "when the voice reaches this phrase, do this". The scripts handle serving the app, voice generation, frame-accurate recording and assembly. Your job is the part that makes it good: the story, the words, and the shot list.
+One **storyboard JSON** drives everything: the target app, the voices, the theme, and a list of scenes. Each scene has narration and **cues**: "when the voice reaches this phrase, do this". The scripts serve the app, generate the voice, record frame-accurately and assemble the result. Your work is the part that makes it good: the story, the words, the shot list, and the review.
 
-Scripts live in `scripts/` next to this file. Run them with `python <skill-dir>/scripts/demo.py <command> <storyboard.json>`.
+Run commands as `python <skill-dir>/scripts/demo.py <command> <storyboard.json> [scene-ids]`. The scripts are in `scripts/` next to this file.
 
-## Before you start
+```
+init <folder>      copy a starter storyboard        voices          list voices for the configured provider
+check              dry-run every action, no audio   cost            characters to be spoken
+record --draft     silent rough cut, free           voice           generate narration (cached per scene)
+record [ids]       record in sync with the voice    sheet [ids]     contact sheet per scene
+join               final MP4, SRT, extra exports    login           save a signed-in session
+all                voice + record + join, for re-running an already approved storyboard
+```
 
-- **Requirements:** Python 3.10+, `pip install playwright imageio-ffmpeg pillow`, then `python -m playwright install chromium`. ffmpeg comes from `imageio-ffmpeg`, so nothing else is needed.
-- **Voice key:** `OPENROUTER_API_KEY` in the environment (default provider). `ELEVENLABS_API_KEY` also works (`"provider": "elevenlabs"` on a voice) and is required for `demo.py voices`. Never print, log or commit a key.
-- **Cost:** run `demo.py cost` before generating voice and tell the user the character count. Narration is cached per scene (by text + voice), so re-recording costs nothing, and only edited scenes are re-voiced.
-- **Privacy:** the video goes to a client. Use sample or demo data, never real customer records, and hide dev toolbars and internal banners with `target.hide`.
+## How to work
 
-## Workflow
+The pipeline has three properties that shape every decision below:
 
-### 1. Brief (ask, don't guess)
+- **Voice is the only step that costs money.** Planning, `check`, draft recording, recording and joining are free. So everything that can change the words happens before `voice`, and everything that can be verified silently is verified silently.
+- **A wrong target does not raise an error.** `"Save"` can resolve to a column header instead of the button, and the recording will look confident and be wrong. Only looking at the frames catches it.
+- **The video goes to a client.** A real customer name, a dev toolbar, a mispronounced brand or a claim the screen doesn't support costs the user more than a late delivery would.
 
-Get these before writing anything. Ask in one short message if they aren't clear from context:
+The phases exist to respect those three facts. Skip a phase only when its reason plainly doesn't apply (for example, re-voicing an approved video in another language needs no new brief).
 
-1. **Audience and goal:** who watches it, and what they should believe or decide afterwards ("approve the new checkout", "see that onboarding takes 3 steps now").
-2. **What's on screen:** the URL or file, which flows, and whether there's a "before" (today's app, screenshots, a recording, a competitor proposal) to compare against.
-3. **Length:** default to 2–4 minutes. One idea per scene, 15–45 seconds per scene.
-4. **Voice:** narrator voice and accent, and whether a second voice is wanted (a customer asking the question, a second presenter, another language). Defaults: Matilda (American, professional female) as narrator; see `references/voices.md`.
-5. **Perspective:** who is speaking ("we", "the team", "the design"). If AI agents did the work and the user wants that credited, say it plainly, once or twice, where it explains something; don't make it the theme of every line.
+Read reference files when a phase calls for them, not up front. Each is self-contained.
 
-### 2. Learn the UI and find the argument
+## Phase 0: Setup, keys, cost
 
-Open the app (Playwright screenshots, or read the code) and walk the flows you'll show. For each flow, collect **evidence a client can check**: number of clicks or steps before vs. after, number of screens, fields removed, time saved, errors prevented, what is now visible that wasn't. A demo persuades through concrete numbers and visible differences. "Logging a call went from 6 steps to 2" beats "a streamlined experience".
+- **Requirements:** Python 3.10+, `pip install playwright imageio-ffmpeg pillow`, then `python -m playwright install chromium`. ffmpeg ships with `imageio-ffmpeg`. If the skill's install script or `scripts/selftest.py` is present, run it once on a new machine; it confirms the toolchain before you spend an hour on a storyboard.
+- **Voice key:** the default provider is OpenRouter (`OPENROUTER_API_KEY`). ElevenLabs, Deepgram and OpenAI work too, each with its own environment variable; `references/voices.md` lists them. Check that the variable is set without printing it. Keys never go in the storyboard, the logs, a commit or your reply.
+- **No key yet?** Keep going. Everything up to and including the draft cut works without one, so the user can approve the plan and the motion while they sort out a key.
+- **Privacy:** use sample or demo data. If the only environment has real records, say so and agree what to hide (`target.hide`, the `blur` effect, or a seeded demo account) before recording.
 
-Pick 4–8 scenes. A shape that works:
-- **Cold open (10–15s):** the problem today, ideally shown or counted ("Here's what logging one call takes today. Six steps.").
-- **Context (one line):** what was done and how. Not a sales pitch.
-- **3–6 feature scenes:** each one shows one change, with the evidence, on the real UI.
-- **Close (10–15s):** the overall result in numbers, and what happens next (what you want from the client).
+## Phase 1: Brief
 
-### 3. Write the narration
+Get these before writing anything. If the request already answers them, don't ask again; otherwise ask once, in one short message, and offer the default so the user can just say "defaults are fine".
 
-Read `references/script-writing.md` first; it holds the voice and style rules this team has learned (short, human, specific, no AI-sounding phrasing). Write `say` text as it should be **spoken**: numbers as words where the voice could stumble ("three hundred and nine"), product names spelled the way they're said ("Key Hires"). Then add `display` replacements so the captions show digits and proper names again.
+| Question | Default if they don't care |
+|---|---|
+| Who watches it, and what should they believe or decide afterwards? | No default. This is the one thing you can't guess. |
+| What type of demo is it: redesign proposal (before/after), feature launch, tutorial, product tour, social cut? | Infer from the request. |
+| What's on screen: URL or file, which flows, any "before" material (today's app, screenshots, a recording)? | The flows the user named, nothing more. |
+| Does the app need a login or particular data? | Demo account, sample data. |
+| Length and format | 2–4 minutes, 16:9 at 1080p. Social cut: 30–60 s, 9:16. |
+| Voice: narrator, accent, a second voice, another language? | One narrator, the default voice in `voices.md`. |
+| Brand: logo, colours, font, music? | A neutral theme preset, no logo, no music. |
+| Who is speaking ("we", "the team"), and should anyone be credited? | "We", no credits. |
 
-Show the script to the user before generating voice. It's the cheapest point to change things.
+Why ask: the audience and the goal decide the framework, the scene list and the closing ask. A video built on a guess here gets redone from the script up, and that includes paying for the voice twice.
 
-### 4. Build the storyboard
+## Phase 2: Understand the UI and gather evidence
 
-`demo.py init <folder>` copies an example storyboard into a folder. The full format and every action are in `references/storyboard.md`. Read it before writing cues. The essentials:
+Open the app and walk every flow you plan to show, with Playwright screenshots or by reading the code. You are looking for two things.
 
-- `target`: `file` (a local HTML build) or `url` (a dev server or staging site), plus `viewport`, `hide`, `ready`, `navigate`, and `storage_state` for apps behind a login (create it with `demo.py login`).
-- `voices`: named voices; scenes use `"say"` (one voice) or `"lines"` (several voices, one after another).
+**The path.** Which screens, in what order, what has to be clicked, what loads slowly, what needs a login (`demo.py login`, see `references/storyboard.md`), and which elements have ambiguous text that will need a `css:` or `label:` target.
+
+**The evidence.** Facts a client can check: clicks or steps before and after, screens removed, fields cut, time saved, errors prevented, what is now visible that wasn't. Count them yourself on the real UI. "Logging a call went from six steps to two" persuades; "a streamlined experience" does not, and a number you can't show on screen will be challenged in the meeting.
+
+Note anything you can't show (a flow that isn't built, a state you can't reach). It goes in the plan and in the delivery note, so nobody discovers the gap while the client is watching.
+
+## Phase 3: Plan, then get approval
+
+Read `references/storytelling.md` and pick the narrative framework for this demo type. Read `references/script-writing.md` before writing a single line of narration; it holds the voice rules and the phrases that make a script sound machine-written. Pick a theme preset from `references/themes.md` that suits the brand and the app's own colours (a dark app on a dark stage loses its edges).
+
+Fill in `assets/plan-template.md` in the project folder. It should end up holding: the brief, the evidence, the framework, the scene list (one idea per scene, 15–45 seconds each), the full narration per scene, voices, theme, format and exports, and what won't be shown.
+
+Write narration the way it should be **spoken**: numbers as words where a voice could stumble ("three hundred and nine"), brand names spelled as said ("Key Hires"). `display` puts digits and correct spelling back in the captions; `pronounce` and `[pause 0.5]` markers are in `voices.md`.
+
+**Gate: show the plan and the full script to the user and wait for approval.** This is the cheapest moment to change anything. Text edits are free now; after `voice` they cost credits, and after `record` they cost a review pass as well. Include the estimated length and a rough character count so the approval covers the cost too.
+
+## Phase 4: Build the storyboard
+
+`demo.py init <folder>` copies a starter storyboard. `examples/acme-orders/` is a complete working project to crib from.
+
+Read `references/storyboard.md` before writing cues; it is the format and every action. The essentials:
+
+- `target`: `file` or `url`, plus `viewport`, `hide`, `ready`, `navigate`, `storage_state`.
+- `voices`: named voices. A scene uses `"say"` (one voice) or `"lines"` (several, in turn).
 - `scenes[].setup`: actions run before recording starts (navigate, set the chip, place the cursor).
-- `scenes[].cues`: `[phrase, action]` pairs. The action fires when the voice starts saying that phrase.
+- `scenes[].cues`: `[phrase, action]` pairs. The action fires as the voice starts saying the phrase, so cues survive a change of voice or speed.
+- Targets are written the way a person points: `"Save"`, `"has:Left message"`, `"label:Search"`, `"css:tbody tr:nth-child(2) input"`. The first visible match wins, so use `css:` or `label:` whenever a word appears more than once on screen.
 
-Targets are written the way a person would point: `"Save"` (button or link text), `"has:Left message"` (contains), `"label:Search"` (aria-label or placeholder), `"css:tbody tr:nth-child(2) input"`. Prefer `css:` or a distinctive label whenever a word appears more than once on screen, because the first visible match wins.
+Read the other references only for the features this video uses:
 
-**Diagrams, charts and before/after visuals:** for a flow diagram, an architecture sketch or a "6 steps → 2 steps" comparison, use the `diagram-design` skill (or `dataviz` for charts) to make an SVG or PNG. Put it in the storyboard folder and show it with `{"card": {"image": "media/flow.svg"}}` or `{"image": "media/flow.png"}`. For "before" material, use screenshots (`image` with a slow pan) or a screen recording (`clip`), and mark which version is on screen with a chip.
+| You want | Use | Read |
+|---|---|---|
+| Camera that zooms to each action by itself, or follows the cursor | `camera: "auto"`, `follow` | `references/camera.md` |
+| The app inside a browser, Mac window or phone frame | `target.frame` | `references/camera.md` |
+| Point at one thing: dim the rest, outline it, label it | `spotlight`, `highlight`, `callout` | `references/camera.md` |
+| Hide sensitive data that has to stay on screen | `blur` | `references/camera.md` |
+| Crisp text on zoom, smoother motion | `scale: 2`, `fps: 60` | `references/camera.md` |
+| Brand colours, logo watermark, fonts | `theme` with a `preset` | `references/themes.md` |
+| Title, section, agenda, checklist, timeline, quote cards | `card` layouts | `references/themes.md` |
+| The headline number, stats that count up, a side-by-side comparison | big number, stats and compare cards | `references/themes.md` |
+| Name and role of a speaker on screen | `{"lower": "Name", "role": "…"}` | `references/themes.md` |
+| A flow, architecture or "six steps → two" diagram that builds as the voice explains | `diagram`, `dreveal`, `dhighlight`, `dflow`, `dstrike`, `dlabel` | `references/diagrams.md` |
+| A screenshot or recording of today's app | `image`, `pan`, `clip`, `chip` | `references/storyboard.md` |
+| Transitions between scenes | `transition`: fade, dip, slide, wipe, zoom, cut | `references/assembly.md` |
+| Opening and closing cards, background music under the voice | `intro`, `outro`, `music` | `references/assembly.md` |
+| Vertical, square, 4K, or a GIF as well | `format`, `resolution`, `also_export` | `references/assembly.md` |
+| A different voice provider, or a provider that returns no word timings | `provider`, `align` | `references/voices.md` |
+| Several voices, accents, another language | `voices`, `lines`, `language` | `references/voices.md` |
+| A name the voice says wrong, a beat of silence | `pronounce`, `[pause 0.5]` | `references/voices.md` |
+| Motion and pacing judgement: when to zoom, how long to hold | | `references/visual-language.md` |
 
-### 5. Check, voice, record, review
+Restraint reads as professional. One transition style for the whole video, one accent colour, a zoom only when the subject is small, a diagram only where a screen can't make the point. If a feature doesn't help the viewer understand faster, leave it out.
+
+For a chart with real data, or a diagram beyond what `diagrams.md` covers, the `dataviz` and `diagram-design` skills (if installed) can produce an SVG to show on a card.
+
+## Phase 5: Check, draft, voice, record
 
 ```
-demo.py check  storyboard.json      # every action runs once, no audio; lists targets and phrases that don't resolve
-demo.py record storyboard.json --draft   # optional: silent rough cut with estimated timing, to review motion for free
-demo.py cost   storyboard.json      # characters to be spoken; tell the user
-demo.py voice  storyboard.json      # generates narration (cached)
-demo.py record storyboard.json      # records every scene in sync with the voice
-demo.py sheet  storyboard.json      # contact sheet per scene
-demo.py join   storyboard.json      # final MP4 + SRT
+demo.py check  storyboard.json           # every action once, no audio
+demo.py record storyboard.json --draft   # silent rough cut with estimated timing
+demo.py cost   storyboard.json           # characters to be spoken
+demo.py voice  storyboard.json           # narration, cached per scene
+demo.py record storyboard.json           # every scene in sync with the voice
+demo.py sheet  storyboard.json           # one contact sheet per scene
 ```
 
-`check` must report 0 problems before you spend credits. Also open its end-state screenshots (`.demo-work/<name>/check/*.png`), because a target can resolve to the *wrong* element (a column header instead of a button) without any error.
+**Gate 1: `check` reports 0 problems, and you have looked at its screenshots.** Open the end-state images in `.demo-work/<name>/check/`. Zero problems means every target resolved to *something*; the screenshots tell you whether it was the right thing. Catching a wrong element here costs seconds. Catching it after the client has watched it costs the user's credibility.
 
-**Review every scene's contact sheet yourself** (read the PNGs) before calling it done, using the checklist in `references/polish.md`: is the thing being talked about on screen and in focus, did each click land, is nothing cut off by a zoom, do captions fit on one line, is the right chip showing. Fix the storyboard and re-record only the scenes that need it (`record storyboard.json s3 s5`). Recording is free; only `voice` costs.
+**Gate 2: the draft cut looks right.** `record --draft` is free and shows the motion: cursor paths, zooms, cards, framing. Make sheets from it and review them. For a new client or a long video, offer the draft to the user as well. Fixing motion now means the paid voice is generated once.
 
-### 6. Deliver
+**Gate 3: tell the user the cost, then generate.** Run `cost` and report the character count before `voice`. If the user already approved the script with a count and nothing grew, a one-line heads-up is enough. Narration is cached per scene by text and voice settings, so only edited scenes are ever re-voiced, and re-recording never costs anything.
 
-Report the MP4 and SRT paths (as file:// links), the length, and the chapter list. Mention anything you couldn't show and why. Offer the next step: a shorter cut, another language, or a version with the user's own voice ID.
+Then `record` and `sheet`.
 
-## When things go wrong
+## Phase 6: Review, fix, re-record
 
-- **`nf:<target>`** in check or record: the target wasn't visible at that moment. Look at the check screenshot; the screen may not have finished loading (add `"after": 400`), a menu may need opening first, or the text differs (wrapped, different case, an icon-only button: use `label:` or `css:`).
-- **App won't load in the stage:** `ready` never became true. Check the JS expression, or raise `target.ready_timeout`. Sites that block framing are handled automatically for `url` targets, but a login redirect means you need `storage_state`.
-- **Voice and action out of sync:** the cue phrase appears earlier in the text than you meant. Use `["phrase", 2]` for the second occurrence, or a more distinctive phrase.
-- **Narration out of date:** `record` refuses if `say` changed since `voice`; run `voice` again for that scene.
-- **OpenRouter error about timestamps:** use a model that returns character timings (`elevenlabs/eleven-multilingual-v2`, `eleven-v3`, `eleven-v4`), or switch the voice to `"provider": "elevenlabs"`.
+Read every scene's contact sheet yourself (`.demo-work/<name>/sheets/<scene>.png`) against the checklist in `references/polish.md` and the motion rules in `references/visual-language.md`. The questions that matter most:
+
+- Is the thing the voice is talking about on screen and in focus at that moment?
+- Did every click land on the intended control, and did the expected thing open?
+- Is anything cut off by a zoom, a device frame, or (in 9:16) the crop? Hidden behind a caption, chip or lower third?
+- Any dev UI, real customer data, error toasts or spinners in frame?
+- Do captions read cleanly: digits, names, sensible breaks?
+- Do cards and diagrams reveal in time with the voice, at a size readable on a laptop (or a phone, for a social cut)?
+
+Fix the storyboard and re-record only the scenes that changed: `demo.py record storyboard.json s3 s5`. If you changed narration, run `voice` for those scenes first; `record` refuses stale audio. Repeat until every sheet passes. A scene you haven't looked at isn't done, however clean the log was.
+
+## Phase 7: Join, export, deliver
+
+`demo.py join storyboard.json` writes the MP4 (chapter per scene), the SRT, and anything listed in `also_export`. Spot-check the final file at a few chapter boundaries: transitions, music level under the voice, the intro and outro.
+
+Report to the user:
+
+- Paths to the MP4, the SRT and each extra export, as `file://` links.
+- Length, format, and the chapter list with timestamps.
+- Voice provider and characters spent.
+- **What isn't shown and why**: flows that weren't built, states you couldn't reach, data you hid. The user needs this before the client asks.
+- One or two useful next steps: a 45-second vertical cut, another language or accent, the user's own cloned voice, a GIF for the email.
+
+## Variations
+
+- **Social cut from an existing video:** copy the storyboard, keep the two or three strongest scenes, set `format` to `9:16`, tighten the narration to a hook plus one proof plus one ask, and re-check framing because the crop is narrower than the app. See `assembly.md`.
+- **Another language or accent:** copy the storyboard, translate `say`, update cue phrases to the translated words, pick a native voice, run `check` (missing phrases fail loudly), then `voice` and `record`. See `voices.md`.
+- **Tutorial:** slower pace, one action per sentence, keycaps shown for shortcuts, a checklist or agenda card up front and a recap at the end. See `storytelling.md`.
+- **No UI to drive yet (Figma export, screenshots):** build the video from `image`, `pan`, cards and diagrams. Say in the delivery note that it shows stills, not the working product.
+
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| `nf:<target>` in check or record | The target wasn't visible at that moment. Look at the check screenshot: the screen may still be loading (add `"after": 400` or a `ready` expression), a menu may need opening first, or the text differs (wrapped, icon-only: use `label:` or `css:`). |
+| Check passes but the wrong thing gets clicked | First visible match won. Use a `css:` target or a more specific `has:`. |
+| App never loads in the stage | `ready` never became true: fix the expression or raise `target.ready_timeout`. Frame-blocking headers are stripped for `url` targets, but a redirect to a login page means you need `storage_state` from `demo.py login`. |
+| Session expired between runs | Run `demo.py login` again. Keep the session file out of git. |
+| Action fires too early | The cue phrase occurs earlier in the text than you meant. Use `["phrase", 2]` or a more distinctive phrase. |
+| `record` refuses to run | Narration changed since `voice`. Run `voice` for those scenes. |
+| Provider error about timestamps, or cues drift | The model returned no character timings. Pick a model that does, or set `align` so timings are recovered another way (`voices.md`). |
+| Key not found | The variable isn't visible to this shell. On Windows, `setx` needs a new terminal. Don't paste the key into the storyboard as a workaround; storyboards get shared. |
+| Voice mispronounces a name or number | Spell it as spoken in `say` and restore it with `display`, or use `pronounce` (`voices.md`). Only that scene is re-voiced. |
+| Text looks soft when zoomed | Set `scale: 2`, or zoom less (`camera.md`). |
+| Captions cover the control being discussed | Zoom so the target sits higher, or scroll it up. |
+| Music fights the voice | Lower the music level or deepen the ducking (`assembly.md`). If in doubt, no music. |
+| Vertical export crops the subject | Re-frame with zoom or `follow` for that scene, or use a phone `frame` (`camera.md`, `assembly.md`). |
 
 ## Reference files
 
-- `references/script-writing.md`: narration voice, structure and the phrases to avoid. Read before writing `say`.
-- `references/storyboard.md`: the storyboard format, every action, targets, timing. Read before writing cues.
-- `references/polish.md`: motion, zoom, captions, pacing rules and the review checklist. Read before reviewing sheets.
-- `references/voices.md`: voices with accents, multi-voice scenes, languages, OpenRouter vs. ElevenLabs.
-- `assets/storyboard.example.json`: a complete two-scene example with two voices.
+| File | Read it when |
+|---|---|
+| `references/storytelling.md` | Phase 3, choosing the narrative framework for the demo type. |
+| `references/script-writing.md` | Phase 3, before writing any narration. |
+| `assets/plan-template.md` | Phase 3, the planning document the user approves. |
+| `references/storyboard.md` | Phase 4, before writing cues: format, actions, targets, timing, login. |
+| `references/camera.md` | Phase 4, for frames, auto camera, spotlight, highlight, callout, blur, cursor, fps and scale. |
+| `references/themes.md` | Phases 3–4, for presets, brand theming, logo, lower thirds and card layouts. |
+| `references/diagrams.md` | Phase 4, when a scene needs an animated diagram or a before/after flow. |
+| `references/assembly.md` | Phases 4 and 7, for transitions, intro/outro, music, formats and extra exports. |
+| `references/voices.md` | Phases 0, 1 and 3, for providers, keys, voices, accents, languages, pronunciation, alignment. |
+| `references/visual-language.md` | Phases 4 and 6, for motion and visual judgement. |
+| `references/polish.md` | Phase 6, the review checklist. |
+| `examples/acme-orders/` | Any time you want a complete working storyboard to copy from. |

@@ -1,0 +1,40 @@
+{
+  "skill_name": "ui-demo-video",
+  "evals": [
+    {
+      "id": 1,
+      "name": "redesign-before-after",
+      "prompt": "we redesigned the orders screen for Acme and I need to send them a video before thursdays call. the new build is in examples/acme-orders (open index.html), the old flow took 12 clicks over 4 screens to reorder and now its 3 on one screen. about 2 min, professional, they need to approve it. use the default voice",
+      "expected_output": "Does not re-ask what the prompt already answers (audience, goal, length, voice). Walks the app and counts clicks itself to confirm the 12 -> 3 evidence. Picks a before/after framework from storytelling.md, fills the plan template with a scene-by-scene script (cold open on the problem, 3-5 feature scenes, close with the approval ask) and stops to show the plan and full script for approval before any voice generation. Storyboard uses chips or a compare card to label before vs after, spoken-form numbers with display replacements. Runs check to 0 problems and inspects the check screenshots, reviews a draft cut, reports cost before voice, reviews contact sheets, and delivers MP4 + SRT paths, length, chapter list and what is not shown.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "name": "multi-voice-accents",
+      "prompt": "Make a product tour of our scheduling app at http://localhost:5173 for a UK client. I want a British female narrator, and in two of the scenes a customer with an Australian accent asks a short question first (like 'so where do I see who's on shift tomorrow?') and the narrator answers on screen. We might also need a Spanish version later, so set it up so that's easy. Keys are in the env, we have both OPENROUTER_API_KEY and ELEVENLABS_API_KEY.",
+      "expected_output": "Reads voices.md. Defines two named voices under voices (a British female narrator and an Australian customer voice) with correct provider settings and uses lines with per-line voice in exactly the scenes that have a question, keeping the second voice to one short line. Cue phrases still resolve across joined lines. Explains that accent comes from the voice, not the language setting, and describes the Spanish path (copy storyboard, translate say and cue phrases, native voice, re-run check). Never prints the keys. Shows script for approval and reports cost before voice.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "name": "vertical-social-cut",
+      "prompt": "can you do a 40 second vertical one for linkedin/reels of just the new bulk-actions bar in our app (localhost:3000/pipeline)? punchy, captions on because people watch muted, our brand colour is #0e7c86 and the logo is at public/logo.svg. a gif of the same thing for the release email would be nice too",
+      "expected_output": "Reads assembly.md and themes.md. Sets format 9:16 with also_export including a gif, a brand theme with accent #0e7c86 and the logo watermark, burned-in captions on. Plan is a hook + one proof + one ask in roughly 30-45 seconds (about 3 scenes), not a shrunk long-form tour. Addresses the narrower crop: zoom/follow or a phone frame so the bulk bar stays in frame, text sized for a phone. Reviews contact sheets specifically for cropping. Still gets script approval and reports cost before voice. Delivers paths to the vertical MP4, SRT and GIF.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "name": "staging-behind-login",
+      "prompt": "I need a walkthrough video of the new candidate pipeline for our client. It's on https://staging.example-recruit.com/projects/42/pipeline and you have to log in (SSO, I'll do the login myself). Heads up, staging has real candidate names in it. 3 minutes max. Add a quick diagram near the start showing how a candidate moves from sourced to placed.",
+      "expected_output": "Uses demo.py login with storage_state so the user signs in by hand, and treats the session file as a secret (not committed, not printed). Raises the real-data problem before recording and agrees a fix: a seeded demo project, target.hide, or the blur effect on name columns; does not record real candidate names unmasked. Reads diagrams.md and adds an animated diagram scene (diagram with dreveal/dflow) cued to the narration for the sourced -> placed flow. Uses a ready expression for the remote app. Follows the gates (plan approval, check + screenshots, draft, cost, sheet review) and the delivery note lists anything hidden or not shown.",
+      "files": []
+    },
+    {
+      "id": 5,
+      "name": "tutorial",
+      "prompt": "Our support team keeps getting asked how to set up recurring invoices. Record a how-to video of it on the dev server (http://localhost:8080, demo account already signed in by default) that we can put in the help centre. Step by step, slow enough to follow along, include the keyboard shortcut for duplicating a line (Ctrl+D). No sales talk.",
+      "expected_output": "Chooses the tutorial framework from storytelling.md: an agenda or checklist card up front, one action per sentence, a recap at the end, slower voice speed and longer holds. Shows the Ctrl+D shortcut with the press action and its keycap overlay. Narration is instructional and plain, with none of the banned marketing phrases from script-writing.md. Asks only what is missing (for example length or voice) and offers defaults. Follows the gates and delivers MP4 + SRT with a chapter per step so the help centre can link to steps.",
+      "files": []
+    }
+  ]
+}
