@@ -315,7 +315,7 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     subprocess.run([FF, "-y", "-loglevel", "error"] + inputs + fc + ["-map", "[vm]", "-map", "[am]",
                     "-map_metadata", str(ci), "-map_chapters", str(ci), "-c:a", "aac", "-b:a", "192k", "-ar", "48000"]
                    + VENC + [master], check=True)
-    va_, aa_ = tts.stream_duration(FF, master, "v"), tts.stream_duration(FF, master, "a")
+    va_, aa_ = tts.stream_duration(FF, master, "v") + 1 / FPS, tts.stream_duration(FF, master, "a")
     if abs(va_ - aa_) > 0.03 + 1 / FPS:
         raise SystemExit(f"A/V length mismatch in {master}: video {va_:.3f}s, audio {aa_:.3f}s")
     print("\n".join(report))

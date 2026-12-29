@@ -418,7 +418,7 @@ def cmd_record(cfg, ids, draft=False):
             outp = os.path.join(segs, sid + ".mp4")
             vid = ["-f", "concat", "-safe", "0", "-i", lst]
             fps = f'{cfg["fps"]:g}'
-            vf = (f"scale=1920:1080:flags=lanczos," if cfg.get("scale", 1) != 1 else "") + f"fps={fps},format=yuv420p"
+            vf = (f"scale=1920:1080:flags=lanczos," if cfg.get("scale", 1) != 1 else "") + f"fps={fps},tpad=stop_mode=clone:stop_duration=1,format=yuv420p"  # the last frame holds to the end (cut by -t)
             if draft:
                 aud = ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
                 flt = f"[0:v]{vf}[v];[1:a]anull[a]"
@@ -432,7 +432,7 @@ def cmd_record(cfg, ids, draft=False):
             subprocess.run([FF, "-y", "-loglevel", "error", *vid, *aud, "-filter_complex", flt, "-map", "[v]", "-map", "[a]",
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
                             "-t", f"{total:.3f}", outp], check=True)
-            dv, da = tts.stream_duration(FF, outp, "v"), tts.stream_duration(FF, outp, "a")
+            dv, da = tts.stream_duration(FF, outp, "v") + 1 / cfg["fps"], tts.stream_duration(FF, outp, "a")  # last packet start -> end
             if abs(dv - da) > 0.03 + 1 / cfg["fps"]:
                 raise SystemExit(f"{sid}: A/V length mismatch, video {dv:.3f}s audio {da:.3f}s")
             shutil.rmtree(fdir, ignore_errors=True)
