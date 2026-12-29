@@ -115,7 +115,7 @@ function clip(n, toward, pad = 14) {   // where a ray from the node's anchor cen
   let t = Infinity;
   if (d[0] > 1e-6) t = Math.min(t, (x1 + pad - c[0]) / d[0]); if (d[0] < -1e-6) t = Math.min(t, (x0 - pad - c[0]) / d[0]);
   if (d[1] > 1e-6) t = Math.min(t, (y1 + pad - c[1]) / d[1]); if (d[1] < -1e-6) t = Math.min(t, (y0 - pad - c[1]) / d[1]);
-  if (BELOW.has(n.kind)) t = Math.min(t, Math.max(n.aw, n.ah) / 2 + pad + (d[1] > .3 ? (n.bb[3] - n.ah / 2) * d[1] : 0));
+  if (BELOW.has(n.kind)) t = Math.min(t, Math.max(n.aw, n.ah) / 2 + pad + (d[1] > .3 ? n.bb[3] - n.ah / 2 : 0));
   return [c[0] + d[0] * t, c[1] + d[1] * t];
 }
 function route(e, a, b, how) {
