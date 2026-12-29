@@ -76,7 +76,7 @@ The viewer should know the problem, the change and the payoff inside the first 1
 | The day | The task repeats | "A recruiter logs forty calls a day. This is what each one costs." |
 | The question the client asked | They raised it themselves | "You asked where the bulk actions went. They're here, when you select something." |
 | The result first | The after is visually striking | Open on the new screen: "This is the pipeline now. Same data, half the columns." |
-| The honest problem | Fixing something that hurt | "Ravi's row showed no warning, though his email had bounced. It does now." |
+| The honest problem | Fixing something that hurt | "A bounced email used to show no warning on the row. It does now." |
 
 Question-led openings perform well when the question is one the audience really has. A question you answer yourself in the next breath is the rhetorical kind that `script-writing.md` bans.
 
