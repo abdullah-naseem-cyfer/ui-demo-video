@@ -1,0 +1,8 @@
+__pycache__/
+.demo-work/
+out/
+*.mp4
+!examples/**/*.mp4
+.auth/
+*.session.json
+.env

@@ -1,0 +1,428 @@
+"""ui-demo-video: narrated, captioned product demo videos of any web UI, driven from one storyboard JSON.
+
+  python demo.py init   <folder>                 copy the example storyboard into <folder>
+  python demo.py voices                          list voices with accents (needs ELEVENLABS_API_KEY)
+  python demo.py cost   <storyboard.json>        characters to be spoken, per voice
+  python demo.py check  <storyboard.json> [ids]  run every action without audio; report targets that don't resolve
+  python demo.py voice  <storyboard.json> [ids] [--force]   generate narration (cached by text + voice)
+  python demo.py record <storyboard.json> [ids] [--draft]   record scenes (--draft: no audio, estimated timing)
+  python demo.py sheet  <storyboard.json> [ids]  contact sheet PNG per recorded scene, for review
+  python demo.py join   <storyboard.json>        final MP4 with fades, chapters and an SRT file
+  python demo.py login  <storyboard.json> --until <url-part>   log in by hand once, save the session for recording
+  python demo.py all    <storyboard.json>        voice + record + join
+"""
+import base64, json, mimetypes, os, re, shutil, subprocess, sys, time, urllib.parse
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import tts  # noqa: E402
+
+FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
+LEAD, TAIL, CPS = 0.35, 0.8, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
+
+
+# ---------- storyboard ----------
+def load(path):
+    path = os.path.abspath(path)
+    cfg = json.load(open(path, encoding="utf-8"))
+    cfg["_dir"] = os.path.dirname(path)
+    cfg["_work"] = os.path.join(cfg["_dir"], ".demo-work", os.path.splitext(os.path.basename(path))[0])
+    cfg.setdefault("voices", {"narrator": {"voice": "XrExE9yKIg1WjnnlVkGX"}})
+    ids = [s["id"] for s in cfg["scenes"]]
+    if len(ids) != len(set(ids)):
+        raise SystemExit("Scene ids must be unique")
+    return cfg
+
+
+def scene(cfg, sid):
+    return next(s for s in cfg["scenes"] if s["id"] == sid)
+
+
+def pick(cfg, ids):
+    known = [s["id"] for s in cfg["scenes"]]
+    bad = [i for i in ids if i not in known]
+    if bad:
+        raise SystemExit(f"Unknown scene ids {bad}; known: {known}")
+    return ids or known
+
+
+# ---------- serving the app and the stage from one origin ----------
+def origin_and_start(cfg):
+    t = cfg["target"]
+    if "file" in t:
+        f = os.path.join(cfg["_dir"], t["file"])
+        return "http://demo.local", "/" + urllib.parse.quote(os.path.basename(f)) + t.get("start", ""), os.path.dirname(f)
+    u = urllib.parse.urlsplit(t["url"])
+    start = t.get("start") or (u.path or "/") + (("?" + u.query) if u.query else "") + (("#" + u.fragment) if u.fragment else "")
+    return f"{u.scheme}://{u.netloc}", start, None
+
+
+def stage_html(cfg, start):
+    t = cfg["target"]
+    conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
+            "hide": t.get("hide", []), "theme": cfg.get("theme", {})}
+    html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
+    html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
+    # Plug-ins: every scripts/stage/*.css is added to the stage's styles, every *.js runs after the core (they extend window.D).
+    sd = os.path.join(HERE, "stage")
+    files = sorted(os.listdir(sd)) if os.path.isdir(sd) else []
+    css = "".join(open(os.path.join(sd, f), encoding="utf-8").read() + "\n" for f in files if f.endswith(".css"))
+    js = "".join(f"<script>/* {f} */\n" + open(os.path.join(sd, f), encoding="utf-8").read() + "\n</script>\n" for f in files if f.endswith(".js"))
+    return html.replace("</style>", css + "</style>", 1).replace("</body>", js + "</body>", 1)
+
+
+def open_stage(p, cfg, headless=True):
+    origin, start, root = origin_and_start(cfg)
+    stage = stage_html(cfg, start)
+    b = p.chromium.launch(headless=headless, channel=cfg["target"].get("browser_channel"))
+    ss = cfg["target"].get("storage_state")
+    ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=1,
+                        storage_state=os.path.join(cfg["_dir"], ss) if ss and os.path.exists(os.path.join(cfg["_dir"], ss)) else None)
+
+    def handle(route):
+        url = route.request.url
+        path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+        if path == "/__demo__/stage.html":
+            return route.fulfill(body=stage, content_type="text/html; charset=utf-8")
+        if path.startswith("/__demo__/media/"):
+            f = os.path.join(cfg["_dir"], path[len("/__demo__/media/"):])
+            return route.fulfill(path=f) if os.path.isfile(f) else route.fulfill(status=404, body="missing " + f)
+        if root is not None:  # a local folder served as the app
+            f = os.path.join(root, path.lstrip("/"))
+            if os.path.isdir(f):
+                f = os.path.join(f, "index.html")
+            if os.path.isfile(f):
+                return route.fulfill(path=f, content_type=mimetypes.guess_type(f)[0] or "application/octet-stream")
+            return route.fulfill(status=404, body="not found")
+        if route.request.resource_type == "document":  # let our own page frame the app
+            r = route.fetch()
+            h = {k: v for k, v in r.headers.items() if k.lower() != "x-frame-options"}
+            for k in list(h):
+                if k.lower() == "content-security-policy":
+                    h[k] = re.sub(r"frame-ancestors[^;]*;?", "", h[k])
+            return route.fulfill(response=r, headers=h)
+        return route.fallback()
+
+    ctx.route(origin + "/**", handle)
+    pg = ctx.new_page()
+    pg.goto(origin + "/__demo__/stage.html")
+    pg.wait_for_function("() => window.D && D.ready()", timeout=int(cfg["target"].get("ready_timeout", 90)) * 1000)
+    pg.wait_for_timeout(1200)
+    return b, pg
+
+
+# ---------- actions -> stage calls ----------
+def media(src):
+    return src if re.match(r"^(https?:|data:)", src) else "/__demo__/media/" + urllib.parse.quote(src.replace("\\", "/"))
+
+
+from cards import card_html  # noqa: E402
+
+
+def js_for(a, cfg):
+    """One storyboard action (a dict whose first known key is the verb) -> a JS expression on the stage."""
+    if isinstance(a, list):
+        return "[" + ",".join(js_for(x, cfg) for x in a) + "].find(r=>r&&String(r).startsWith('nf'))||'ok'"
+    j = json.dumps
+    if "go" in a: s = f"D.go({j(a['go'])})"
+    elif "moveclick" in a:
+        ms = a.get("ms", 450)
+        s = f"(()=>{{const r=D.move({j(a['moveclick'])},{ms});setTimeout(()=>D.click({j(a['moveclick'])}),{ms + 60});return r}})()"
+    elif "move" in a: s = f"D.move({j(a['move'])},{a.get('ms', 600)})"
+    elif "click" in a: s = f"D.click({j(a['click'])})"
+    elif "type" in a: s = f"D.type({j(a['type'][0])},{j(a['type'][1])},{a.get('ms', 70)})"
+    elif "press" in a: s = f"D.press({j(a['press'])},{j(a.get('show', True))})"
+    elif "zoom" in a:
+        z, sc, ms = a["zoom"], a.get("scale", 1.6), a.get("ms", 900)
+        s = f"D.zoomAt({z[0]},{z[1]},{sc},{ms})" if isinstance(z, list) else f"D.zoom({j(z)},{sc},{ms})"
+    elif "unzoom" in a: s = f"D.unzoom({a.get('ms', 900)})"
+    elif "scroll" in a:
+        s = f"D.scroll(null,{a['scroll']})" if isinstance(a["scroll"], (int, float)) else f"D.scroll({j(a['scroll'])},{a.get('by', 400)})"
+    elif "into" in a: s = f"D.into({j(a['into'])})"
+    elif "cursor" in a:
+        c = a["cursor"]
+        s = f"D.moveXY({c[0]},{c[1]},{a.get('ms', 10)})" if isinstance(c, list) else f"(D.cursor({j(bool(c))}),'ok')"
+    elif "chip" in a:
+        c = a["chip"]
+        if not c: s = "D.chip(null)"
+        else:
+            d = cfg.get("chips", {}).get(c, {"label": c})
+            s = f"D.chip({j(d['label'])},{j(d.get('color'))})"
+    elif "tag" in a: s = f"D.tag({j(a['tag'])})"
+    elif "card" in a: s = f"D.card({j(card_html(a['card'], cfg))})"
+    elif "reveal" in a:
+        kind, _, n = a["reveal"].partition(":")
+        s = f"D.reveal({j({'step': '#s', 'stat': '#t'}.get(kind, '#') + (n if n else kind))})"
+    elif "image" in a:
+        o = {k: v for k, v in a.items() if k not in ("image", "after")}
+        s = f"D.image({j(media(a['image']))},{j(o)})"
+    elif "pan" in a: s = f"D.pan({j(a['pan'])})"
+    elif "clip" in a: s = f"D.clip({j(media(a['clip']))},{a.get('start', 0)},{a.get('rate', 1)})"
+    elif "show" in a: s = f"(D.layer({j(a['show'])}),'ok')"
+    elif "exists" in a: s = f"D.exists({j(a['exists'])})"
+    elif "js" in a: s = a["js"]
+    elif "wait" in a: s = "'ok'"
+    else:  # any other verb is a stage plug-in method: {"verb": arg, ...options} -> D.verb(arg, options)
+        verb = next((k for k in a if k not in ("after", "wait")), None)
+        if not verb or not re.match(r"^[A-Za-z_]\w*$", verb):
+            raise SystemExit(f"Unknown action {a}")
+        opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait")}
+        s = f"(typeof D.{verb}==='function'?D.{verb}({j(a[verb])},{j(opts)}):'err:unknown action {verb}')"
+    if a.get("after"):
+        s = f"(setTimeout(()=>{{const r={s};if(r&&String(r).startsWith('nf'))console.warn('DEMO',r)}},{a['after']}),'ok')"
+    return s
+
+
+# ---------- timing, cues and captions ----------
+def timings(cfg, sid, draft=False):
+    text = tts.scene_text(scene(cfg, sid), cfg)
+    meta = os.path.join(cfg["_work"], "audio", sid + ".json")
+    if not draft:
+        if not os.path.exists(meta):
+            raise SystemExit(f"No narration for {sid}. Run: demo.py voice <storyboard> {sid}   (or record --draft)")
+        m = json.load(open(meta, encoding="utf-8"))
+        if m["text"] != text:
+            raise SystemExit(f"Narration for {sid} is out of date with the storyboard. Run: demo.py voice <storyboard> {sid}")
+        return text, m["start"], m["end"]
+    st = [i / CPS for i in range(len(text))]
+    return text, st, [t + 1 / CPS for t in st]
+
+
+def cue_time(text, st, at, sid):
+    if isinstance(at, (int, float)):
+        return float(at)
+    phrase, occ = (at[0], at[1]) if isinstance(at, list) else (at, 1)
+    i = -1
+    for _ in range(occ):
+        i = text.find(phrase, i + 1)
+    if i < 0:
+        raise SystemExit(f"Scene {sid}: cue phrase not found in narration: {phrase!r}")
+    return st[i]
+
+
+def captions(cfg, text, st, en, width=72):
+    disp = cfg.get("display", {})
+    parts, chunks = re.findall(r"[^.!?…:]+[.!?…:]*\s*", text), []
+    for sp in parts:
+        sub = re.findall(r"[^,;]+[,;]?\s*", sp) if len(sp) > width else [sp]
+        buf = ""
+        for x in sub:
+            if buf and len(buf + x) > width:
+                chunks.append(buf); buf = x
+            else:
+                buf += x
+        if buf:
+            chunks.append(buf)
+    out, pos = [], 0
+    for c in chunks:
+        i = text.find(c, pos); pos = i + len(c); k = i + len(c.rstrip()) - 1
+        shown = c
+        for a, b in disp.items():
+            shown = shown.replace(a, b)
+        shown = re.sub(r"\s+", " ", shown.replace("…", "")).strip()
+        if shown:
+            out.append((st[i], en[min(k, len(en) - 1)] + 0.25, shown))
+    return out
+
+
+# ---------- commands ----------
+def cmd_check(cfg, ids):
+    from playwright.sync_api import sync_playwright
+    out = os.path.join(cfg["_work"], "check"); os.makedirs(out, exist_ok=True)
+    problems = 0
+    with sync_playwright() as p:
+        for sid in ids:
+            sc = scene(cfg, sid); text = tts.scene_text(sc, cfg)
+            b, pg = open_stage(p, cfg)
+            warns = []
+            pg.on("console", lambda m: m.text.startswith("DEMO") and warns.append(m.text))
+            for a in sc.get("setup", []):
+                r = pg.evaluate(js_for(a, cfg)); pg.wait_for_timeout(a.get("wait", 700) if isinstance(a, dict) else 700)
+                if r and str(r).startswith(("nf", "err")):
+                    print(f"  {sid} setup  {r}"); problems += 1
+            for at, act in sc.get("cues", []):
+                try:
+                    cue_time(text, list(range(len(text))), at, sid)
+                except SystemExit as e:
+                    print("  " + str(e)); problems += 1
+                for a in act if isinstance(act, list) else [act]:
+                    r = pg.evaluate(js_for(a, cfg)); pg.wait_for_timeout(900 + (a.get("after", 0) if isinstance(a, dict) else 0))
+                    if r and str(r).startswith(("nf", "err")):
+                        print(f"  {sid} cue {at!r}: {r}"); problems += 1
+            for w in warns:
+                print(f"  {sid} delayed action: {w}"); problems += 1
+            pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(out, sid + ".png")); b.close()
+            print(sid, "checked")
+    print(f"{problems} problem(s). End-state screenshots: {out}")
+    return problems
+
+
+def cmd_record(cfg, ids, draft=False):
+    from playwright.sync_api import sync_playwright
+    segs = os.path.join(cfg["_work"], "segs"); os.makedirs(segs, exist_ok=True)
+    with sync_playwright() as p:
+        for sid in ids:
+            sc = scene(cfg, sid)
+            text, st, en = timings(cfg, sid, draft)
+            caps = captions(cfg, text, st, en)
+            total = LEAD + en[-1] + sc.get("tail", TAIL)
+            sched = []
+            for at, act in sc.get("cues", []):
+                for a in act if isinstance(act, list) else [act]:
+                    sched.append((LEAD + cue_time(text, st, at, sid), js_for(a, cfg)))
+            if cfg.get("captions", True):
+                sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
+            sched.sort(key=lambda x: x[0])
+            fdir = os.path.join(cfg["_work"], "frames", sid); shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
+            b, pg = open_stage(p, cfg)
+            for a in sc.get("setup", []):
+                r = pg.evaluate(js_for(a, cfg)); pg.wait_for_timeout(a.get("wait", 700) if isinstance(a, dict) else 700)
+                if r and str(r).startswith(("nf", "err")):
+                    print("  SETUP", r)
+            pg.wait_for_timeout(800)
+            frames, cdp = [], pg.context.new_cdp_session(pg)
+
+            def on_frame(e):
+                frames.append((e["metadata"]["timestamp"], e["data"]))
+                cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
+            cdp.on("Page.screencastFrame", on_frame)
+            cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920, "maxHeight": 1080, "everyNthFrame": 1})
+            pg.wait_for_timeout(300); t0 = time.time(); k = 0
+            while True:
+                now = time.time() - t0
+                while k < len(sched) and sched[k][0] <= now:
+                    r = pg.evaluate(sched[k][1])
+                    if r and str(r).startswith(("nf", "err")):
+                        print(f"  STEP {sched[k][0]:.2f}s {r}")
+                    k += 1
+                if now >= total:
+                    break
+                pg.wait_for_timeout(15)
+            cdp.send("Page.stopScreencast"); b.close()
+            fr = [(ts - t0, d) for ts, d in frames if ts - t0 >= -0.05]
+            if not fr:
+                raise SystemExit(f"{sid}: no frames captured")
+            lst = os.path.join(fdir, "list.txt")
+            with open(lst, "w") as L:
+                for n, (ts, d) in enumerate(fr):
+                    fn = f"f{n:05d}.jpg"; open(os.path.join(fdir, fn), "wb").write(base64.b64decode(d))
+                    nxt = fr[n + 1][0] if n + 1 < len(fr) else total
+                    L.write(f"file '{fn}'\nduration {max(nxt - ts, 0.001):.4f}\n")
+                L.write(f"file 'f{len(fr) - 1:05d}.jpg'\n")
+            outp = os.path.join(segs, sid + ".mp4")
+            vid = ["-f", "concat", "-safe", "0", "-i", lst]
+            if draft:
+                aud = ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
+                flt = "[0:v]fps=30,format=yuv420p[v];[1:a]anull[a]"
+            else:
+                aud = ["-itsoffset", str(LEAD), "-i", os.path.join(cfg["_work"], "audio", sid + ".mp3")]
+                flt = f"[0:v]fps=30,format=yuv420p[v];[1:a]apad,atrim=0:{total:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]"
+            subprocess.run([FF, "-y", "-loglevel", "error", *vid, *aud, "-filter_complex", flt, "-map", "[v]", "-map", "[a]",
+                            "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
+                            "-t", f"{total:.3f}", outp], check=True)
+            shutil.rmtree(fdir, ignore_errors=True)
+            print(sid, f"{total:.1f}s", "(draft)" if draft else "", "->", outp, flush=True)
+
+
+def cmd_sheet(cfg, ids):
+    from PIL import Image, ImageDraw
+    out = os.path.join(cfg["_work"], "sheets"); os.makedirs(out, exist_ok=True)
+    for sid in ids:
+        v = os.path.join(cfg["_work"], "segs", sid + ".mp4")
+        if not os.path.exists(v):
+            print(sid, "not recorded"); continue
+        d = tts.duration(FF, v); n = max(6, min(12, int(d / 4)))
+        tiles = []
+        for i in range(n):
+            t = d * (i + 0.5) / n; f = os.path.join(out, f"_{sid}_{i}.png")
+            subprocess.run([FF, "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", v, "-frames:v", "1", f], check=True)
+            im = Image.open(f); im.thumbnail((640, 360)); tiles.append((t, im.copy())); os.remove(f)
+        cols = 3; rows = (len(tiles) + cols - 1) // cols
+        S = Image.new("RGB", (cols * 645, rows * 365), "white"); dr = ImageDraw.Draw(S)
+        for i, (t, im) in enumerate(tiles):
+            x, y = (i % cols) * 645, (i // cols) * 365; S.paste(im, (x, y))
+            dr.rectangle([x + 4, y + 4, x + 70, y + 26], fill="black"); dr.text((x + 9, y + 9), f"{t:5.1f}s", fill="white")
+        p = os.path.join(out, sid + ".png"); S.save(p); print(p)
+
+
+
+def cmd_join(cfg):
+    import assemble
+    return assemble.join(cfg, FF, LEAD, scene, timings, captions)
+
+
+def cmd_cost(cfg):
+    per = {}
+    for sc in cfg["scenes"]:
+        for v, t in tts.scene_lines(sc, cfg):
+            per[v] = per.get(v, 0) + len(t)
+    for v, c in per.items():
+        vc = cfg["voices"].get(v, {})
+        print(f"{v:14} {c:6} chars  {vc.get('provider', 'openrouter')}  {vc.get('model', 'elevenlabs/eleven-multilingual-v2')}")
+    tot = sum(per.values())
+    print(f"total {tot} chars, about {tot / CPS / 60:.1f} min of speech. Check the model's per-character price on its provider page.")
+
+
+def cmd_login(cfg, until):
+    from playwright.sync_api import sync_playwright
+    t = cfg["target"]
+    if "url" not in t or not t.get("storage_state"):
+        raise SystemExit("login needs target.url and target.storage_state in the storyboard")
+    with sync_playwright() as p:
+        b = p.chromium.launch(headless=False, channel=t.get("browser_channel")); ctx = b.new_context(); pg = ctx.new_page(); pg.goto(t["url"])
+        print(f"Log in in the browser window. Waiting until the URL contains {until!r} (10 min max)...")
+        end = time.time() + 600
+        while time.time() < end and until not in pg.url:
+            pg.wait_for_timeout(1000)
+        if until not in pg.url:
+            raise SystemExit("Timed out waiting for login")
+        ctx.storage_state(path=os.path.join(cfg["_dir"], t["storage_state"])); b.close()
+    print("Saved session to", t["storage_state"], "(treat it like a password; do not commit it)")
+
+
+def main(argv):
+    if len(argv) < 2 or argv[1] in ("-h", "--help"):
+        print(__doc__); return
+    cmd = argv[1]
+    if cmd == "voices":
+        return tts.list_voices()
+    if cmd == "init":
+        dst = os.path.abspath(argv[2] if len(argv) > 2 else ".")
+        os.makedirs(os.path.join(dst, "media"), exist_ok=True)
+        f = os.path.join(dst, "storyboard.json")
+        if os.path.exists(f):
+            raise SystemExit(f"{f} already exists")
+        shutil.copy(os.path.join(HERE, "..", "assets", "storyboard.example.json"), f)
+        print("Created", f); return
+    if len(argv) < 3:
+        raise SystemExit(__doc__)
+    cfg = load(argv[2])
+    rest, flags, pos = argv[3:], [], []
+    for n, a in enumerate(rest):
+        if a.startswith("--"):
+            flags.append(a)
+        elif not (n and rest[n - 1] == "--until"):
+            pos.append(a)
+    ids = pick(cfg, [] if cmd == "login" else pos)
+    if cmd == "check":
+        sys.exit(1 if cmd_check(cfg, ids) else 0)
+    elif cmd in ("voice", "tts"):
+        tts.generate(cfg, cfg["_work"], FF, set(ids) if len(ids) < len(cfg["scenes"]) else (), "--force" in flags)
+    elif cmd == "record":
+        cmd_record(cfg, ids, "--draft" in flags)
+    elif cmd == "sheet":
+        cmd_sheet(cfg, ids)
+    elif cmd == "join":
+        cmd_join(cfg)
+    elif cmd == "cost":
+        cmd_cost(cfg)
+    elif cmd == "login":
+        cmd_login(cfg, argv[argv.index("--until") + 1])
+    elif cmd == "all":
+        tts.generate(cfg, cfg["_work"], FF); cmd_record(cfg, ids); cmd_join(cfg)
+    else:
+        raise SystemExit(f"Unknown command {cmd}\n{__doc__}")
+
+
+if __name__ == "__main__":
+    main(sys.argv)

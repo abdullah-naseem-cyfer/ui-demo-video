@@ -1,0 +1,59 @@
+{
+  "title": "Acme Orders: the new checkout flow",
+  "output": "out/Acme-Checkout-Demo.mp4",
+
+  "target": {
+    "url": "http://localhost:3000/orders",
+    "viewport": [1440, 900],
+    "hide": [".dev-toolbar", "#cookie-banner"],
+    "ready": "document.querySelector('main') !== null",
+    "storage_state": ".auth/session.json"
+  },
+
+  "voices": {
+    "narrator": { "voice": "XrExE9yKIg1WjnnlVkGX", "speed": 0.97 },
+    "customer": { "voice": "onwK4e9ZLuTAKqWW03F9", "speed": 1.0 }
+  },
+  "default_voice": "narrator",
+
+  "theme": { "accent": "#0e7c86", "bg1": "#16406b", "bg2": "#0a2540", "bg3": "#071a2f" },
+  "chips": {
+    "before": { "label": "Today", "color": "#5b6b7f" },
+    "after": { "label": "New design", "color": "#0e7c86" }
+  },
+  "display": { "three": "3", "twelve": "12" },
+
+  "scenes": [
+    {
+      "id": "open",
+      "title": "The problem",
+      "say": "Placing a repeat order today takes twelve clicks across four screens. Here's the new version: three clicks, one screen.",
+      "setup": [
+        { "card": { "title": "Repeat order", "subtitle": "Today vs. the new design", "stats": [["12", "clicks today"], ["3", "clicks now"]] } }
+      ],
+      "cues": [
+        ["twelve clicks", { "reveal": "stat:0" }],
+        ["three clicks", { "reveal": "stat:1" }]
+      ]
+    },
+    {
+      "id": "reorder",
+      "title": "Reorder in one place",
+      "lines": [
+        { "voice": "customer", "say": "I just want what I ordered last month." },
+        { "say": "So the order list now has Reorder on every row. Press it, check the quantities, and confirm." }
+      ],
+      "setup": [
+        { "go": "/orders" },
+        { "chip": "after" },
+        { "cursor": [900, 300] }
+      ],
+      "cues": [
+        ["Reorder on every row", { "move": "Reorder" }],
+        ["Press it", { "click": "Reorder" }],
+        ["check the quantities", { "zoom": "has:Quantity", "scale": 1.6 }],
+        ["confirm", [{ "unzoom": true }, { "moveclick": "Confirm", "after": 300 }]]
+      ]
+    }
+  ]
+}
