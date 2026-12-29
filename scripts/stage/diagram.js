@@ -399,7 +399,7 @@ D.dzoom = (id, o = {}) => when(() => {
   const s = Math.min(o.scale || 6, cb.width * 0.95 / nb.width);
   const nx = nb.left + nb.width / 2 - cb.left, ny = nb.top + nb.height / 2 - cb.top, ms = o.ms || 1100;
   if (o.go && o.go.startsWith('#')) $('app').contentWindow.location.hash = o.go;
-  root.style.transition = `transform ${ms}ms cubic-bezier(.7,0,.84,0), opacity ${ms * .45}ms ease ${ms * .55}ms`;
+  root.style.transition = `transform ${ms}ms cubic-bezier(.55,0,.75,.2), opacity ${ms * .45}ms ease ${ms * .55}ms`;
   root.style.transform = `translate(${cb.width / 2 - nx * s}px,${cb.height / 2 - ny * s}px) scale(${s})`;
   root.style.opacity = 0;
   setTimeout(() => {   // app shows beneath the card as the card fades
