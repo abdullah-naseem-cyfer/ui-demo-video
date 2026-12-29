@@ -81,10 +81,11 @@ def _eleven_opts(v, prev_text, next_text):
     o = {"voice_settings": _voice_settings(v), "seed": v.get("seed", 4242)}
     if v.get("language"):
         o["language_code"] = v["language"]
-    if prev_text:
-        o["previous_text"] = prev_text
-    if next_text:
-        o["next_text"] = next_text
+    if "v3" not in str(v.get("model", "")):  # eleven_v3 rejects previous_text / next_text (HTTP 400, checked 2026-12)
+        if prev_text:
+            o["previous_text"] = prev_text
+        if next_text:
+            o["next_text"] = next_text
     return o
 
 
