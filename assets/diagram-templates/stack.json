@@ -1,0 +1,31 @@
+{
+ "layout": "stack",
+ "title": "Built in layers",
+ "nodes": [
+  {
+   "id": "apps",
+   "label": "Your apps",
+   "sub": "web \u00b7 mobile",
+   "icon": "monitor",
+   "tone": "accent"
+  },
+  {
+   "id": "api",
+   "label": "Public API",
+   "sub": "REST + webhooks",
+   "icon": "code"
+  },
+  {
+   "id": "data",
+   "label": "Data platform",
+   "sub": "Postgres \u00b7 Redis",
+   "icon": "database"
+  },
+  {
+   "id": "infra",
+   "label": "Cloud infrastructure",
+   "sub": "SOC 2",
+   "icon": "cloud"
+  }
+ ]
+}

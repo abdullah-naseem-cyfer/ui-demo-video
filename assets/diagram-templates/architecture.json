@@ -1,67 +1,98 @@
 {
-  "title": "How the pieces fit",
-  "direction": "LR",
-  "nodes": [
-    {
-      "id": "browser",
-      "label": "Browser",
-      "kind": "step"
-    },
-    {
-      "id": "web",
-      "label": "Web app",
-      "kind": "step"
-    },
-    {
-      "id": "api",
-      "label": "API",
-      "kind": "step"
-    },
-    {
-      "id": "db",
-      "label": "Database",
-      "kind": "step"
-    },
-    {
-      "id": "queue",
-      "label": "Queue",
-      "kind": "step"
-    },
-    {
-      "id": "worker",
-      "label": "Worker",
-      "kind": "step"
-    },
-    {
-      "id": "pay",
-      "label": "Payments",
-      "kind": "note"
-    }
+ "layout": "scene",
+ "title": "How it runs",
+ "edgeStyle": "flow",
+ "nodes": [
+  {
+   "id": "user",
+   "label": "Customer",
+   "kind": "avatar",
+   "icon": "user",
+   "at": [
+    1.2,
+    3.8
+   ]
+  },
+  {
+   "id": "web",
+   "label": "Web app",
+   "icon": "monitor",
+   "at": [
+    3.9,
+    3.8
+   ]
+  },
+  {
+   "id": "api",
+   "label": "API",
+   "brand": "docker",
+   "at": [
+    6.4,
+    3.8
+   ]
+  },
+  {
+   "id": "pg",
+   "label": "Postgres",
+   "brand": "postgresql",
+   "at": [
+    9.2,
+    2.2
+   ]
+  },
+  {
+   "id": "redis",
+   "label": "Redis",
+   "brand": "redis",
+   "at": [
+    9.2,
+    5.4
+   ]
+  },
+  {
+   "id": "ai",
+   "label": "OpenAI",
+   "brand": "openai",
+   "at": [
+    6.4,
+    6.9
+   ]
+  },
+  {
+   "kind": "group",
+   "id": "g",
+   "label": "AWS",
+   "brand": "aws",
+   "nodes": [
+    "web",
+    "api",
+    "pg",
+    "redis"
+   ]
+  }
+ ],
+ "edges": [
+  [
+   "user",
+   "web"
   ],
-  "edges": [
-    [
-      "browser",
-      "web"
-    ],
-    [
-      "web",
-      "api"
-    ],
-    [
-      "api",
-      "db"
-    ],
-    [
-      "api",
-      "queue"
-    ],
-    [
-      "queue",
-      "worker"
-    ],
-    [
-      "db",
-      "pay"
-    ]
-  ]
+  [
+   "web",
+   "api",
+   "HTTPS"
+  ],
+  [
+   "api",
+   "pg"
+  ],
+  [
+   "api",
+   "redis"
+  ],
+  {
+   "from": "api",
+   "to": "ai",
+   "both": true
+  }
+ ]
 }

@@ -1,86 +1,57 @@
 {
-  "title": "Logging a call: 6 steps \u2192 2",
-  "direction": "LR",
+ "layout": "compare",
+ "title": "Six steps become two",
+ "before": {
+  "label": "Today \u00b7 6 steps",
   "nodes": [
-    {
-      "id": "old1",
-      "label": "Open contact",
-      "kind": "step",
-      "group": "before"
-    },
-    {
-      "id": "old2",
-      "label": "Activity tab",
-      "kind": "step",
-      "group": "before"
-    },
-    {
-      "id": "old3",
-      "label": "New activity",
-      "kind": "step",
-      "group": "before"
-    },
-    {
-      "id": "old4",
-      "label": "Fill 9 fields",
-      "kind": "step",
-      "group": "before"
-    },
-    {
-      "id": "old5",
-      "label": "Save",
-      "kind": "step",
-      "group": "before"
-    },
-    {
-      "id": "old6",
-      "label": "Update status",
-      "kind": "step",
-      "group": "before"
-    },
-    {
-      "id": "new1",
-      "label": "Log call",
-      "kind": "step",
-      "group": "after"
-    },
-    {
-      "id": "new2",
-      "label": "Done",
-      "kind": "end",
-      "group": "after"
-    }
-  ],
-  "edges": [
-    [
-      "old1",
-      "old2"
-    ],
-    [
-      "old2",
-      "old3"
-    ],
-    [
-      "old3",
-      "old4"
-    ],
-    [
-      "old4",
-      "old5"
-    ],
-    [
-      "old5",
-      "old6"
-    ],
-    [
-      "new1",
-      "new2"
-    ]
-  ],
-  "reveal": [
-    "step:1 = all old*",
-    "step:2 = new1",
-    "step:3 = new2 + edge",
-    "step:4 = #delta"
+   {
+    "id": "open",
+    "label": "Open contact",
+    "icon": "user"
+   },
+   {
+    "id": "copy",
+    "label": "Copy the name",
+    "icon": "document"
+   },
+   {
+    "id": "search",
+    "label": "Search again",
+    "icon": "search"
+   },
+   {
+    "id": "pick",
+    "label": "Pick project",
+    "icon": "folder"
+   },
+   {
+    "id": "status",
+    "label": "Set status",
+    "icon": "tag"
+   },
+   {
+    "id": "save",
+    "label": "Save",
+    "icon": "save"
+   }
   ]
+ },
+ "after": {
+  "label": "New \u00b7 2 steps",
+  "mode": "manual",
+  "nodes": [
+   {
+    "id": "select",
+    "label": "Select rows",
+    "icon": "check-square",
+    "tone": "accent"
+   },
+   {
+    "id": "bulk",
+    "label": "Add to project",
+    "icon": "zap",
+    "tone": "accent"
+   }
+  ]
+ }
 }

@@ -1,0 +1,61 @@
+{
+ "layout": "scene",
+ "title": "Shipping notifications, automatically",
+ "nodes": [
+  {
+   "id": "store",
+   "label": "Store",
+   "icon": "store",
+   "at": [
+    1.5,
+    3.5
+   ]
+  },
+  {
+   "id": "sys",
+   "label": "Acme Orders",
+   "kind": "device",
+   "device": "laptop",
+   "ui": true,
+   "at": [
+    4.6,
+    3.5
+   ]
+  },
+  {
+   "id": "mail",
+   "label": "Shipping email",
+   "kind": "doc",
+   "icon": "check",
+   "at": [
+    7.6,
+    3.5
+   ]
+  },
+  {
+   "id": "cust",
+   "label": "Customer",
+   "kind": "device",
+   "device": "phone",
+   "icon": "bell",
+   "at": [
+    10.5,
+    3.5
+   ]
+  }
+ ],
+ "edges": [
+  [
+   "store",
+   "sys"
+  ],
+  [
+   "sys",
+   "mail"
+  ],
+  [
+   "mail",
+   "cust"
+  ]
+ ]
+}

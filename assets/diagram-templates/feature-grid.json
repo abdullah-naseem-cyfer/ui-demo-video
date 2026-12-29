@@ -1,0 +1,43 @@
+{
+ "layout": "grid",
+ "title": "What ships in 4.2",
+ "nodes": [
+  {
+   "id": "b",
+   "label": "Bulk actions",
+   "sub": "Edit 50 rows at once",
+   "icon": "layers",
+   "tone": "accent"
+  },
+  {
+   "id": "f",
+   "label": "Smart filters",
+   "sub": "Saved per team",
+   "icon": "filter"
+  },
+  {
+   "id": "e",
+   "label": "Scheduled exports",
+   "sub": "CSV every Monday",
+   "icon": "calendar"
+  },
+  {
+   "id": "a",
+   "label": "Audit log",
+   "sub": "Every change, kept",
+   "icon": "shield"
+  },
+  {
+   "id": "r",
+   "label": "Roles",
+   "sub": "Admin, editor, viewer",
+   "icon": "key"
+  },
+  {
+   "id": "p",
+   "label": "Public API",
+   "sub": "REST + webhooks",
+   "icon": "code"
+  }
+ ]
+}

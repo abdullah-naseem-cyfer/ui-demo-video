@@ -1,0 +1,41 @@
+{
+ "layout": "integrations",
+ "title": "Works with your stack",
+ "nodes": [
+  {
+   "id": "app",
+   "label": "Acme Orders",
+   "icon": "box"
+  },
+  {
+   "id": "shopify",
+   "label": "Shopify",
+   "brand": "shopify"
+  },
+  {
+   "id": "stripe",
+   "label": "Stripe",
+   "brand": "stripe"
+  },
+  {
+   "id": "slack",
+   "label": "Slack",
+   "brand": "slack"
+  },
+  {
+   "id": "hubspot",
+   "label": "HubSpot",
+   "brand": "hubspot"
+  },
+  {
+   "id": "gmail",
+   "label": "Gmail",
+   "brand": "gmail"
+  },
+  {
+   "id": "linkedin",
+   "label": "LinkedIn",
+   "brand": "linkedin"
+  }
+ ]
+}

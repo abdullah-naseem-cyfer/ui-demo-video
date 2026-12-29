@@ -1,8 +1,11 @@
 /* Animated diagrams (diagram.js). Colours come from the theme vars so diagrams match the cards. */
-.dg{position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 88px 84px;color:var(--card-ink);transform-origin:0 0}
-.dg-head{margin-bottom:26px}
-.dg-head h2{font-weight:300;font-size:52px;letter-spacing:-.02em;line-height:1.05;margin:0;opacity:0;transform:translateY(10px);animation:dgin .6s cubic-bezier(.22,1,.36,1) forwards}
-.dg-head p{font-size:26px;color:var(--card-soft);margin:10px 0 0;opacity:0;animation:dgin .6s .12s cubic-bezier(.22,1,.36,1) forwards}
+.dg{position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 88px 120px;color:var(--card-ink);transform-origin:0 0;
+  --dg-line:color-mix(in srgb,var(--card-ink) 34%,transparent);--dg-tile:color-mix(in srgb,var(--card-ink) 7%,var(--card));--dg-edge:color-mix(in srgb,var(--card-ink) 13%,transparent);
+  --dg-shadow:drop-shadow(0 14px 26px rgb(0 0 0/.32)) drop-shadow(0 2px 4px rgb(0 0 0/.22));--good:#2fbf71;--warn:#f0a43a;--ease:cubic-bezier(.16,1,.3,1)}
+.dg-head{margin-bottom:26px;transition:opacity .4s}
+.dg.focusing .dg-head{opacity:0}
+.dg-head h2{font-family:var(--font-display,var(--font)),sans-serif;font-weight:600;font-size:60px;letter-spacing:-.02em;line-height:1.05;margin:0;opacity:0;transform:translateY(10px);animation:dgin .6s var(--ease,cubic-bezier(.16,1,.3,1)) forwards}
+.dg-head p{font-size:28px;color:var(--card-soft);margin:12px 0 0;opacity:0;animation:dgin .6s .12s cubic-bezier(.16,1,.3,1) forwards}
 .dg-body{flex:1;min-height:0;display:flex;gap:56px}
 .dg-pane{flex:1;min-width:0;display:flex;flex-direction:column}
 .dg-pane+.dg-pane{border-left:1px solid color-mix(in srgb,var(--card-ink) 14%,transparent);padding-left:56px}
@@ -13,19 +16,72 @@
 .dg text{font-family:var(--font),system-ui,sans-serif;fill:var(--card-ink)}
 @keyframes dgin{to{opacity:1;transform:none}}
 
-/* nodes: outer <g> holds position, .in holds the entrance motion */
-.dn .in{opacity:0;transform:translateY(12px) scale(.96);transform-box:fill-box;transform-origin:center;transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+/* nodes: outer <g> = position, .mv = merge/swap moves, .in = entrance (scale .92 -> 1 + fade, eased, no bounce) */
+.dn .in{opacity:0;transform:translateY(10px) scale(.92);transform-box:fill-box;transform-origin:center;transition:opacity .42s var(--ease),transform .56s var(--ease)}
 .dn.dv .in{opacity:1;transform:none}
-.dn .shape{fill:color-mix(in srgb,var(--card-ink) 8%,var(--card));stroke:color-mix(in srgb,var(--card-ink) 30%,transparent);stroke-width:2;filter:drop-shadow(0 10px 22px rgba(0,0,0,.28));transition:stroke .4s,fill .4s}
+.dn .mv{transform-box:view-box;transition:opacity .3s,transform .3s var(--ease),filter .3s}
+.dn .lbl{font-size:24px;font-weight:600}
+.dn .sub{font-size:18px;fill:var(--card-soft)}
+.dn .tile{fill:var(--dg-tile);stroke:var(--dg-edge);stroke-width:1.5;filter:var(--dg-shadow)}
+.dn .sheen{fill:none;stroke:rgb(255 255 255/.07);stroke-width:1.5;pointer-events:none}
+.dn .ic{fill:none;stroke:var(--card-ink);stroke-linecap:round;stroke-linejoin:round}
+.dn .ic-t,.dn .ini{font-weight:600;font-size:14px;fill:var(--card-ink)}
+.dn .ini{font-size:30px}
+.dn.k-avatar .tile{fill:color-mix(in srgb,var(--accent) 26%,var(--card))}
+.dn .logo-tile{fill:#fff;stroke:rgb(0 0 0/.06)}
+.dn .brand path{fill:var(--card-ink)}
+.dn .logo-tile~.brand path{fill:#1b1b1f}
+.mono-bg{fill:color-mix(in srgb,var(--card-ink) 16%,transparent)}
+.mono-t{font-size:10px;font-weight:700;fill:var(--card-ink)}
+/* tones */
+.dn.t-accent .tile{fill:var(--accent);stroke:color-mix(in srgb,#fff 18%,var(--accent));filter:drop-shadow(0 14px 30px color-mix(in srgb,var(--accent) 45%,transparent)) drop-shadow(0 2px 4px rgb(0 0 0/.25))}
+.dn.t-accent .tile~.ic{stroke:#fff}
+.dn.t-accent.k-feature .ft rect,.dn.t-accent.k-bar .ft rect{fill:rgb(255 255 255/.16)}
+.dn.t-accent .f-l,.dn.t-accent .chip-t,.dn.t-accent .m-l,.dn.t-accent .val{fill:#fff}
+.dn.t-accent.k-feature .sub,.dn.t-accent.k-bar .sub{fill:rgb(255 255 255/.8)}
+.dn.t-accent .ft .ic{stroke:#fff}
+.dn.t-hi .tile{fill:color-mix(in srgb,var(--card-hi) 16%,var(--card));stroke:color-mix(in srgb,var(--card-hi) 55%,transparent)}
+.dn.t-hi .ic{stroke:var(--card-hi)}
+.dn.t-muted .mv,.dn.before .mv{opacity:.62}
+.dn.t-muted .ic,.dn.before .ic{stroke:var(--card-soft)}
+/* kinds */
+.dn .fold{fill:color-mix(in srgb,var(--card-ink) 14%,var(--card));stroke:var(--dg-edge);stroke-width:1.5}
+.dn .docl{stroke:color-mix(in srgb,var(--card-ink) 22%,transparent);stroke-width:5;stroke-linecap:round}
+.dn .docl.hd{stroke:color-mix(in srgb,var(--card-ink) 45%,transparent)}
+.dn .dbdg circle{fill:var(--accent);stroke:var(--card);stroke-width:3}
+.dn .dbdg .ic{stroke:#fff}
+.dn .scr{fill:color-mix(in srgb,var(--card) 70%,#000)}
+.dn.dgv.light .scr,.light .dn .scr{fill:color-mix(in srgb,var(--card-ink) 8%,#fff)}
+.dn .dev-base,.dn .dev-st{fill:color-mix(in srgb,var(--card-ink) 18%,var(--card));stroke:var(--dg-edge);stroke-width:1.5}
+.dn .notch{fill:color-mix(in srgb,var(--card-ink) 30%,transparent)}
+.dn .ui-h{fill:color-mix(in srgb,var(--card-ink) 30%,transparent)}
+.dn .ui-l{fill:color-mix(in srgb,var(--card-ink) 16%,transparent)}
+.dn .ui-b{fill:var(--accent)}
+.dn .m-l{font-size:20px;font-weight:500;fill:var(--card-soft)}
+.dn .val{font-size:64px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:proportional-nums}
+.dn .band-v{font-size:34px}
+.dn .delta .dt{font-size:19px;font-weight:600}
+.dn .delta.good .ic{stroke:var(--good)}.dn .delta.good .dt{fill:var(--good)}
+.dn .delta.bad .ic{stroke:var(--alert)}.dn .delta.bad .dt{fill:var(--alert)}
+.dn .chip-t{font-size:22px;font-weight:600}
+.dn.k-chip .ic{stroke:var(--card-ink)}
+.dn .ft rect{fill:color-mix(in srgb,var(--card-ink) 8%,transparent);stroke:var(--dg-edge);stroke-width:1}
+.dn .f-l{font-size:26px;font-weight:600}
+.dn.k-item .tile{filter:none}
+.dn .band{fill:var(--bf);stroke:var(--bf);stroke-width:10;stroke-linejoin:round;filter:var(--dg-shadow)}
+.dn .tdot{fill:none;stroke:color-mix(in srgb,var(--card-ink) 30%,transparent);stroke-width:2;transition:fill .25s,stroke .25s}
+.dn .tdot.on{fill:var(--accent);stroke:var(--accent)}
+.dn .nbadge circle{fill:var(--card);stroke:var(--card-hi);stroke-width:2}
+.dn .numt{font-size:15px;font-weight:700;fill:var(--card-hi)}
+/* legacy flowchart shapes */
+.dn .shape{fill:color-mix(in srgb,var(--card-ink) 8%,var(--card));stroke:color-mix(in srgb,var(--card-ink) 30%,transparent);stroke-width:2;filter:var(--dg-shadow);transition:stroke .4s,fill .4s}
 .dn.k-startend .shape{fill:var(--accent);stroke:color-mix(in srgb,var(--accent) 70%,#fff)}
+.dn.k-startend text{fill:#fff}
+.dn.k-startend .ic{stroke:#fff}
 .dn.k-decision .shape{fill:color-mix(in srgb,var(--card-hi) 14%,var(--card));stroke:var(--card-hi)}
 .dn.k-note .shape{fill:none;stroke:color-mix(in srgb,var(--card-soft) 60%,transparent);stroke-dasharray:6 6;filter:none}
 .dn.k-note text{fill:var(--card-soft);font-style:italic}
-.dn .lbl{font-size:24px;font-weight:600}
-.dn .sub{font-size:17px;fill:var(--card-soft)}
 .dn .num{fill:color-mix(in srgb,var(--card-hi) 22%,transparent);stroke:var(--card-hi);stroke-width:1.5}
-.dn .numt{font-size:16px;font-weight:700;fill:var(--card-hi)}
-/* draw mode: outlines draw on, then fill and text arrive */
 .m-draw .dn .in{opacity:1;transform:none}
 .m-draw .dn .shape{fill-opacity:0;transition:stroke-dashoffset .7s cubic-bezier(.65,0,.35,1),fill-opacity .45s .45s}
 .m-draw .dn text,.m-draw .dn .num{opacity:0;transition:opacity .4s .35s}
@@ -33,65 +89,126 @@
 .m-draw .dn.dv text,.m-draw .dn.dv .num{opacity:1}
 
 /* stroke draw-on helper: --L is the element's length, set by diagram.js */
-.dd{stroke-dasharray:var(--L) calc(var(--L) * 2);stroke-dashoffset:var(--L);transition:stroke-dashoffset .65s cubic-bezier(.65,0,.35,1)}
-.dv>.dd,.dv>.in>.dd,.dd.dv,.de.dv .dd{stroke-dashoffset:0}
+.dd{stroke-dasharray:var(--L) calc(var(--L) * 2);stroke-dashoffset:var(--L);transition:stroke-dashoffset .6s cubic-bezier(.65,0,.35,1)}
+.dv>.dd,.dv>.in>.dd,.dd.dv,.de.dv .dd,.tcounter.dv .dd{stroke-dashoffset:0}
 
-/* edges */
-.de .ln{fill:none;stroke:color-mix(in srgb,var(--card-ink) 42%,transparent);stroke-width:2.5}
-.de .ah{fill:color-mix(in srgb,var(--card-ink) 42%,transparent);opacity:0;transition:opacity .2s .5s}
+/* edges: hairline, muted; chevron heads; mono caps pill labels */
+.de{transition:opacity .4s}
+.de .ln{fill:none;stroke:var(--dg-line);stroke-width:2.25;stroke-linecap:round}
+.de.s-gradient .ln{stroke-width:2.5}
+.de.s-dashed .ln{stroke-dasharray:7 9}
+.de.s-dashed.dv .ln{stroke-dashoffset:0;transition:none}
+.de.s-emphasis .ln,.de.s-emphasis .ah{stroke:var(--accent);stroke-width:3.25}
+.de.s-security .ln,.de.s-security .ah{stroke:var(--warn)}
+.de .ah{fill:none;stroke:var(--dg-line);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s .45s}
 .de.dv .ah{opacity:1}
+.de .fd{fill:none;stroke:var(--card-hi);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 14;opacity:0;transition:opacity .4s}
+.de.streaming .fd{opacity:.9;animation:dgstream 1.1s linear infinite}
+@keyframes dgstream{to{stroke-dashoffset:-15}}
+.de .end,.de .end-r{fill:var(--card-hi);opacity:0;transition:opacity .3s .5s}
+.de.dv .end{opacity:1}
+.de .end-r{fill:none;stroke:var(--card-hi);stroke-width:2;transform-box:fill-box;transform-origin:center}
+.de.dv .end-r{animation:dgend 1.2s .55s var(--ease) 2}
+@keyframes dgend{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(3.2)}}
 .de .el{opacity:0;transition:opacity .35s .45s}
 .de.dv .el{opacity:1}
-.de .el rect{fill:var(--card);stroke:color-mix(in srgb,var(--card-ink) 22%,transparent)}
-.de .el text{font-size:17px;font-weight:600;fill:var(--card-soft)}
-.de.flowing .ln{stroke:color-mix(in srgb,var(--card-hi) 75%,transparent)}
-.de.flowing .ah{fill:var(--card-hi)}
+.de .el rect{fill:var(--card);stroke:color-mix(in srgb,var(--card-ink) 20%,transparent)}
+.de .el text{font:600 15px/1 'Geist Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;letter-spacing:.06em;fill:var(--card-soft)}
+.de .el .ic{fill:none;stroke:var(--card-soft);stroke-linecap:round;stroke-linejoin:round}
+.de.flowing .ln{stroke:color-mix(in srgb,var(--card-hi) 70%,transparent)}
+.de.flowing .ah{stroke:var(--card-hi)}
+.de.gone{opacity:0}
+.de.struck{opacity:.3}
 .dflow .dot{fill:var(--card-hi)}
-.dflow .halo{fill:var(--card-hi);opacity:.22}
+.dflow .halo{fill:var(--card-hi);opacity:.2}
+.dflow .pk{fill:var(--accent);stroke:var(--card);stroke-width:3;filter:drop-shadow(0 8px 16px rgb(0 0 0/.35))}
+.dflow .ic{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round}
+.dflow .brand path{fill:#fff}
 
-/* groups / lanes */
+/* decorations: compare chips + divider, journey track, orbit rings, loop badge + comet, tally counter */
+.divider{stroke:color-mix(in srgb,var(--card-ink) 12%,transparent);stroke-width:1.5}
+.cchip rect{fill:color-mix(in srgb,var(--card-ink) 12%,transparent)}
+.cchip text{font-size:22px;font-weight:600;fill:var(--card-soft)}
+.cchip.after rect{fill:var(--accent)}
+.cchip.after text{fill:#fff}
+.track{stroke:color-mix(in srgb,var(--card-ink) 14%,transparent);stroke-width:4;stroke-linecap:round}
+.track-p{stroke:var(--accent);stroke-width:4;stroke-linecap:round;transition:stroke-dashoffset .7s cubic-bezier(.65,0,.35,1)}
+.oring{fill:none;stroke:color-mix(in srgb,var(--card-ink) 14%,transparent);stroke-width:1.5;stroke-dasharray:2 10;stroke-linecap:round}
+.oring.in2{stroke:color-mix(in srgb,var(--card-ink) 8%,transparent)}
+.lbadge .lb-t{font-size:64px;font-weight:600;letter-spacing:-.02em;fill:var(--card-ink)}
+.lbadge .lb-s{font-size:22px;fill:var(--card-soft)}
+.spin{opacity:0;transition:opacity .3s}
+.spin-a,.spin-h{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.tcounter{opacity:0;transition:opacity .3s}
+.tcounter.dv{opacity:1}
+.tcount{font-size:148px;font-weight:600;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
+.tul{stroke:var(--accent);stroke-width:6;stroke-linecap:round}
+.tlabel{font-size:26px;fill:var(--card-soft)}
+
+/* groups / containers: soft border, corner icon or logo */
 .dgp{opacity:0;transition:opacity .6s}
 .dgp.dv{opacity:1}
-.dgp rect{fill:color-mix(in srgb,var(--card-ink) 3%,transparent);stroke:color-mix(in srgb,var(--card-ink) 16%,transparent);stroke-dasharray:4 7;stroke-width:1.5}
-.dgp text{font-size:16px;font-weight:700;letter-spacing:.12em;fill:var(--card-soft);text-transform:uppercase}
+.dgp rect{fill:color-mix(in srgb,var(--card-ink) 3%,transparent);stroke:color-mix(in srgb,var(--card-ink) 13%,transparent);stroke-width:1.5}
+.dgp .gl{font-size:17px;font-weight:700;letter-spacing:.12em;fill:var(--card-soft);text-transform:uppercase}
+.dgp .ic{fill:none;stroke:var(--card-soft);stroke-linecap:round;stroke-linejoin:round}
 
-/* highlight, strike, badge */
-.dg .dn,.dg .de,.dg .dt{transition:opacity .45s cubic-bezier(.22,1,.36,1)}
-.hasHl .dn:not(.hl),.hasHl .de:not(.hl),.hasHl .dt:not(.hl):not(:has(.hl)){opacity:.25}
-.dn.hl .shape{stroke:var(--card-hi);stroke-width:3;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--card-hi) 55%,transparent))}
+/* highlight (crisp ring, no glow), pulse, retire, badges */
+.dg .dn,.dg .dt{transition:opacity .45s var(--ease)}
+.hasHl .dn:not(.hl),.hasHl .de:not(.hl),.hasHl .dt:not(.hl):not(:has(.hl)){opacity:.28}
+.dn .ring{fill:none;stroke:var(--card-hi);stroke-width:3;opacity:0;transition:opacity .35s}
+.dn.hl .ring{opacity:1}
 .de.hl .ln{stroke:var(--card-hi)}
-.de.hl .ah{fill:var(--card-hi)}
-.dt.hl{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--card-hi) 70%,transparent))}
-.dn .pulse{fill:none!important;stroke:var(--card-hi)!important;stroke-width:3;filter:none!important;transform-box:fill-box;transform-origin:center;animation:dpulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
-@keyframes dpulse{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.22)}}
-.dn.struck .in{opacity:.42;transition:opacity .5s .3s}
-.strike{stroke:var(--alert);stroke-width:5;stroke-linecap:round;fill:none}
-.dbadge .bi{transform-box:fill-box;transform-origin:center;animation:dpop .55s cubic-bezier(.34,1.56,.64,1) both}
-.dbadge rect{fill:var(--card-hi);filter:drop-shadow(0 6px 14px rgba(0,0,0,.3))}
+.de.hl .ah{stroke:var(--card-hi)}
+.dt.hl{filter:drop-shadow(0 0 0 transparent);outline:none}
+.dn .pulse{fill:none;stroke:var(--card-hi);stroke-width:3;transform-box:fill-box;transform-origin:center;animation:dgpulse 1.2s var(--ease) forwards}
+@keyframes dgpulse{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.28)}}
+.dn.struck .mv{opacity:.35;filter:grayscale(1);transform:translateX(-8px)}
+.strike{stroke:color-mix(in srgb,var(--card-ink) 45%,transparent);stroke-width:2;stroke-linecap:round;fill:none}
+.dbadge .bi{transform-box:fill-box;transform-origin:center;animation:dgpop .42s cubic-bezier(.2,1.25,.4,1) both}
+.dbadge rect,.dbadge circle{fill:var(--card-hi);stroke:var(--card);stroke-width:3;filter:drop-shadow(0 6px 14px rgb(0 0 0/.3))}
 .dbadge text{font-size:18px;font-weight:700;fill:var(--card)}
-.dbadge.alert rect{fill:var(--alert)}
-.dbadge.alert text{fill:#fff}
-@keyframes dpop{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:none}}
+.dbadge .ic{fill:none;stroke:var(--card);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.dbadge.b-alert rect{fill:var(--alert)}.dbadge.b-alert text{fill:#fff}
+.dbadge.b-muted rect{fill:color-mix(in srgb,var(--card-ink) 30%,var(--card))}.dbadge.b-muted text{fill:var(--card-ink)}
+.dbadge.b-good circle,.dbadge.b-good rect{fill:var(--good)}.dbadge.b-good .ic{stroke:#fff}
+.dbadge.b-bad circle{fill:color-mix(in srgb,var(--card-ink) 55%,var(--card))}.dbadge.b-bad .ic{stroke:var(--card)}
+.dbadge.b-warn circle{fill:var(--warn)}.dbadge.b-warn .ic{stroke:#2a1a00}
+.dbadge.b-neutral circle{fill:var(--card-ink)}.dbadge.b-neutral .ic{stroke:var(--card)}
+.dbadge.b-accent circle,.dbadge.b-accent rect{fill:var(--accent)}.dbadge.b-accent .ic{stroke:#fff}.dbadge.b-accent text{fill:#fff}
+@keyframes dgpop{0%{opacity:0;transform:scale(.6)}100%{opacity:1;transform:none}}
+.dsucc .bi{transform-box:fill-box;transform-origin:center;animation:dgpop .45s cubic-bezier(.2,1.25,.4,1) both}
+.dsucc circle{fill:var(--good);stroke:var(--card);stroke-width:3}
+.dsucc .ic{fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+.dsucc .ray{stroke:var(--good);stroke-width:3;stroke-linecap:round;opacity:0;animation:dgray .6s .1s var(--ease) both}
+@keyframes dgray{0%{opacity:0;transform:scale(.6)}40%{opacity:1}100%{opacity:0;transform:scale(1.25)}}
+
+/* light themes: softer shadows, bordered tiles */
+.dgv.light{--dg-shadow:drop-shadow(0 10px 20px rgb(20 20 40/.10)) drop-shadow(0 1px 2px rgb(20 20 40/.08))}
+.dgv.light .dn .tile{fill:#fff;stroke:color-mix(in srgb,var(--card-ink) 12%,transparent)}
+.dgv.light .dn.t-accent .tile{fill:var(--accent)}
+.dgv.light .dn.t-hi .tile{fill:color-mix(in srgb,var(--card-hi) 12%,#fff)}
+.dgv.light .dn.k-avatar .tile{fill:color-mix(in srgb,var(--accent) 18%,#fff)}
+.dgv.light .sheen{stroke:none}
 
 /* external SVG: hidden targets fade in */
-.dg.ext .dx{opacity:0;transition:opacity .5s cubic-bezier(.22,1,.36,1)}
+.dg.ext .dx{opacity:0;transition:opacity .5s var(--ease)}
 .dg.ext .dx.dv{opacity:1}
 .dg.ext .dg-area svg{max-width:100%;max-height:100%;width:100%;height:100%}
 
 /* static mode / instant jumps */
 .instant,.instant *{transition:none!important;animation-duration:0s!important}
 
-/* dlink: diagram in a side panel, app on the right, connector to the real element */
+/* split / dlink: diagram in a left panel (~30%), live app scaled to ~70% on the right, connector to the real element */
 #frame,#shell{transition:transform .8s cubic-bezier(.65,0,.35,1)}
-#frame.dg-split,#shell.dg-split{transform:translateX(150px) scale(.68)}
-#dgpanel{position:absolute;left:56px;top:90px;width:720px;height:860px;z-index:4;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07);opacity:0;transform:translateX(-30px);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1);overflow:hidden}
+#frame.dg-split,#shell.dg-split{transform:translateX(150px) scale(.8)}
+#dgpanel{position:absolute;left:40px;top:60px;width:560px;height:960px;z-index:4;border-radius:24px;background:color-mix(in srgb,var(--card) 94%,transparent);box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07);opacity:0;transform:translateX(-30px);transition:opacity .5s cubic-bezier(.16,1,.3,1),transform .5s cubic-bezier(.16,1,.3,1);overflow:hidden}
 #dgpanel.dv{opacity:1;transform:none}
-#dgpanel .dg{padding:40px 44px}
-#dgpanel .dg-head h2{font-size:34px}
-#dgpanel .dg-head p{font-size:20px}
+#dgpanel .dg{padding:40px 36px}
+#dgpanel .dg-head h2{font-size:36px}
+#dgpanel .dg-head p{font-size:21px}
 #dgpanel .dg-area svg:not(.dg-ext-svg){max-width:100%;max-height:100%;width:auto;height:auto}
 #dglink{position:absolute;inset:0;width:1920px;height:1080px;z-index:8;pointer-events:none;overflow:visible}
-#dglink .cn{fill:none;stroke:var(--card-hi);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--card-hi) 60%,transparent))}
-#dglink .box{fill:color-mix(in srgb,var(--card-hi) 10%,transparent);stroke:var(--card-hi);stroke-width:3;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--card-hi) 60%,transparent));opacity:0;transition:opacity .4s .5s}
+#dglink .cn{fill:none;stroke:var(--card-hi);stroke-width:3;stroke-linecap:round}
+#dglink .box{fill:color-mix(in srgb,var(--card-hi) 8%,transparent);stroke:var(--card-hi);stroke-width:3;opacity:0;transition:opacity .4s .3s}
 #dglink.dv .box{opacity:1}
 #dglink .end{fill:var(--card-hi)}

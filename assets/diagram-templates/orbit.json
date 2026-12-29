@@ -1,0 +1,37 @@
+{
+ "layout": "orbit",
+ "title": "One record, everything attached",
+ "nodes": [
+  {
+   "id": "c",
+   "label": "Customer",
+   "kind": "avatar",
+   "initials": "MR"
+  },
+  {
+   "id": "o",
+   "label": "Orders",
+   "icon": "box"
+  },
+  {
+   "id": "i",
+   "label": "Invoices",
+   "icon": "receipt"
+  },
+  {
+   "id": "m",
+   "label": "Messages",
+   "icon": "message"
+  },
+  {
+   "id": "n",
+   "label": "Notes",
+   "icon": "document"
+  },
+  {
+   "id": "t",
+   "label": "Tasks",
+   "icon": "check-square"
+  }
+ ]
+}

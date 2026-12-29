@@ -1,0 +1,45 @@
+{
+ "layout": "hub",
+ "title": "One inbox for every channel",
+ "flow": "in",
+ "arrows": true,
+ "nodes": [
+  {
+   "id": "inbox",
+   "label": "Shared inbox",
+   "icon": "inbox",
+   "tone": "accent",
+   "big": true
+  },
+  {
+   "id": "mail",
+   "label": "Email",
+   "icon": "mail"
+  },
+  {
+   "id": "chat",
+   "label": "Live chat",
+   "icon": "message"
+  },
+  {
+   "id": "phone",
+   "label": "Phone",
+   "icon": "phone"
+  },
+  {
+   "id": "sms",
+   "label": "SMS",
+   "icon": "smartphone"
+  },
+  {
+   "id": "web",
+   "label": "Web form",
+   "icon": "globe"
+  },
+  {
+   "id": "social",
+   "label": "Social",
+   "icon": "heart"
+  }
+ ]
+}

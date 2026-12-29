@@ -1,142 +1,180 @@
-# Animated diagrams
+# Animated diagrams (v2: illustrated explainers)
 
-`scripts/stage/diagram.js` adds diagram verbs to the stage. You can use them in `setup` and in `cues` like any other action. A diagram fills the card layer in the framed window and takes its colours from the storyboard `theme`: `--card`, `--card-ink`, `--card-soft`, `--card-hi` (highlights and packets), `--accent` (start and end pills), `--alert` (strikes). Its text uses `--font`.
+`scripts/stage/diagram.js` adds diagram verbs to the stage; `scripts/stage/icons.js` holds the icon set. Use the verbs in `setup` and `cues` like any other action. A diagram fills the card layer and takes every colour from the storyboard `theme` (`--card`, `--card-ink`, `--card-soft`, `--card-hi`, `--accent`, `--alert`), so it matches the cards in every preset, light or dark.
 
-There are three sources:
+## Contents
+- Rules first
+- Sources
+- The spec
+- Node kinds
+- Layouts
+- Edges and groups
+- Icons and brand logos
+- Verbs
+- Recipes (6 steps → 2, integration hub, architecture, split)
+- Templates
+- External SVGs
 
-| Source | Example | Notes |
-|---|---|---|
-| JSON spec, inline | `{"diagram": {"nodes": [...], "edges": [...]}}` | Laid out automatically. No other tool is needed. |
-| JSON spec, as a file | `{"diagram": "media/flow.json"}` | Same as inline. Keeps the storyboard short. |
-| External SVG | `{"diagram": "media/arch.svg"}` | The verbs target the SVG's element `id`s. |
+## Rules first
 
-Paths are relative to the storyboard folder.
+- **One idea per visual.** If the narration needs two sentences of "and also", it's two diagrams.
+- **Seven elements or fewer** on screen. Split a bigger picture, or `dfocus` into part of it.
+- **Labels are 1 to 3 words**, verb first for steps ("Select rows"). Detail goes in `sub` or the voice.
+- **Icons carry meaning**, never decoration. If you can't say why it's a truck, drop the icon.
+- **One accent.** `"tone": "accent"` on the one or two nodes the scene is about. Everything else stays neutral.
+- **Before is muted, never red.** Retire old steps with `dstrike` (fade to 35%, desaturate, slide 8px left).
+- **One motion per cue.** A reveal, a packet, a badge or a count. Tie it to the spoken noun.
+- **The last frame is a complete still.** Every diagram must read without the motion.
+
+## Sources
+
+| Source | Example |
+|---|---|
+| JSON spec, inline | `{"diagram": {"layout": "hub", "nodes": [...]}}` |
+| JSON spec, file | `{"diagram": "media/flow.json"}` |
+| External SVG | `{"diagram": "media/arch.svg"}` (verbs target element ids) |
 
 ## The spec
 
 ```json
-{
-  "title": "How enrichment runs",
-  "subtitle": "optional second line",
-  "direction": "LR",
-  "numbered": false,
-  "nodes": [
-    {"id": "pick", "label": "Pick contacts", "kind": "start"},
-    {"id": "goal", "label": "Choose a goal", "sub": "13 goals"},
-    {"id": "paid", "label": "Paid lookup?", "kind": "decision"},
-    {"id": "run",  "label": "Run enrichment"},
-    {"id": "tip",  "label": "Costs shown first", "kind": "note"}
-  ],
-  "edges": [["pick", "goal"], ["goal", "paid"], ["paid", "run", "no"]],
-  "groups": [{"label": "In the dialog", "nodes": ["goal", "paid"]}]
-}
+{"title": "One inbox for every channel", "subtitle": "optional", "layout": "hub",
+ "nodes": [{"id": "inbox", "label": "Shared inbox", "icon": "inbox", "tone": "accent"},
+           {"id": "mail", "label": "Email", "icon": "mail"}],
+ "edges": [["mail", "inbox", "label"]], "groups": [{"label": "AWS", "brand": "aws", "nodes": ["api", "db"]}],
+ "edgeStyle": "solid", "arrows": true, "nodeShape": "tile", "numbered": false}
 ```
 
-- `direction` is `LR` (the default) or `TB`. Compare panes default to `TB`.
-- Node `kind` is `step` (the default), `decision` (a diamond), `start`, `end` or `start-end` (a pill in the accent colour), or `note` (dashed, italic).
-- A node can have a `sub`, a small second line. A label over about 20 characters wraps onto two lines.
-- An edge is `[from, to]` or `[from, to, "label"]`. Its id is `from>to`.
-- Leave out `edges` and the nodes are chained in the order listed.
-- `numbered: true` puts 1, 2, 3 on the step nodes.
-- `groups` draws a dashed lane around its nodes. The lane appears with its first node.
-- A node's `rank` (0, 1, 2…) forces its column, or its row in `TB`.
+Common node fields: `id`, `label`, `sub`, `icon`, `brand`, `kind`, `tone` (`accent` | `hi` | `muted` | `mono` for logos), `big: true` or `size: 1.3`, `num`. Spec `nodeShape: "circle"` makes icon and logo tiles round.
 
-Layout: nodes are ranked by longest path. An edge that skips a column arcs over the top. An edge that loops back runs underneath. Every node gets the same scale, capped so that small diagrams don't look blown up.
+## Node kinds
+
+| kind | Looks like | Key fields |
+|---|---|---|
+| `icon` (default when `icon` is set) | rounded icon tile, label beneath | `icon` |
+| `logo` (default when `brand` is set) | white app-icon tile with the brand mark in its colour | `brand`, `tone: "mono"` |
+| `avatar` | circle with initials, a photo or an icon | `initials`, `photo: "media/x.jpg"`, `icon` |
+| `device` | laptop / phone / monitor / tablet frame | `device`, `icon` on screen, or `ui: true` for a tiny UI sketch |
+| `doc` | page with folded corner and text lines | `icon` adds an accent badge (e.g. `check`) |
+| `metric` | stat card: label, big number, delta | `value`, `delta` (`"-78% vs March"`), `good`, `icon` |
+| `chip` | pill with icon and text | `icon` |
+| `group` | soft container around other nodes | `nodes: [ids]`, `icon` or `brand` for the corner mark |
+| `item`, `feature`, `bar`, `band`, `unit` | used by compare, grid, stack, funnel, tally | set automatically |
+| `step`, `decision`, `start`/`end`, `note` | v1 flowchart boxes (still supported; `flow` with no icons uses them) | |
+
+```json
+{"id": "sys", "label": "Acme Orders", "kind": "device", "device": "laptop", "ui": true}
+{"id": "mail", "label": "Shipping email", "kind": "doc", "icon": "check"}
+{"id": "ot", "kind": "metric", "label": "Shipped on time", "value": "81.0%", "delta": "+17.4 pts", "icon": "truck"}
+{"id": "c", "label": "Customer", "kind": "avatar", "initials": "MR"}
+```
+
+## Layouts
+
+| layout | Use it for | Notes |
+|---|---|---|
+| `flow` (default) | a process with branches | layered, LR or `"direction": "TB"`; edges `[from, to, label]`; no edges = chain |
+| `journey` / `track` | a short linear path | progress rail fills as nodes reveal; `"direction": "TB"` puts it vertical with labels to the right (good in `split`) |
+| `loop` | anything that repeats | ring of nodes, arc arrows, centre `badge` ("× 5") + `badgeSub`; `dspin` sends a comet round |
+| `hub` | one thing serving many | first node (or `center`) in the middle; `"flow": "in"` points spokes inward; `arrows: true` |
+| `integrations` | your app + the tools it connects | hub with accent centre, gradient connectors (source colour → target colour), pulsing endpoints |
+| `compare` | before vs after | `before: {label, nodes}` and `after: {label, nodes, mode: "manual"}`; shared top baseline; pair with `dstrike`, `dmerge` |
+| `stack` | layers | top first; `sub` sits on the right; `taper: true` narrows downwards |
+| `funnel` | conversion | each node's `value` inside the band, label + icon on the left; one hue, light to dark |
+| `orbit` | many things around one record | items orbit slowly (`speed` deg/s, default 4; 0 = still) and stay upright |
+| `grid` | feature lists | feature cards; `cols` optional |
+| `tally` | a count that adds up | `units`, `per`, `icon`, `label`; `dtally` fills dots and counts the big number |
+| `scene` | free illustration | `"at": [col, row]` on a 12 × 8 grid (fractions fine); edges auto-route |
+
+```json
+{"layout": "loop", "badge": "× 5", "badgeSub": "per morning", "nodeShape": "circle",
+ "nodes": [{"id": "open", "label": "Open order", "icon": "folder-open"}, {"id": "status", "label": "Change status", "icon": "refresh-cw"},
+           {"id": "save", "label": "Save", "icon": "save"}, {"id": "back", "label": "Back to list", "icon": "corner-up-left"}]}
+{"layout": "tally", "units": 5, "per": 4, "icon": "box", "label": "clicks every morning"}
+{"layout": "scene", "nodes": [{"id": "store", "icon": "store", "label": "Store", "at": [1.5, 3.5]},
+  {"id": "cust", "kind": "device", "device": "phone", "icon": "bell", "label": "Customer", "at": [10.5, 3.5]}], "edges": [["store", "cust"]]}
+```
+
+**Split** (diagram in the left ~30%, live app ~70% on the right): add `"split": true` to the `diagram` action. Then `dlink` draws connectors from nodes to real UI elements; `{"dlink": null}` restores the full app.
+
+## Edges and groups
+
+- An edge is `[from, to]`, `[from, to, "label"]` or `{"from", "to", "label", "icon", "style", "both", "arrow", "ends"}`. Its id is `from>to`.
+- Labels render as mono caps pills (≤ 14 characters). `icon` puts an icon in the pill.
+- `style` per edge, or `edgeStyle` for all: `solid` (default), `gradient` (source → target colour; brand colours for logos), `flow` (animated dotted stream on top of the line), `dashed` (optional or async), `emphasis` (accent, thicker), `security` (amber).
+- `both: true` is bidirectional. `ends: true` adds endpoint dots that pulse twice when the edge draws.
+- Groups: `{"label": "AWS", "brand": "aws", "nodes": [...]}` or a node with `"kind": "group"`. A soft container with a corner logo or icon; it appears with its first member.
+
+## Icons and brand logos
+
+Line icons (24px grid, 1.75 stroke, Lucide-style, ISC): user, users, team, building, store, cart, box (package), truck, mail (email), message (chat), phone, bell, calendar, clock, search, filter, check, check-circle, check-square, x (cross), alert (warning), shield, lock, key, card (credit-card), receipt, document (invoice, file, doc), folder, folder-open, chart-bar (chart), chart-line, chart-pie, trending-up, trending-down, database, server, cloud, globe, link, settings (cog), sliders, sparkle (ai, sparkles), zap, rocket, target, flag, star, heart, thumbs-up, eye, cursor (mouse-pointer), click, mouse, keyboard, monitor, laptop, smartphone, tablet, play, upload, download, refresh (refresh-cw, rotate-cw), repeat, save, corner-up-left, mail-check, layers, grid, list, tag, map-pin, gift, dollar (money), percent, wallet, inbox, send, code (api), bot, arrow-right, plus, home.
+
+Use them anywhere: node `icon`, `dflow` packets (`"icon": "mail"`), edge-label `icon`, `dlabel` `icon`, `dbadge` symbols, group `icon`. In HTML (cards, captions) `window.DICON("truck", 28)` returns an inline `<svg>`.
+
+**Brand logos** come from Simple Icons and are not bundled. Name them `"brand": "stripe"` or `"icon": "brand:linkedin"`, then cache them once per storyboard folder:
+
+```
+python -I scripts/icons.py <storyboard.json>          # every brand the storyboard and media/*.json name
+python -I scripts/icons.py <storyboard.json> aws gcp  # or named slugs
+```
+
+It writes `.demo-work/icons/<slug>.json` (path + official colour) and `NOTICES.txt` (source and licence per mark), and skips any mark whose own licence is non-commercial or share-alike. Without a cache the stage tries the Simple Icons CDN, then draws a monogram tile. Aliases: `aws`, `azure`, `gcp`, `postgres`, `k8s`, `teams`, `outlook`, `gcal`. Logos sit on a white tile in their brand colour; `"tone": "mono"` draws them in the theme ink instead.
+
+**Logos are trademarks.** Use them only to show a real integration or real infrastructure, never to imply endorsement.
 
 ## Verbs
 
 | Verb | JSON | What it does |
 |---|---|---|
-| diagram | `{"diagram": spec, "mode": "build"}` | Shows the diagram. `mode`: `build` (the default: nodes rise in one by one, and each edge draws once both its ends are shown), `draw` (outlines draw on, then the fills and text fade in), `static` (everything is shown at once), `manual` (nothing is shown until `dreveal`). Optional `"title"` and `"subtitle"` override the spec's own. |
-| dreveal | `{"dreveal": "goal"}` or `{"dreveal": ["goal", "paid"]}` | Reveals nodes. Edges draw on by themselves once both ends are visible. An edge id (`"goal>paid"`) or an SVG id also works. |
-| dhighlight | `{"dhighlight": "paid"}`, `{"dhighlight": ["run", "done"]}`, `{"dhighlight": null}` | Glows and pulses the target and dims everything else. An edge between two highlighted nodes stays lit. `null` clears it. Add `"pulse": false` to keep the glow without the pulse. |
-| dflow | `{"dflow": ["paid", "confirm", "run"]}`, `{"dflow": "a2d"}`, `{"dflow": null}` | A glowing packet travels the chain of edges and loops until cleared. The edges it passes light up. A single string names an SVG `<path>` id. Options: `"speed"` (units/s, default 520), `"ms"` (one trip), `"pause"`, `"size"`. You can run several flows at once. `null` stops them all. |
-| dstrike | `{"dstrike": "copy"}`, `{"dstrike": null}` | Draws a red line through a step and fades it. This is the "6 steps → 2" move. `null` removes every strike. |
-| dlabel | `{"dlabel": ["bulk", "2 clicks"]}`, `{"dlabel": ["bulk", "-4 steps"], "tone": "alert"}`, `{"dlabel": ["bulk", null]}` | Pops a badge onto the node's top-right corner. `null` removes it. |
-| dlink | `{"dlink": ["pl", "Pipeline"]}`, `{"dlink": null}`, `{"dlink": null, "back": "card"}` | Splits the screen. The diagram moves to a left panel and the live app shrinks to the right. A glowing connector runs from the node to the real UI element, with a box around the element and a packet travelling the line. It tracks the element on every frame, so `zoom`, `scroll` and `click` keep working while it is shown. The second value is any normal stage target (`"Save"`, `"css:#id"`, `"has:…"`, `"label:…"`). Call `dlink` again to point at the next element. `null` restores the full-size app. `"back": "card"` also brings the diagram back full screen. |
-| dzoom | `{"dzoom": "select"}`, `{"dzoom": "select", "go": "#pipe", "ms": 1200}` | Zoom-through: the camera flies into the node, the diagram fades out, and the live app is left on screen (the layer becomes `app`). `go` (a `#hash` only) navigates the app first, so the step turns into its real screen. `scale` caps the fly-in (default 6). |
+| diagram | `{"diagram": spec, "mode": "build"}` | `build` (nodes pop in, scale .92 → 1 plus fade, 85ms stagger; edges draw once both ends are in), `static`, `manual` (nothing until `dreveal`), `draw` (v1 outline draw). `"split": true`, `"stagger": 120`, `"title"`, `"subtitle"` |
+| dreveal | `{"dreveal": ["a", "b"]}` | reveal nodes; edges and journey progress follow |
+| dhighlight | `{"dhighlight": "a"}`, `null` | crisp accent ring + one pulse; everything else dims to 28% |
+| dpulse | `{"dpulse": "a", "times": 2}` | ring pulse without dimming |
+| dflow | `{"dflow": ["store", "sys", "cust"], "icon": "mail"}`, `null` | a packet travels the edges, looping; `icon` makes it an icon disc; `delay`, `speed`, `ms`, `once: true` |
+| dstrike | `{"dstrike": "copy"}`, `{"dstrike": "copy", "line": true}`, `null` | retire a step: 35% opacity, grayscale, 8px left; optional thin neutral line |
+| dmerge | `{"dmerge": ["copy", "search", "status"], "to": "bulk"}` | the listed nodes fly into the target (use `to`; an `into` key would be taken by the core `into` verb) and fade; the target pops in and pulses |
+| dlabel | `{"dlabel": ["bulk", "2 clicks"], "tone": "accent", "icon": "zap"}` | text pill on the node corner (after the label for compare rows); `tone`: `accent`, `alert`, `muted` |
+| dbadge | `{"dbadge": ["slack", "check"]}` | symbol badge: `check`, `x`, `alert`, `lock`, `sparkle`, `shield`, `clock`, `zap`, `star` |
+| dsuccess | `{"dsuccess": "bulk"}`, `{"dsuccess": null}` | small green check with a ray burst (on a node, or centred) |
+| dcount | `{"dcount": ["ot", "98.4%"]}`, `{"dcount": ["time", "4"], "from": 18}` | animate a metric value, 700ms ease-out, keeps prefix/suffix/decimals |
+| dtally | `{"dtally": 20}` | tally layout: fill 20 dots and count the big number to 20 |
+| dspin | `{"dspin": 1}` | loop layout: comet arrow goes round once per turn |
+| dswap | `{"dswap": ["steps", {"label": "2 steps", "icon": "zap", "tone": "accent"}]}` | cross-fade a node's content |
+| dfocus | `{"dfocus": ["api", "db"], "scale": 1.8}`, `null` | camera zooms into part of the diagram (title fades), then back |
+| dprogress | `{"dprogress": "s3"}` | set the journey rail by hand |
+| dlink | `{"dlink": ["sel", "css:#bulk"]}`, `null`, `{"dlink": null, "back": "card"}` | connector from a node to a live UI element (split screen) |
+| dzoom | `{"dzoom": "bulk", "go": "#/new"}` | fly into a node and land in the live app |
 
-In compare diagrams, ids can be prefixed `left:` or `right:` to pick one side, for example `{"dreveal": "right:bulk"}`. A plain id acts on every side that has it, so give the two sides different ids.
+Unknown ids return `nf:diagram <id>`, so `demo.py check` lists them. In v1 two-pane compares (`"compare": [specA, specB]`) prefix ids with `left:` / `right:`.
 
-Every verb returns `nf:diagram <id>` when an id is unknown, so `demo.py check` lists bad ids.
+## Recipes
 
-## Before and after compare
-
-```json
-{"diagram": {
-  "title": "Adding a candidate to a project",
-  "compare": [
-    {"numbered": true, "nodes": [{"id": "open", "label": "Open contact"}, {"id": "copy", "label": "Copy the name"}, "..."]},
-    {"numbered": true, "nodes": [{"id": "select", "label": "Select rows"}, {"id": "bulk", "label": "Add to project"}]}
-  ],
-  "labels": ["Today · 6 steps", "New design · 2 steps"]
-}, "modes": ["static", "manual"]}
-```
-
-Both sides use the same scale, so a step on the left is the same size as a step on the right. `modes` sets a mode per side. The usual choice: the old flow `static`, the new flow `manual`, revealed as the narrator speaks.
-
-## Worked scene: "6 steps → 2"
-
-The spec is `assets/diagrams/six-to-two.json`. Copy it into the storyboard's `media/` folder.
+**6 steps → 2** (the money shot):
 
 ```json
-{
-  "id": "compare",
-  "title": "Two steps instead of six",
-  "say": "Today it takes six steps. You copy the name, search again, and set the status by hand. In the new design: select rows, then add to project. Two steps.",
-  "setup": [{"diagram": "media/six-to-two.json", "modes": ["static", "manual"]}],
-  "cues": [
-    ["copy the name",  {"dstrike": "copy"}],
-    ["search again",   {"dstrike": "search"}],
-    ["set the status", {"dstrike": "status"}],
-    ["select rows",    {"dreveal": "select"}],
-    ["add to project", {"dreveal": "bulk"}],
-    ["Two steps",      [{"dlabel": ["bulk", "2 clicks"]}, {"dflow": ["select", "bulk"]}]]
-  ]
-}
+{"setup": [{"diagram": {"layout": "compare", "title": "Six steps become two",
+   "before": {"label": "Today · 6 steps", "nodes": [{"id": "open", "label": "Open contact", "icon": "user"}, {"id": "copy", "label": "Copy the name", "icon": "document"}, "..."]},
+   "after": {"label": "New · 2 steps", "mode": "manual", "nodes": [{"id": "select", "label": "Select rows", "icon": "check-square", "tone": "accent"}, {"id": "bulk", "label": "Add to project", "icon": "zap", "tone": "accent"}]}}}],
+ "cues": [["copy the name", {"dstrike": "copy"}], ["search again", {"dstrike": "search"}],
+          ["select rows", {"dreveal": "select"}], ["add to project", {"dreveal": "bulk"}], ["Two steps", {"dlabel": ["bulk", "2 clicks"], "tone": "accent"}]]}
 ```
 
-## Worked scene: from the diagram into the real UI
+Or collapse instead of strike: `["fold into one", {"dmerge": ["copy", "search", "status"], "to": "bulk"}]`. For a cold open, `tally` ("twenty clicks", `dtally`) then `loop` ("five times round", `dspin`) then `compare` tells the whole story without a flowchart.
 
-```json
-{
-  "id": "where",
-  "say": "It all starts on the Pipeline tab. Select a few rows, and the bulk bar appears. Let's open it.",
-  "setup": [{"diagram": {"title": "Where it lives", "nodes": [
-      {"id": "open", "label": "Open project", "kind": "start"},
-      {"id": "tab",  "label": "Pipeline tab"},
-      {"id": "bulk", "label": "Bulk actions"}]}, "mode": "draw"}],
-  "cues": [
-    ["Pipeline tab",       {"dlink": ["tab", "Pipeline"]}],
-    ["Select a few rows",  {"dlink": ["bulk", "css:thead input[type=checkbox]"]}],
-    ["Let's open it",      [{"dlink": null, "back": "card"}, {"dzoom": "bulk", "after": 700}]]
-  ]
-}
-```
+**Integration hub**: `assets/diagram-templates/integration-hub.json`, then one packet per spoken tool: `{"dflow": ["shopify", "app"], "icon": "cart"}`, `{"dflow": ["app", "slack"], "icon": "bell"}` and `{"dbadge": ["slack", "check"]}`.
 
-For edge labels and packets: write the label as the third item of an edge, `["paid", "confirm", "yes"]`. The label pill fades in after its edge draws. `{"dflow": ["paid", "confirm", "run"]}` sends a packet along both edges in one smooth trip.
+**Architecture with real cloud logos**: `architecture.json` (`scene` layout, an AWS group with corner logo, `edgeStyle: "flow"`, a bidirectional edge to OpenAI).
 
-## External SVGs, for example from the `diagram-design` skill
+**Notification flow**: `notification-flow.json`; `{"dflow": ["store", "sys", "mail", "cust"], "icon": "mail"}` carries one envelope the whole way.
 
-1. Ask the `diagram-design` skill for an SVG and say: *"export as standalone SVG with a transparent background; give every box, arrow and label group a stable, short, kebab-case `id` (e.g. `web`, `api`, `web-to-api`); put each box and its text in one `<g id>`; draw arrows as `<path>` elements."*
-2. Save it as `media/arch.svg`.
-3. Show it with `{"diagram": "media/arch.svg", "mode": "manual"}`. Every top-level element with an id starts hidden. Then reveal: `{"dreveal": ["web", "web-to-api", "api"]}`. A revealed group fades in and its strokes draw on.
-4. `draw` mode draws every stroke in document order. `build` reveals the top-level id'd elements one by one. `static` shows it as it is.
-5. `dhighlight`, `dstrike` and `dlabel` work on any id. `dflow` takes a `<path>` id: `{"dflow": "web-to-api"}`.
+## Templates
 
-Make the SVG's own colours suit the card's background (dark by default), or set the storyboard `theme` to match the SVG.
+`assets/diagram-templates/*.json`: `before-after-flow`, `user-journey`, `hub`, `integration-hub`, `funnel-kpi`, `architecture`, `notification-flow`, `feature-grid`, `loop`, `tally`, `metrics`, `stack`, `orbit`. Copy one into `media/` and edit the labels. The older `.svg` templates are static examples for the external-SVG path.
 
-## Design rules
+## External SVGs (e.g. from the diagram-design skill)
 
-- Keep **seven nodes or fewer** on screen. Split a bigger flow across two scenes, or use `dzoom` to go deeper.
-- Labels: **two to four words**, verb first ("Open contact", not "The user opens the contact record"). Put detail in `sub` or in the narration.
-- Give each idea one visual move: a strike, a reveal, a highlight or a packet. Don't stack three on one cue.
-- Use `decision` only for a real branch, and label both edges.
-- Time cues to the noun that is spoken ("set the status") so the motion lands with the word.
-- Use `build` when the narrator walks through it, `draw` for a cinematic opener, `static` and `manual` for compare and reveal scenes.
-- Don't leave a `dflow` looping into the next scene. A new `diagram` clears flows by itself. On the app layer, use `{"dflow": null}`.
+Ask for a standalone SVG with stable kebab-case ids on every box group and arrow `<path>`, and `data-step="N"` for reveal order. Show it with `{"diagram": "media/arch.svg", "mode": "build"}`: top-level id'd elements reveal in `data-step` order and their strokes draw on. `dreveal`, `dhighlight`, `dstrike`, `dlabel`, `dbadge` and `dflow` (`{"dflow": "web-to-api"}`) work on ids. Write colours as `var(--card-ink, #fallback)` so the SVG follows the theme.
 
 ## Notes
 
-- **Bug in `demo.py` (still present):** an action with a `"wait"` key is turned into a no-op before the generic plug-in branch runs. So `{"diagram": ..., "wait": 1200}` does nothing. Put `wait` on a separate `{"wait": 1200}` step until that is fixed.
-- `dlink` scales the app frame to 68% with a CSS transform on `#frame`. `D.zoom` and the cursor still line up because both live inside the frame.
+- `demo.py` turns an action with a `"wait"` key into a no-op before plug-in verbs run. Put `{"wait": 1200}` in its own step.
+- `split` and `dlink` scale `#frame` / `#shell` to 80% with a CSS transform; the camera and cursor still line up because they live inside the frame.
