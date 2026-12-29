@@ -1,0 +1,27 @@
+{
+  "name": "graphite",
+  "mood": "Neutral charcoal, electric-blue accent. Developer tools, dashboards, infra.",
+  "bg1": "#2a2d33",
+  "bg2": "#1c1e22",
+  "bg3": "#121316",
+  "card": "#17181b",
+  "card-ink": "#ececec",
+  "card-soft": "#a3a7ad",
+  "card-hi": "#7fb2ff",
+  "accent": "#3d7bff",
+  "alert": "#ff6b5e",
+  "annot": "#c2410c",
+  "annot-ink": "#ffffff",
+  "font": "Geist",
+  "font-display": "Geist",
+  "_contrast": {
+    "card-ink on card": 15.03,
+    "card-soft on card": 7.34,
+    "card-hi on card": 8.21,
+    "accent on card": 4.63,
+    "alert on card": 6.35,
+    "annot-ink on annot": 5.18,
+    "#ffffff on accent": 3.84,
+    "annot on #ffffff": 5.18
+  }
+}

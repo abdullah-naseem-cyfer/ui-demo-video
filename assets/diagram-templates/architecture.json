@@ -1,0 +1,67 @@
+{
+  "title": "How the pieces fit",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "browser",
+      "label": "Browser",
+      "kind": "step"
+    },
+    {
+      "id": "web",
+      "label": "Web app",
+      "kind": "step"
+    },
+    {
+      "id": "api",
+      "label": "API",
+      "kind": "step"
+    },
+    {
+      "id": "db",
+      "label": "Database",
+      "kind": "step"
+    },
+    {
+      "id": "queue",
+      "label": "Queue",
+      "kind": "step"
+    },
+    {
+      "id": "worker",
+      "label": "Worker",
+      "kind": "step"
+    },
+    {
+      "id": "pay",
+      "label": "Payments",
+      "kind": "note"
+    }
+  ],
+  "edges": [
+    [
+      "browser",
+      "web"
+    ],
+    [
+      "web",
+      "api"
+    ],
+    [
+      "api",
+      "db"
+    ],
+    [
+      "api",
+      "queue"
+    ],
+    [
+      "queue",
+      "worker"
+    ],
+    [
+      "db",
+      "pay"
+    ]
+  ]
+}

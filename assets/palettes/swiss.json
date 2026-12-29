@@ -1,0 +1,27 @@
+{
+  "name": "swiss",
+  "mood": "Matte document paper, carbon ink, hazard red. Bold grids, big numbers. (industrial-brutalist-ui 'Swiss print')",
+  "bg1": "#f4f4f0",
+  "bg2": "#eae8e3",
+  "bg3": "#dedbd3",
+  "card": "#f4f4f0",
+  "card-ink": "#0f0f0f",
+  "card-soft": "#4a4a48",
+  "card-hi": "#0f0f0f",
+  "accent": "#e61919",
+  "alert": "#e61919",
+  "annot": "#e61919",
+  "annot-ink": "#ffffff",
+  "font": "Archivo",
+  "font-display": "Archivo Black",
+  "_contrast": {
+    "card-ink on card": 17.38,
+    "card-soft on card": 8.06,
+    "card-hi on card": 17.38,
+    "accent on card": 4.22,
+    "alert on card": 4.22,
+    "annot-ink on annot": 4.65,
+    "#ffffff on accent": 4.65,
+    "annot on #ffffff": 4.65
+  }
+}

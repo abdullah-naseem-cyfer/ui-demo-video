@@ -1,0 +1,41 @@
+{
+  "title": "Where trials turn into customers",
+  "direction": "TB",
+  "nodes": [
+    {
+      "id": "visits",
+      "label": "Visited pricing (12,480)",
+      "kind": "step"
+    },
+    {
+      "id": "trial",
+      "label": "Started trial (3,118)",
+      "kind": "step"
+    },
+    {
+      "id": "active",
+      "label": "Active day 7 (1,497)",
+      "kind": "step"
+    },
+    {
+      "id": "paid",
+      "label": "Became paying (412)",
+      "kind": "step"
+    }
+  ],
+  "edges": [
+    [
+      "visits",
+      "trial"
+    ],
+    [
+      "trial",
+      "active"
+    ],
+    [
+      "active",
+      "paid"
+    ]
+  ],
+  "note": "linear bar widths from a shared baseline; conversion shown as % of the previous stage"
+}

@@ -1,0 +1,27 @@
+{
+  "name": "editorial",
+  "mood": "Cream paper, espresso ink, serif display. Long-form explainers, agencies, premium brands. (high-end-visual-design 'Editorial Luxury', minimalist-ui)",
+  "bg1": "#fdfbf7",
+  "bg2": "#f3efe6",
+  "bg3": "#e7e0d2",
+  "card": "#fdfbf7",
+  "card-ink": "#2f3437",
+  "card-soft": "#6b6a66",
+  "card-hi": "#1f6c9f",
+  "accent": "#9f2f2d",
+  "alert": "#9f2f2d",
+  "annot": "#1f6c9f",
+  "annot-ink": "#ffffff",
+  "font": "Geist",
+  "font-display": "Newsreader",
+  "_contrast": {
+    "card-ink on card": 12.19,
+    "card-soft on card": 5.24,
+    "card-hi on card": 5.49,
+    "accent on card": 6.96,
+    "alert on card": 6.96,
+    "annot-ink on annot": 5.67,
+    "#ffffff on accent": 7.2,
+    "annot on #ffffff": 5.67
+  }
+}

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="funnel-kpi-title funnel-kpi-desc">
+  <title id="funnel-kpi-title">Where trials turn into customers</title>
+  <desc id="funnel-kpi-desc">Four-stage funnel from pricing visits to paying customers.</desc>
+  <style>
+    /* Theme-aware: inline the SVG and these pick up the storyboard theme vars; as an img the fallbacks (midnight) apply. */
+    .t-title{font:400 48px var(--font-display,'Instrument Serif'),Georgia,serif;fill:var(--card-ink,#f5f7fa)}
+    .t-eyebrow{font:500 16px 'Geist Mono',ui-monospace,monospace;letter-spacing:.18em;fill:var(--card-soft,#b4c8dd)}
+    .t-name{font:600 26px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-ink,#f5f7fa)}
+    .t-sub{font:400 18px 'Geist Mono',ui-monospace,monospace;fill:var(--card-soft,#b4c8dd)}
+    .t-edge{font:500 15px 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;fill:var(--card-soft,#b4c8dd)}
+    .t-big{font:600 64px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-hi,#8fd3ff)}
+    .box{fill:var(--card-ink,#f5f7fa);fill-opacity:.05;stroke:var(--card-soft,#b4c8dd);stroke-width:1.5}
+    .is-focal .box{fill:var(--accent,#0e7c86);fill-opacity:.18;stroke:var(--accent,#0e7c86);stroke-width:2.5}
+    .is-muted{opacity:.55}
+    .is-note .box{stroke-dasharray:6 4;fill-opacity:.02}
+    .mask{fill:var(--card,#0a2540)}
+    .edge{fill:none;stroke:var(--card-soft,#b4c8dd);stroke-width:2}
+    .edge.is-focal{stroke:var(--accent,#0e7c86);stroke-width:3}
+    .mk{fill:var(--card-soft,#b4c8dd)} .mk-a{fill:var(--accent,#0e7c86)}
+    .bar{fill:var(--card-ink,#f5f7fa);fill-opacity:.10} .bar.is-focal{fill:var(--accent,#0e7c86);fill-opacity:1}
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk" points="0 0, 10 4, 0 8"/></marker>
+    <marker id="arrow-accent" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk-a" points="0 0, 10 4, 0 8"/></marker>
+  </defs>
+  <text id="title" class="t-eyebrow" x="80" y="88">FUNNEL</text>
+  <text class="t-title" x="80" y="148">Where trials turn into customers</text>
+  <g id="n-visits" class="node k-step" data-step="1"><text class="t-sub" x="568" y="280" text-anchor="end">Visited pricing</text><text class="t-name" x="568" y="314" text-anchor="end">12,480</text><rect class="bar" x="600" y="256" width="720" height="64" rx="4"/><text class="t-sub" x="1340" y="296"></text></g>
+  <g id="n-trial" class="node k-step" data-step="2"><text class="t-sub" x="568" y="408" text-anchor="end">Started trial</text><text class="t-name" x="568" y="442" text-anchor="end">3,118</text><rect class="bar" x="600" y="384" width="180" height="64" rx="4"/><text class="t-sub" x="800" y="424">25.0% →</text></g>
+  <g id="n-active" class="node k-step is-focal" data-step="3"><text class="t-sub" x="568" y="536" text-anchor="end">Active day 7</text><text class="t-name" x="568" y="570" text-anchor="end">1,497</text><rect class="bar is-focal" x="600" y="512" width="88" height="64" rx="4"/><text class="t-sub" x="708" y="552">48.0% →</text></g>
+  <g id="n-paid" class="node k-step" data-step="4"><text class="t-sub" x="568" y="664" text-anchor="end">Became paying</text><text class="t-name" x="568" y="698" text-anchor="end">412</text><rect class="bar" x="600" y="640" width="24" height="64" rx="4"/><text class="t-sub" x="644" y="680">27.5% →</text></g>
+  <text id="delta" class="t-big" x="1520" y="566" text-anchor="end" data-step="5">+14.6 pts</text>
+</svg>

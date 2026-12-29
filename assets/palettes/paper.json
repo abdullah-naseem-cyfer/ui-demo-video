@@ -1,0 +1,27 @@
+{
+  "name": "paper",
+  "mood": "Warm off-white editorial. For design-led clients and before/after redesign stories.",
+  "bg1": "#f4f1ea",
+  "bg2": "#ebe6db",
+  "bg3": "#ddd6c7",
+  "card": "#f7f5f0",
+  "card-ink": "#1f2328",
+  "card-soft": "#5c6168",
+  "card-hi": "#1f2328",
+  "accent": "#bf4520",
+  "alert": "#b3261e",
+  "annot": "#2e5aa8",
+  "annot-ink": "#ffffff",
+  "font": "Geist",
+  "font-display": "Instrument Serif",
+  "_contrast": {
+    "card-ink on card": 14.5,
+    "card-soft on card": 5.73,
+    "card-hi on card": 14.5,
+    "accent on card": 4.72,
+    "alert on card": 6.0,
+    "annot-ink on annot": 6.68,
+    "#ffffff on accent": 5.14,
+    "annot on #ffffff": 6.68
+  }
+}

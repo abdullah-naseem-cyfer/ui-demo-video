@@ -1,0 +1,27 @@
+{
+  "name": "midnight",
+  "mood": "Default. Deep navy, one teal accent. Calm, technical, safe for any B2B client.",
+  "bg1": "#16406b",
+  "bg2": "#0a2540",
+  "bg3": "#071a2f",
+  "card": "#0a2540",
+  "card-ink": "#f5f7fa",
+  "card-soft": "#b4c8dd",
+  "card-hi": "#8fd3ff",
+  "accent": "#0e7c86",
+  "alert": "#ff6b8b",
+  "annot": "#d6336c",
+  "annot-ink": "#ffffff",
+  "font": "Hanken Grotesk",
+  "font-display": "Hanken Grotesk",
+  "_contrast": {
+    "card-ink on card": 14.48,
+    "card-soft on card": 9.06,
+    "card-hi on card": 9.57,
+    "accent on card": 3.14,
+    "alert on card": 5.72,
+    "annot-ink on annot": 4.62,
+    "#ffffff on accent": 4.95,
+    "annot on #ffffff": 4.62
+  }
+}
