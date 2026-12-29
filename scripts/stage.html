@@ -9,7 +9,7 @@
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:var(--font),system-ui,sans-serif}
 body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%)}
 #frame{position:absolute;border-radius:16px;overflow:hidden;background:#f3f5f8;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
-#zoom{position:absolute;left:0;top:0;transform-origin:0 0;transition:transform .9s cubic-bezier(.65,0,.35,1)}
+#zoom{position:absolute;left:0;top:0;transform-origin:0 0}
 #app{position:absolute;left:0;top:0;width:100%;height:100%;border:0;background:#fff}
 #still{position:absolute;inset:0;display:none;background:#e9edf2;overflow:hidden}
 #still img{position:absolute;left:50%;top:50%;max-width:none;transform-origin:50% 50%}
@@ -33,19 +33,41 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,
 #chip.on,#tag.on{opacity:1}
 #cursor{position:absolute;left:0;top:0;z-index:10;width:28px;height:28px;pointer-events:none;opacity:0;transition:transform .6s cubic-bezier(.45,.05,.25,1),opacity .3s}
 #cursor.on{opacity:1}
-#cursor svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.35))}
-#ring{position:absolute;z-index:9;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--accent);opacity:0;pointer-events:none}
-#ring.go{animation:ring .5s ease-out}
-@keyframes ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.4)}}
+#cursor svg{position:absolute;left:0;top:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:4.7px 2.3px;transition:transform .12s ease,opacity .12s}
+#cursor .hand{left:-7.6px;top:-1.2px;opacity:0}
+#cursor.pointer .arrow{opacity:0}#cursor.pointer .hand{opacity:1}
+#cursor .dot{position:absolute;left:-10px;top:-11px;width:30px;height:30px;border-radius:50%;background:rgba(17,24,39,.32);border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none;transition:transform .12s}
+#cursor.st-large svg{transform:scale(1.5)}
+#cursor.st-dot svg{display:none}#cursor.st-dot .dot{display:block}
+#cursor.press svg{transform:scale(.84)}#cursor.st-large.press svg{transform:scale(1.28)}#cursor.press .dot{transform:scale(.75)}
+#ring{position:absolute;z-index:9;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);opacity:0;pointer-events:none}
+#ring.go{animation:ring .55s cubic-bezier(.2,.7,.3,1)}
+@keyframes ring{0%{opacity:.95;transform:scale(.25)}100%{opacity:0;transform:scale(1.5)}}
+#shell{position:absolute;display:none;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
+#bar{position:absolute;left:0;top:0;right:0;font:400 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;--b1:#dfe3e8;--b2:#fff;--ink:#1f2328;--soft:#5f6670;--pill:#eef1f4}
+#bar.dark{--b1:#1f2023;--b2:#35363a;--ink:#e8eaed;--soft:#9aa0a6;--pill:#202124}
+#bar .row{display:flex;align-items:center;gap:10px;padding:0 16px}
+#bar .lights{display:flex;gap:8px;margin-right:8px}#bar .lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}#bar .lights i+i{background:#febc2e}#bar .lights i+i+i{background:#28c840}
+#bar .tabs{height:40px;background:var(--b1);align-items:flex-end}
+#bar .tab{height:32px;max-width:260px;min-width:180px;padding:0 14px;border-radius:9px 9px 0 0;background:var(--b2);color:var(--ink);display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
+#bar .tab b{width:14px;height:14px;border-radius:4px;background:var(--accent);flex:none}
+#bar .tab span{overflow:hidden;text-overflow:ellipsis}
+#bar .tool{height:40px;background:var(--b2);border-bottom:1px solid rgba(0,0,0,.08)}
+#bar .nav{color:var(--soft);font-size:18px;letter-spacing:10px}
+#bar .url{flex:1;height:28px;border-radius:14px;background:var(--pill);color:var(--ink);display:flex;align-items:center;gap:8px;padding:0 14px;white-space:nowrap;overflow:hidden}
+#bar .url svg{flex:none}#bar .url span{overflow:hidden;text-overflow:ellipsis}
+#bar.mac .title{flex:1;text-align:center;color:var(--soft);font-weight:600;margin-right:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar.mac .row{height:36px;background:var(--b1);border-bottom:1px solid rgba(0,0,0,.08)}
 #key{position:absolute;z-index:11;right:60px;bottom:60px;min-width:64px;height:64px;padding:0 18px;border-radius:12px;background:#fff;color:#0a2540;font:600 30px/64px var(--font),sans-serif;text-align:center;box-shadow:0 4px 0 #b8c4d2,0 10px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s}
 #key.on{opacity:1}
 #cap{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;max-width:1300px;padding:10px 22px;border-radius:10px;background:rgba(7,20,36,.82);color:#fff;font:400 30px/1.3 var(--font),sans-serif;text-align:center;opacity:0;transition:opacity .2s}
 #cap.on{opacity:1}
 </style></head>
 <body>
+<div id="shell"><div id="bar"></div></div>
 <div id="frame">
   <div id="zoom"><iframe id="app"></iframe><div id="ring"></div>
-    <div id="cursor"><svg width="28" height="28" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L16 20l-3 1.4-3.4-7.3L4 18z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg></div>
+    <div id="cursor"><svg class="arrow" width="28" height="28" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L16 20l-3 1.4-3.4-7.3L4 18z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><svg class="hand" width="28" height="28" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.4V8.4a1.5 1.5 0 0 1 3 0v2h.4V9.6a1.5 1.5 0 0 1 3 0V16c0 3.2-2 6-5.6 6h-1.4c-2 0-3.3-.8-4.4-2.2L4 15.6c-.6-.8-.4-1.9.4-2.4.8-.5 1.8-.3 2.4.4L9 16z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg><div class="dot"></div></div>
   </div>
   <div id="still"><img id="img" alt=""></div><video id="vid" muted playsinline></video>
   <div id="card"></div>
@@ -53,10 +75,33 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,
 <div id="chip"></div><div id="tag"></div><div id="key"></div><div id="cap"></div>
 <script>
 const C = window.DEMO, $ = id => document.getElementById(id), F = $('app'), Z = $('zoom');
-// Fit the app viewport (VW x VH) into the largest frame that leaves room for chips above and captions below.
-const VW = C.viewport[0], VH = C.viewport[1], BASE = Math.min(1536 / VW, 960 / VH), FW = VW * BASE, FH = VH * BASE;
-const FX = (1920 - FW) / 2, FY = Math.max(34, (1080 - FH) / 2 - 26);
+// Fit the app viewport (VW x VH) into the device frame (C.frame: window | browser | mac | phone | none), leaving room for chips and captions.
+const VW = C.viewport[0], VH = C.viewport[1], FRAME = C.frame || 'window', BAR = {browser: 80, mac: 36}[FRAME] || 0, PAD = FRAME === 'phone' ? 14 : 0;
+let BASE, FX, FY;
+if (FRAME === 'none') { BASE = Math.min(1920 / VW, 1080 / VH); }
+else if (FRAME === 'phone') { BASE = Math.min(960 / VW, (1080 - 2 * 52 - 2 * PAD) / VH); }
+else { BASE = Math.min(1536 / VW, (960 - BAR) / VH); }
+const FW = VW * BASE, FH = VH * BASE;
+FX = (1920 - FW) / 2;
+FY = FRAME === 'none' || FRAME === 'phone' ? (1080 - FH) / 2 : Math.max(34 + BAR, (1080 - FH - BAR) / 2 - 26 + BAR);
 Object.assign($('frame').style, {left: FX + 'px', top: FY + 'px', width: FW + 'px', height: FH + 'px'});
+if (FRAME !== 'window') {
+  const fr = $('frame').style, sh = $('shell').style, bar = $('bar');
+  fr.boxShadow = 'none';
+  if (FRAME === 'none') fr.borderRadius = '0';
+  else {
+    Object.assign(sh, {display: 'block', left: FX - PAD + 'px', top: FY - BAR - PAD + 'px', width: FW + 2 * PAD + 'px', height: FH + BAR + 2 * PAD + 'px'});
+    if (FRAME === 'phone') { Object.assign(sh, {borderRadius: '56px', background: '#0b0c0f', boxShadow: '0 30px 80px rgba(0,0,0,.5),0 0 0 2px #3a3d44,inset 0 0 0 2px #22252b'}); fr.borderRadius = '42px'; }
+    else {
+      sh.borderRadius = '12px'; fr.borderRadius = '0 0 12px 12px';
+      bar.className = (FRAME === 'mac' ? 'mac ' : '') + (C.frame_theme === 'dark' ? 'dark' : '');
+      const lights = '<span class="lights"><i></i><i></i><i></i></span>';
+      bar.innerHTML = FRAME === 'mac' ? `<div class="row">${lights}<span class="title"></span></div>`
+        : `<div class="row tabs">${lights}<div class="tab"><b></b><span class="title"></span></div></div><div class="row tool"><span class="nav">&#8592;&#8594;&#8635;</span><div class="url"><svg width="12" height="14" viewBox="0 0 12 14"><rect x="1" y="6" width="10" height="7" rx="1.5" fill="currentColor"/><path d="M3.5 6V4.5a2.5 2.5 0 0 1 5 0V6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="addr"></span></div></div>`;
+      $('shell').style.background = C.frame_theme === 'dark' ? '#35363a' : '#fff';
+    }
+  }
+}
 Object.assign(Z.style, {width: VW + 'px', height: VH + 'px', transform: `scale(${BASE})`});
 Object.assign($('chip').style, {left: FX + 24 + 'px', top: FY + 24 + 'px'});
 Object.assign($('tag').style, {right: FX + 24 + 'px', top: FY + 24 + 'px'});
@@ -79,6 +124,12 @@ function findEl(q) {
   return clickable.find(e => txt(e) === t) || clickable.find(e => txt(e).startsWith(t))
     || pool('label,h1,h2,h3,h4,th,td,li,span,div,p').filter(e => txt(e).startsWith(t)).sort((a, b) => txt(a).length - txt(b).length)[0] || null;
 }
+const RETRY = C.retry_ms ?? 1500;
+// Run fn(element) now if the target is visible, else poll until it appears (up to RETRY ms): returns the result or a Promise of it.
+function withEl(q, fn) {
+  const e = findEl(q); if (e) return fn(e);
+  return new Promise(res => { const t0 = performance.now(); const tick = () => { const e = findEl(q); if (e) res(fn(e)); else if (performance.now() - t0 > RETRY) res('nf:' + q); else setTimeout(tick, 50); }; setTimeout(tick, 50); });
+}
 const center = e => { const r = e.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
 
 function injectHide() {
@@ -88,11 +139,70 @@ function injectHide() {
 }
 F.addEventListener('load', injectHide);
 
+// ---- camera: one rAF loop drives every zoom (manual, auto, follow) so moves never fight each other ----
+const cam = {x: VW / 2, y: VH / 2, s: 1, tw: null, mode: 'off', manual: false, follow: false, idle: 0, scale: 1.5, idleMs: 1800, last: ''};
+const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+const clampC = (x, y, s) => [Math.min(VW - VW / (2 * s), Math.max(VW / (2 * s), x)), Math.min(VH - VH / (2 * s), Math.max(VH / (2 * s), y))];
+function camTo(x, y, s, ms, dip = 0) { [x, y] = clampC(x, y, s); cam.tw = {fx: cam.x, fy: cam.y, fs: cam.s, x, y, s, t0: performance.now(), ms: Math.max(ms, 1), dip}; }
+const camGoal = () => cam.tw ? cam.tw : cam;
+function cursorPos() { const m = new DOMMatrix(getComputedStyle($('cursor')).transform); return {x: m.m41 + 4, y: m.m42 + 2}; }
+function camFrame(now) {
+  const t = cam.tw;
+  if (t) {
+    const k = Math.min(1, (now - t.t0) / t.ms), e = ease(k);
+    cam.x = t.fx + (t.x - t.fx) * e; cam.y = t.fy + (t.y - t.fy) * e;
+    cam.s = (t.fs + (t.s - t.fs) * e) * (1 - t.dip * Math.sin(Math.PI * k));
+    if (k >= 1) cam.tw = null;
+  } else if (cam.follow && cam.s > 1.01) {  // follow the cursor with a dead zone in the middle of the view
+    const p = cursorPos(), hw = VW / (2 * cam.s) * .4, hh = VH / (2 * cam.s) * .4, dx = p.x - cam.x, dy = p.y - cam.y;
+    let nx = cam.x, ny = cam.y;
+    if (Math.abs(dx) > hw) nx += (dx - Math.sign(dx) * hw) * .1;
+    if (Math.abs(dy) > hh) ny += (dy - Math.sign(dy) * hh) * .1;
+    [cam.x, cam.y] = clampC(nx, ny, cam.s);
+  }
+  const S = BASE * cam.s;
+  let tx = FW / 2 - cam.x * S, ty = FH / 2 - cam.y * S;
+  tx = Math.min(0, Math.max(FW - VW * S, tx)); ty = Math.min(0, Math.max(FH - VH * S, ty));
+  const tr = cam.s === 1 && !t ? `scale(${BASE})` : `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${S.toFixed(5)})`;
+  if (tr !== cam.last) { Z.style.transform = tr; cam.last = tr; }
+}
+// Auto camera: ease in on the element being acted on, pan when it leaves the comfortable middle, dip out and in when it is far, drift out when idle.
+function autoFocus(e, ms = 1000) {
+  if (cam.mode !== 'auto' || cam.manual) return;
+  clearTimeout(cam.idle);
+  const r = e.getBoundingClientRect(), p = {x: r.left + r.width / 2, y: r.top + r.height / 2};
+  const s = Math.max(1, Math.min(cam.scale, VW * .7 / Math.max(r.width, 1), VH * .7 / Math.max(r.height, 1)));
+  if (s < 1.12) return;
+  const g = camGoal(), gs = g.s;
+  if (gs < 1.05) return camTo(p.x, p.y, s, ms);
+  const hw = VW / (2 * gs), hh = VH / (2 * gs), dx = Math.abs(p.x - g.x), dy = Math.abs(p.y - g.y);
+  if (dx > hw * .9 || dy > hh * .9) camTo(p.x, p.y, s, ms + 300, .25);
+  else if (dx > hw * .5 || dy > hh * .5) camTo(p.x, p.y, gs, ms);
+}
+function autoIdle(after = 0) {
+  if (cam.mode !== 'auto' || cam.manual) return;
+  clearTimeout(cam.idle); cam.idle = setTimeout(() => camTo(VW / 2, VH / 2, 1, 1300), cam.idleMs + after);
+}
+// Cursor: hand over anything clickable (as the real browser would show).
+let curStyle = C.cursor_style || 'mac';
+function cursorFrame() {
+  const c = $('cursor'); if (!c.classList.contains('on') || curStyle === 'dot') return;
+  let ptr = false;
+  try { const p = cursorPos(), el = doc() && doc().elementFromPoint(p.x, p.y); ptr = !!el && (getComputedStyle(el).cursor === 'pointer' || !!el.closest('a[href],button,[role=button],[role=tab],[role=menuitem],[role=option],summary,select,label,input[type=checkbox],input[type=radio]')); } catch (_) {}
+  c.classList.toggle('pointer', ptr);
+}
+(function loop(now) { camFrame(now); cursorFrame(); requestAnimationFrame(loop); })(performance.now());
+// Human typing: deterministic jitter (same take every time), slower after spaces and punctuation, the odd hesitation.
+function typeDelays(text, ms, human) {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  return [...text].map((ch, i) => !human ? ms : ms * (.55 + rnd() * .9) * (/[\s]/.test(ch) ? 1.6 : /[.,!?;:]/.test(ch) ? 2.2 : 1) + (rnd() < .06 ? ms * 3 : 0));
+}
+
 window.D = {
   boot() { F.src = C.start; },
   ready() { try { const w = win(); if (!w || !w.document || w.document.readyState !== 'complete' || w.location.href === 'about:blank') return false; injectHide(); return C.ready ? !!w.eval(C.ready) : true; } catch (e) { return false; } },
   go(where) {
-    D.layer('app');
+    D.layer('app'); if (cam.mode === 'auto' && !cam.manual) { clearTimeout(cam.idle); camTo(VW / 2, VH / 2, 1, 700); }
     if (C.navigate && !/^(\/|https?:|#)/.test(where)) { win().eval(C.navigate.replace('{}', JSON.stringify(where))); }
     else if (where.startsWith('#')) win().location.hash = where;
     else win().location.href = new URL(where, win().location.href).href;
@@ -130,44 +240,70 @@ window.D = {
   cap(t) { const c = $('cap'); if (!t) { c.classList.remove('on'); return; } c.textContent = t; c.classList.add('on'); },
   key(k) { const e = $('key'); e.textContent = k; e.classList.add('on'); clearTimeout(D._kt); D._kt = setTimeout(() => e.classList.remove('on'), 900); },
   cursor(on) { $('cursor').classList.toggle('on', !!on); },
+  cursor_style(st) { curStyle = st || 'mac'; const c = $('cursor'); c.classList.remove('st-large', 'st-dot', 'pointer'); if (curStyle !== 'mac') c.classList.add('st-' + curStyle); return 'ok'; },
   moveXY(x, y, ms = 600) { cur = {x, y}; const c = $('cursor'); c.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.25,1),opacity .3s`; c.style.transform = `translate(${x - 4}px,${y - 2}px)`; D.cursor(true); return 'ok'; },
-  move(q, ms) { const e = findEl(q); if (!e) return 'nf:' + q; const p = center(e); return D.moveXY(p.x, p.y, ms); },
-  click(q) {
-    const e = q ? findEl(q) : null; if (q && !e) return 'nf:' + q;
-    const p = e ? center(e) : cur, r = $('ring'); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
-    r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
-    const t = e || doc().elementFromPoint(p.x, p.y); if (t) { t.focus && t.focus(); t.click(); } return t ? 'ok' : 'nf:point';
+  move(q, ms = 600, o = {}) {
+    return withEl(q, e => {
+      if (o.intent === 'click' || camGoal().s > 1.05) { autoFocus(e, ms + 300); autoIdle(ms + 400); }
+      const p = center(e); return D.moveXY(p.x, p.y, ms);
+    });
   },
-  type(q, text, ms = 70) {
-    const e = findEl(q); if (!e) return 'nf:' + q; e.focus();
-    const proto = e.tagName === 'TEXTAREA' ? win().HTMLTextAreaElement.prototype : win().HTMLInputElement.prototype;
-    const set = Object.getOwnPropertyDescriptor(proto, 'value').set; let i = 0;
-    const step = () => { if (i > text.length) return; set.call(e, text.slice(0, i)); e.dispatchEvent(new Event('input', {bubbles: true})); i++; setTimeout(step, ms); };
-    step(); return 'ok';
+  moveclick(q, ms = 450) { return withEl(q, e => { const r = D.move(q, ms, {intent: 'click'}); setTimeout(() => D.click(q), ms + 60); return r; }); },
+  click(q) {
+    const go = e => {
+      const p = e ? center(e) : cur, r = $('ring'), c = $('cursor'); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
+      r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
+      c.classList.add('press'); setTimeout(() => c.classList.remove('press'), 140);
+      const t = e || doc().elementFromPoint(p.x, p.y); if (t) { autoFocus(t, 900); autoIdle(600); t.focus && t.focus(); t.click(); } return t ? 'ok' : 'nf:point';
+    };
+    return q ? withEl(q, go) : go(null);
+  },
+  type(q, text, ms = 70, o = {}) {
+    return withEl(q, e => {
+      e.focus(); autoFocus(e, 900);
+      const proto = e.tagName === 'TEXTAREA' ? win().HTMLTextAreaElement.prototype : win().HTMLInputElement.prototype;
+      const set = Object.getOwnPropertyDescriptor(proto, 'value').set, dl = typeDelays(text, ms, o.human); let i = 0;
+      const step = () => { if (i > text.length) return autoIdle(); set.call(e, text.slice(0, i)); e.dispatchEvent(new Event('input', {bubbles: true})); setTimeout(step, dl[i++] || ms); };
+      step(); return 'ok';
+    });
   },
   press(k, show = true) {
     if (show) D.key(k); const t = doc().activeElement || doc().body;
     for (const type of ['keydown', 'keyup']) t.dispatchEvent(new KeyboardEvent(type, {key: k, bubbles: true}));
     return 'ok';
   },
-  into(q) { const e = findEl(q); if (!e) return 'nf:' + q; e.scrollIntoView({block: 'center', behavior: 'smooth'}); return 'ok'; },
+  into(q) { return withEl(q, e => { e.scrollIntoView({block: 'center', behavior: 'smooth'}); return 'ok'; }); },
   scroll(q, dy) {
-    let el = q ? findEl(q) : null; if (q && !el) return 'nf:' + q;
-    if (!el) { el = [...doc().querySelectorAll('main,[role=main],body *')].find(e => { const s = getComputedStyle(e); return /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 20 && vis(e); }) || doc().scrollingElement; }
-    else { while (el && el !== doc().body && !(el.scrollHeight > el.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement; el = el || doc().scrollingElement; }
-    el.scrollBy({top: dy, behavior: 'smooth'}); return 'ok';
+    const go = el => {
+      if (!el) { el = [...doc().querySelectorAll('main,[role=main],body *')].find(e => { const s = getComputedStyle(e); return /(auto|scroll)/.test(s.overflowY) && e.scrollHeight > e.clientHeight + 20 && vis(e); }) || doc().scrollingElement; }
+      else { while (el && el !== doc().body && !(el.scrollHeight > el.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(el).overflowY))) el = el.parentElement; el = el || doc().scrollingElement; }
+      el.scrollBy({top: dy, behavior: 'smooth'}); return 'ok';
+    };
+    return q ? withEl(q, go) : go(null);
   },
-  zoomAt(x, y, s, ms = 900) {
-    Z.style.transition = `transform ${ms}ms cubic-bezier(.65,0,.35,1)`; const S = BASE * s;
-    let tx = FW / 2 - x * S, ty = FH / 2 - y * S;
-    tx = Math.min(0, Math.max(FW - VW * S, tx)); ty = Math.min(0, Math.max(FH - VH * S, ty));
-    Z.style.transform = `translate(${tx}px,${ty}px) scale(${S})`; return 'ok';
+  zoomAt(x, y, s, ms = 900) { cam.manual = true; clearTimeout(cam.idle); camTo(x, y, s, ms); return 'ok'; },
+  zoom(q, s, ms) { return withEl(q, e => { const p = center(e); return D.zoomAt(p.x, p.y, s, ms); }); },
+  unzoom(ms = 900) { cam.manual = false; clearTimeout(cam.idle); camTo(VW / 2, VH / 2, 1, ms); return 'ok'; },
+  camera(mode, o = {}) {
+    cam.mode = mode === 'auto' || mode === true ? 'auto' : 'off';
+    if (o.scale) cam.scale = o.scale; if (o.idle_ms) cam.idleMs = o.idle_ms;
+    if (cam.mode === 'off' && !cam.manual && camGoal().s > 1) camTo(VW / 2, VH / 2, 1, 900);
+    return 'ok';
   },
-  zoom(q, s, ms) { const e = findEl(q); if (!e) return 'nf:' + q; const p = center(e); return D.zoomAt(p.x, p.y, s, ms); },
-  unzoom(ms = 900) { Z.style.transition = `transform ${ms}ms cubic-bezier(.65,0,.35,1)`; Z.style.transform = `scale(${BASE})`; return 'ok'; },
+  follow(on) { cam.follow = !!on; return 'ok'; },
+  find: findEl, withEl,
+  view() { const m = new DOMMatrix(getComputedStyle(Z).transform); return {x0: -m.m41 / m.a, y0: -m.m42 / m.a, x1: (FW - m.m41) / m.a, y1: (FH - m.m42) / m.a, s: cam.s}; },
   exists(q) { return findEl(q) ? 'ok' : 'nf:' + q; },
   text() { return doc().body.innerText; }
 };
 D.boot();
+D.cursor_style(curStyle);
+if (FRAME === 'browser' || FRAME === 'mac') setInterval(() => {
+  let title = '', addr = C.url_label || '';
+  try { title = doc().title || ''; const l = win().location; const path = l.pathname + l.search + l.hash;
+    addr = C.url_label ? C.url_label.replace('{path}', path) : (l.host === 'demo.local' ? 'localhost' : l.host) + path; } catch (_) {}
+  for (const e of document.querySelectorAll('#bar .title')) if (e.textContent !== (title || addr)) e.textContent = title || addr;
+  const a = document.querySelector('#bar .addr'); if (a && a.textContent !== addr) a.textContent = addr;
+}, 250);
 </script>
 </body></html>
