@@ -13,7 +13,7 @@ done
 find "$DST" -name __pycache__ -type d -prune -exec rm -rf {} +
 echo "Copied skill to $DST"
 
-"$PY" -m pip install --quiet --upgrade playwright imageio-ffmpeg pillow
+"$PY" -m pip install --quiet playwright imageio-ffmpeg pillow
 "$PY" -m playwright install chromium
 
 cat <<EOF

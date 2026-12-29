@@ -127,7 +127,7 @@ let toastTimer;
 function toast(msg, undo) {
   const t = $('#toast');
   t.innerHTML = `<span>${msg}</span>${undo ? '<button>Undo</button>' : ''}`;
-  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('on'), 4000);
+  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 6500);
 }
 
 addEventListener('hashchange', route);

@@ -16,7 +16,7 @@ foreach ($item in 'SKILL.md', 'scripts', 'references', 'assets') {
 Get-ChildItem $dst -Recurse -Directory -Filter __pycache__ | Remove-Item -Recurse -Force
 Write-Host "Copied skill to $dst"
 
-& $py -m pip install --quiet --upgrade playwright imageio-ffmpeg pillow
+& $py -m pip install --quiet playwright imageio-ffmpeg pillow
 if ($LASTEXITCODE) { throw 'pip install failed' }
 & $py -m playwright install chromium
 if ($LASTEXITCODE) { throw 'playwright install failed' }

@@ -95,7 +95,7 @@
       ],
       "cues": [
         ["click its row", { "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)", "ms": 550 }],
-        ["The items", { "zoom": "css:#panel", "scale": 1.4, "ms": 900 }],
+        ["The items", { "zoom": "css:#panel .items", "scale": 1.4, "ms": 900 }],
         ["the list stays", [{ "unzoom": true, "ms": 700 }, { "move": "css:tbody tr:nth-child(5) td:nth-child(3)", "after": 300, "ms": 600 }]]
       ]
     },
@@ -106,7 +106,7 @@
       "setup": [
         { "chip": null },
         { "tag": null },
-        { "card": { "title": "Shipping a morning's orders", "stats": [["20 → 4", "clicks for five orders"], ["4 → 1", "screens"], ["0", "trips back to the list"]] } }
+        { "card": { "title": "Shipping a morning's orders", "stats": [["20 → 4", "clicks for five orders"], ["2 → 1", "screens"], ["0", "trips back to the list"]] } }
       ],
       "cues": [
         ["twenty clicks to four", { "reveal": "stat:0" }],
