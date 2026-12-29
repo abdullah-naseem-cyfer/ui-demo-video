@@ -40,26 +40,37 @@ All zooming runs through one camera, so manual zooms, auto zoom and follow never
 
 **Manual** (unchanged): `{"zoom": "has:Quantity", "scale": 1.6, "ms": 900}`, `{"zoom": [720, 400], "scale": 1.5}`, `{"unzoom": true}`. The view is clamped inside the app.
 
-**Auto** — the Screen Studio behaviour. Top level or per scene (a scene's value wins):
+**Auto**: the Screen Studio behaviour. Set it at the top level or per scene (a scene's value wins):
 
 ```json
 "camera": "auto"
-"camera": {"mode": "auto", "scale": 1.6, "idle_ms": 2200}
+"camera": {"mode": "auto", "intensity": "subtle" | "moderate" | "strong", "idle_ms": 1800, "max_moves": 3}
+"camera": {"mode": "auto", "scale": 1.6}
 "camera": "off"
 ```
 
-- On each `moveclick`, `click` and `type` the camera eases in on the element (default 1.5×; less if the element is big, none if it is nearly frame-wide). On `moveclick` the zoom starts with the cursor move, so both land together.
-- While zoomed: a target near the edge of the view makes it pan; a target outside the view makes it dip out and back in on the way (one move, no hard cut).
-- After `idle_ms` (default 1800) without actions, it drifts back out. `go` zooms out too.
-- A manual `zoom` takes over until the next `unzoom`, then auto resumes. Switch it on or off mid-scene with `{"camera": "auto"}` / `{"camera": "off"}`.
+- **One spring.** Every zoom, pan and follow runs through one critically damped spring, in log-zoom space, on the frame clock. A new target mid-move bends the path instead of restarting it, so there's no in-out-in jitter.
+- **Intensity**: `subtle` 1.25×, `moderate` 1.5× (the default), `strong` 1.8×. `scale` overrides it with an exact number.
+- **Resting shot.** Auto opens each app scene at 1.15× (never a dead-flat wide shot), and drifts back there after `idle_ms` without actions. `go` and `unzoom` return to it.
+- **Lead and hold.** On `moveclick` the camera settles about 200 ms before the click lands, and holds still for 600 ms after it. A focus request during the hold waits until the hold ends.
+- **Re-measure.** About 620 ms after a click, the camera re-reads the target, because a navigation or re-layout leaves the old framing on stale coordinates. If the target is gone, the camera returns to the resting shot.
+- **Merge.** A target that is already comfortably in view doesn't move the camera. A target near the edge pans the camera without changing the zoom. When the previous target and the new one fit in one view, the camera widens to hold both. Only a far target dips out and back in.
+- **Never crop.** The zoom never exceeds what fits the whole target. A target too big to lean in on gets a pan, or a wider shot, so none of it is cut off.
+- **Caption-safe.** The target is kept above the bottom 140 px of the frame, where captions sit.
+- **At most `max_moves` (default 3) focus moves per scene.** After that, the camera moves only when a target would be off screen. It goes to the resting shot if that shows the target whole; otherwise it goes to the full view.
+- Annotations (`box`, `circle`, `callout`, `spotlight`, `highlight`, `underline`) also bring their target into view, even when it appears late (a toast, for example).
+- A manual `zoom` takes over until the next `unzoom`, then auto resumes. Switch auto on or off mid-scene with `{"camera": "auto"}` / `{"camera": "off"}`.
 
 **Follow**: `{"follow": true}` keeps the cursor in view while zoomed (soft dead zone in the middle, no jitter); `{"follow": false}` stops. Use it for a long drag or a cursor tour of a zoomed panel.
 
 ## Cursor
 
-- Top-level `"cursor_style"`: `"mac"` (default arrow), `"large"` (1.5× for small-screen viewing), `"dot"` (presentation dot, no arrow). Switch mid-scene with `{"cursor_style": "dot"}`.
-- The arrow turns into a hand over anything clickable (links, buttons, `cursor: pointer` elements), like a real browser.
-- Clicks show a ripple and the cursor presses in briefly.
+- **`cursor_style`** (top level): `"mac"` (the default arrow), `"large"` (1.5×, for small-screen viewing), or `"dot"` (a presentation dot with no arrow). Switch it mid-scene with `{"cursor_style": "dot"}`.
+- **Movement.** The cursor is moved by a slightly underdamped spring (damping 0.8) along a gentle arc, like a wrist turning. It overshoots about 1.5% at three-quarters of `ms` and is settled by `ms`, so a `moveclick` never clicks mid-wobble.
+- **Size.** It keeps its on-screen size while the camera zooms, and so does the click ripple.
+- **Pointer.** The arrow turns into a hand over anything clickable.
+- **Clicks.** A click presses the cursor to 0.9× for 80 ms, and a two-part ripple (a ring and a soft fill) blooms in the annotation colour.
+- **Motion blur.** On fast moves, three fading ghost copies trail the cursor; slow moves show none. It is on by default. Turn it off with `{"cursor_blur": false}` as an action (top-level key: see "Config the stage reads").
 
 ## Effects
 
@@ -75,15 +86,45 @@ Effects sit in app coordinates inside the camera, so they follow scrolling, re-r
 
 ## Annotations
 
-Strokes in the theme accent that draw on, like a reviewer marking a printout. They stay until cleared (or `ms`).
+Strokes are drawn in `--annot` (the theme's annotation colour; it falls back to `accent`) and drawn on by the frame clock.
 
-| Action | Example | Notes |
+- **Size and crispness.** Strokes are 3 px on screen at any zoom, and they're vector, so they stay crisp at `"scale": 2`.
+- **Collisions.** Padding shrinks on any side where a neighbour's text is closer, so a stroke never crosses a label or the next line.
+- **One emphasis at a time.** A new annotation (`box`, `circle`, `arrow`, `underline`, `highlight`, `callout`, `spotlight`) fades out the previous ones over 250 ms. Add `"keep": true` to stack.
+- **Labels.** `label` is a pill in `--annot` with `--annot-ink` text. It sits above the top-left corner and fades in after the stroke lands.
+
+| Action | Example | Look |
 |---|---|---|
-| box | `{"box": "css:.plan-card", "label": "New", "style": "solid"}` | Rounded rectangle. `style`: `solid` (draws on), `dashed` (marching ants), `marker` (highlighter fill). `label` is a badge on the corner. `pad`, `radius`. |
-| circle | `{"circle": "Save", "label": "Here"}` | Hand-drawn loop around the element. |
-| arrow | `{"arrow": ["Filters", "Icons"]}`, `{"arrow": "Icons", "from": "bottom", "label": "Ten slots"}` | Curved arrow between two targets, or into one target from `left`/`right`/`top`/`bottom` (`distance`, default 160px). `bend` (default 0.18). |
-| underline | `{"underline": "has:Total"}` | Hand-drawn line under the element. |
-| annotate | `{"annotate": null}` | Clears all annotations, highlights and callouts. `{"box": null}` etc. clear one kind. |
+| circle | `{"circle": "css:#status", "label": "Here"}` | Default: a clean closed ring. A pill for targets up to 84 px tall, a 20 px rounded rect above that. 8 px padding, drawn on in 380 ms with a soft halo. |
+| circle, sketch | `{"circle": "Save", "style": "sketch"}` | A hand-drawn loop: one smooth superellipse that spirals about 7% inward, so the overshoot runs beside its start instead of crossing it. A calligraphic stroke, thin at both ends. `width` (default 4.4). |
+| box | `{"box": "css:.plan-card", "label": "New"}` | `solid` (the default) draws a rounded rect on in 450 ms; the radius is the element's radius + 4. `dashed` fades in, and doesn't march. `marker` is a translucent highlighter fill that sweeps left to right (multiply on light elements, screen on dark ones). `pad`, `radius`. |
+| arrow | `{"arrow": ["Filters", "Icons"]}`, `{"arrow": "Icons", "from": "bottom", "label": "Ten slots"}` | A smooth curve that draws on in 520 ms, then a filled, notched arrowhead lands on the target's edge. `distance` (default 160), `bend` (default 0.2). |
+| underline | `{"underline": "has:Total"}` | A marker swipe under the text, drawn left to right; it gets thinner if the next line is close. |
+| annotate | `{"annotate": null}` | Clears all annotations, highlights and callouts (not the spotlight). `{"box": null}` and so on clear one kind. |
+
+Effects, updated:
+
+- **spotlight**: a 55% dim with a feathered 14 px inner edge; it fades in over 500 ms and glides to a new target.
+- **highlight**: a 2.5 px outline that settles from 1.04 to 1, then two soft pulses (not a loop).
+- **callout**: a theme card (`--callout-bg` / `--callout-ink`, falling back to `card` / `card-ink`) with a 16 px radius, a small pointer and a layered shadow. It pops from 0.96 to 1 from the pointer side. It picks the side that fits and covers the least text, and text in the target's own row counts triple, so it never sits on what it points at.
+
+## Captions
+
+- **Look.** A clean pill: `--cap-bg` / `--cap-ink` (defaults: near-black at 80%, and white), 30 px, weight 500, at most 2 lines of about 42 characters, balanced wrap.
+- **Dodge.** When the caption would cover the zoomed target or the cursor, it fades out and comes back at the top of the canvas.
+- **Karaoke.** `D.capWords([{t, text}, ...])` shows one caption with per-word highlight. `t` is seconds from the call; the word being spoken takes `--cap-hi` (default `card-hi`) and spoken words go to full opacity. It needs `demo.py` to call it (see the hook below).
+
+## Chips, tags and cards
+
+- **Chips and tags** sit in the canvas margin above the device frame, never on the app. The `window`, `browser` and `mac` frames reserve 70 px for them. With `phone` and `none` they stay inside.
+- **Cards** show full canvas, with no browser chrome: the device frame is hidden while the card layer is up.
+
+## Config the stage reads (`window.DEMO`)
+
+| Key | Default | Set by |
+|---|---|---|
+| `cursor_blur` | `true` | Needs `demo.py` to pass it; until then use the `{"cursor_blur": false}` action |
+| `captions` | — | `"karaoke"` needs `demo.py` to call `D.capWords` instead of `D.cap` |
 
 ## Recording quality
 
