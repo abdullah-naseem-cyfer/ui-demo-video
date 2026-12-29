@@ -1,0 +1,668 @@
+{
+  "title": "Acme Orders: shipping a morning's orders in one pass (ui-demo-video showcase)",
+  "output": "out/Acme-Showcase.mp4",
+  "target": {
+    "file": "../acme-orders/app/index.html",
+    "start": "#/old",
+    "viewport": [
+      1440,
+      900
+    ],
+    "ready": "document.body.dataset.loaded === '1'",
+    "frame": "browser",
+    "url_label": "app.acme.com{path}"
+  },
+  "voices": {
+    "narrator": {
+      "voice": "XrExE9yKIg1WjnnlVkGX",
+      "provider": "elevenlabs",
+      "speed": 0.97
+    },
+    "customer": {
+      "voice": "IKne3meq5aSn9XLyUdCD",
+      "provider": "elevenlabs",
+      "speed": 1.0
+    }
+  },
+  "default_voice": "narrator",
+  "theme": {
+    "preset": "brand",
+    "accent": "#4f46e5",
+    "brand_dark": "#1e1b4b",
+    "logo": "media/logo.png",
+    "logo_position": "bottom-right",
+    "bg1": "#3730a3",
+    "bg2": "#1e1b4b",
+    "bg3": "#0f0d2e"
+  },
+  "chips": {
+    "before": {
+      "label": "Today",
+      "color": "#64748b"
+    },
+    "after": {
+      "label": "New design",
+      "color": "#4f46e5"
+    }
+  },
+  "display": {
+    "twenty": "20",
+    "four": "4",
+    "Five": "5",
+    "five": "5",
+    "one screen": "1 screen"
+  },
+  "camera": "auto",
+  "scale": 2,
+  "transition": "fade",
+  "intro": {
+    "title": "Acme Orders",
+    "subtitle": "Shipping a morning's orders in one pass",
+    "logo": "media/logo.png",
+    "seconds": 3
+  },
+  "outro": {
+    "title": "Made with ui-demo-video",
+    "subtitle": "One storyboard file, recorded from the real app",
+    "seconds": 3,
+    "transition": "dip"
+  },
+  "music": {
+    "file": "media/bed.mp3",
+    "volume": 0.08,
+    "duck": true
+  },
+  "sfx": {
+    "click": true,
+    "transitions": true,
+    "volume": 0.3
+  },
+  "also_export": [
+    "9:16",
+    "gif"
+  ],
+  "scenes": [
+    {
+      "id": "open",
+      "title": "The job today",
+      "say": "Every morning, Jordan's team ships the orders that came in overnight. Each one means opening it, changing the status, saving, and going back to the list. Five orders … twenty clicks.",
+      "setup": [
+        {
+          "card": {
+            "kicker": "Acme fulfilment team",
+            "title": "Shipping one order today",
+            "steps": [
+              "Open the order",
+              "Change the status",
+              "Save",
+              "Back to the list"
+            ],
+            "big": "× 5 orders = 20 clicks"
+          }
+        },
+        {
+          "lower": "Title card",
+          "role": "steps reveal with the voice"
+        }
+      ],
+      "cues": [
+        [
+          "opening it",
+          {
+            "reveal": "step:0"
+          }
+        ],
+        [
+          "changing the status",
+          {
+            "reveal": "step:1"
+          }
+        ],
+        [
+          "saving",
+          {
+            "reveal": "step:2"
+          }
+        ],
+        [
+          "going back",
+          {
+            "reveal": "step:3"
+          }
+        ],
+        [
+          "Five orders",
+          {
+            "reveal": "big"
+          }
+        ]
+      ]
+    },
+    {
+      "id": "flow",
+      "title": "The same job as a flow",
+      "say": "Here's the same job as a flow. Today, all four steps repeat for every order. The new design selects the orders first, then ships them together, so the repeating steps disappear.",
+      "setup": [
+        {
+          "diagram": {
+            "compare": [
+              {
+                "nodes": [
+                  {
+                    "id": "a",
+                    "label": "Open order"
+                  },
+                  {
+                    "id": "b",
+                    "label": "Change status"
+                  },
+                  {
+                    "id": "c",
+                    "label": "Save"
+                  },
+                  {
+                    "id": "d",
+                    "label": "Back to list"
+                  }
+                ],
+                "direction": "TB"
+              },
+              {
+                "nodes": [
+                  {
+                    "id": "x",
+                    "label": "Select orders"
+                  },
+                  {
+                    "id": "y",
+                    "label": "Mark shipped"
+                  },
+                  {
+                    "id": "z",
+                    "label": "Customers notified",
+                    "kind": "end"
+                  }
+                ],
+                "direction": "TB"
+              }
+            ],
+            "labels": [
+              "Today · per order",
+              "New design · once"
+            ]
+          },
+          "modes": [
+            "build",
+            "manual"
+          ]
+        },
+        {
+          "lower": "Animated diagram",
+          "role": "build, reveal, strike, label"
+        }
+      ],
+      "cues": [
+        [
+          "all four steps repeat",
+          {
+            "dhighlight": [
+              "left:a",
+              "left:b",
+              "left:c",
+              "left:d"
+            ]
+          }
+        ],
+        [
+          "selects the orders first",
+          [
+            {
+              "dhighlight": null
+            },
+            {
+              "dreveal": "right:x"
+            }
+          ]
+        ],
+        [
+          "ships them together",
+          {
+            "dreveal": [
+              "right:y",
+              "right:z"
+            ]
+          }
+        ],
+        [
+          "repeating steps disappear",
+          [
+            {
+              "dstrike": "left:b"
+            },
+            {
+              "dstrike": "left:c",
+              "after": 250
+            },
+            {
+              "dstrike": "left:d",
+              "after": 500
+            },
+            {
+              "dlabel": [
+                "right:y",
+                "4 clicks"
+              ],
+              "after": 700
+            }
+          ]
+        ]
+      ]
+    },
+    {
+      "id": "before",
+      "title": "Today's screen",
+      "say": "This is the screen they use today. It's clear, and nobody needs training on it. But every order is edited on its own. Edit, [pause 0.5] pick Shipped, [pause 0.6] save, and you're back at the top, looking for the next one.",
+      "setup": [
+        {
+          "go": "#/old"
+        },
+        {
+          "show": "app"
+        },
+        {
+          "chip": "before"
+        },
+        {
+          "cursor": [
+            900,
+            260
+          ]
+        },
+        {
+          "lower": "Browser frame · auto camera",
+          "role": "the real app, zoomed on every click"
+        }
+      ],
+      "cues": [
+        [
+          "edited on its own",
+          {
+            "callout": "label:Edit order 1048",
+            "text": "One order at a time",
+            "side": "left"
+          }
+        ],
+        [
+          "Edit,",
+          [
+            {
+              "annotate": null
+            },
+            {
+              "moveclick": "label:Edit order 1048"
+            }
+          ]
+        ],
+        [
+          "pick Shipped",
+          [
+            {
+              "circle": "css:#old-status"
+            },
+            {
+              "js": "(document.getElementById('app').contentDocument.getElementById('old-status').value='shipped','ok')",
+              "after": 600
+            }
+          ]
+        ],
+        [
+          "save,",
+          [
+            {
+              "annotate": null
+            },
+            {
+              "moveclick": "Save changes",
+              "after": 150
+            }
+          ]
+        ],
+        [
+          "looking for the next one",
+          {
+            "move": "label:Edit order 1047",
+            "ms": 600
+          }
+        ]
+      ]
+    },
+    {
+      "id": "after",
+      "title": "Ship them together",
+      "transition": "wipe",
+      "lines": [
+        {
+          "voice": "customer",
+          "say": "Can't I just ship everything that's ready in one go?"
+        },
+        {
+          "say": "Now you can. Pick Ready to ship, tick the box at the top, and the actions appear at the bottom. Mark shipped, confirm once, and all five go out together, with an email to each customer."
+        }
+      ],
+      "setup": [
+        {
+          "go": "#/new"
+        },
+        {
+          "show": "app"
+        },
+        {
+          "chip": "after"
+        },
+        {
+          "cursor": [
+            700,
+            420
+          ]
+        },
+        {
+          "lower": "Two voices · annotations",
+          "role": "an Australian customer, then the narrator"
+        }
+      ],
+      "cues": [
+        [
+          "Pick Ready to ship",
+          [
+            {
+              "lower": null
+            },
+            {
+              "moveclick": "has:Ready to ship",
+              "ms": 550
+            }
+          ]
+        ],
+        [
+          "tick the box",
+          {
+            "moveclick": "label:Select all",
+            "ms": 600
+          }
+        ],
+        [
+          "the actions appear",
+          {
+            "box": "css:#bulk",
+            "label": "Only when needed",
+            "style": "marker"
+          }
+        ],
+        [
+          "Mark shipped",
+          [
+            {
+              "annotate": null
+            },
+            {
+              "moveclick": "css:#bulk .go",
+              "ms": 450
+            }
+          ]
+        ],
+        [
+          "confirm once",
+          {
+            "moveclick": "css:.modal .btn.primary",
+            "ms": 500
+          }
+        ],
+        [
+          "all five go out",
+          {
+            "tag": "20 clicks → 4"
+          }
+        ],
+        [
+          "an email to each",
+          {
+            "highlight": "css:#toast",
+            "ms": 2200
+          }
+        ]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "link",
+      "title": "From the flow to the screen",
+      "say": "Each step in the flow is a real control. Select orders is this checkbox. Mark shipped is this button, and it only shows up once something is selected.",
+      "setup": [
+        {
+          "go": "#/new"
+        },
+        {
+          "show": "app"
+        },
+        {
+          "click": "label:Select order 1048"
+        },
+        {
+          "click": "label:Select order 1047"
+        },
+        {
+          "diagram": {
+            "nodes": [
+              {
+                "id": "x",
+                "label": "Select orders"
+              },
+              {
+                "id": "y",
+                "label": "Mark shipped"
+              },
+              {
+                "id": "z",
+                "label": "Customers notified",
+                "kind": "end"
+              }
+            ],
+            "direction": "TB"
+          },
+          "mode": "static"
+        },
+        {
+          "lower": "Diagram linked to the live UI",
+          "role": "connector follows the camera"
+        }
+      ],
+      "cues": [
+        [
+          "is a real control",
+          [
+            {
+              "lower": null
+            },
+            {
+              "dlink": [
+                "x",
+                "label:Select order 1048"
+              ]
+            }
+          ]
+        ],
+        [
+          "Mark shipped is this button",
+          {
+            "dlink": [
+              "y",
+              "css:#bulk .go"
+            ]
+          }
+        ],
+        [
+          "only shows up",
+          {
+            "highlight": "css:#bulk",
+            "ms": 1800
+          }
+        ]
+      ],
+      "tail": 1.0,
+      "camera": "off"
+    },
+    {
+      "id": "panel",
+      "title": "Details without leaving the list",
+      "say": "To check an order first, click its row. The items, the address and the payment history open on the side, and the list stays exactly where you left it. For a public cut, customer names can be blurred.",
+      "setup": [
+        {
+          "go": "#/new"
+        },
+        {
+          "show": "app"
+        },
+        {
+          "chip": "after"
+        },
+        {
+          "cursor": [
+            700,
+            300
+          ]
+        },
+        {
+          "lower": "Spotlight · underline · box · blur",
+          "role": "one emphasis at a time"
+        }
+      ],
+      "cues": [
+        [
+          "click its row",
+          [
+            {
+              "lower": null
+            },
+            {
+              "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)",
+              "ms": 550
+            }
+          ]
+        ],
+        [
+          "The items",
+          {
+            "spotlight": "css:#panel .items",
+            "pad": 14
+          }
+        ],
+        [
+          "the address",
+          [
+            {
+              "spotlight": null
+            },
+            {
+              "underline": "Ship to"
+            }
+          ]
+        ],
+        [
+          "payment history",
+          [
+            {
+              "annotate": null
+            },
+            {
+              "box": "has:Payment captured",
+              "style": "dashed"
+            }
+          ]
+        ],
+        [
+          "the list stays",
+          [
+            {
+              "annotate": null
+            },
+            {
+              "move": "css:tbody tr:nth-child(6) td:nth-child(3)",
+              "ms": 600
+            }
+          ]
+        ],
+        [
+          "can be blurred",
+          [
+            {
+              "blur": "css:.cust"
+            },
+            {
+              "blur": "css:#panel h2"
+            }
+          ]
+        ]
+      ],
+      "tail": 1.0
+    },
+    {
+      "id": "close",
+      "title": "The result",
+      "transition": "dip",
+      "say": "Shipping five orders went from twenty clicks to four, on one screen. If this matches how your team works, tell us, and we'll put it in the next release.",
+      "setup": [
+        {
+          "chip": null
+        },
+        {
+          "tag": null
+        },
+        {
+          "card": {
+            "layout": "stats",
+            "title": "Shipping a morning's orders",
+            "stats": [
+              [
+                "20 → 4",
+                "clicks for five orders"
+              ],
+              [
+                "2 → 1",
+                "screens"
+              ],
+              [
+                "0",
+                "trips back to the list"
+              ]
+            ]
+          }
+        }
+      ],
+      "cues": [
+        [
+          "twenty clicks to four",
+          {
+            "reveal": "stat:0"
+          }
+        ],
+        [
+          "one screen",
+          {
+            "reveal": "stat:1"
+          }
+        ],
+        [
+          "tell us",
+          {
+            "reveal": "stat:2"
+          }
+        ]
+      ],
+      "tail": 1.4
+    }
+  ],
+  "gif_range": [
+    44,
+    58
+  ]
+}

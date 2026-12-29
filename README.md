@@ -1,133 +1,192 @@
+<div align="center">
+
 # ui-demo-video
 
-A [Claude Code](https://claude.com/claude-code) skill that turns a web UI into a narrated, captioned demo video you can send to a client. You describe what to show; Claude writes the script, drives the real app in a browser with a visible cursor and zooms timed to an AI voice, and assembles an MP4 with chapters and an SRT. It works on a local HTML prototype, a dev server or a staging site, including apps behind a login.
+**Narrated, captioned product demo videos of any web UI, recorded from the real app, by an AI agent.**
 
-- One storyboard JSON per video: target app, voices, scenes, and cues ("when the voice says *Mark shipped*, click this").
-- Real UI, not screenshots: clicks, typing, scrolling and navigation run in Chromium and are captured frame by frame.
-- Eased cursor, click rings, camera zooms, keycaps, version chips ("Today" / "New design") and a callout tag per scene.
-- Title, step and stats cards; still images with slow pans; video clips for "before" footage.
-- Several voices and accents in one video (a narrator plus a customer asking the question), via OpenRouter or ElevenLabs.
-- Free dry runs: `check` executes every action without audio, `record --draft` makes a silent cut with estimated timing.
-- Output: 1920×1080 MP4 with chapters, burned-in captions and a matching SRT.
+<img src="docs/media/demo.gif" alt="Demo: selecting orders, the bulk bar appears with an annotation, all five ship at once" width="760">
 
-## Example
+<sub>From <code>examples/showcase</code>: a 1:40 video with two voices, auto-zoom, annotations, animated diagrams, transitions, music and a vertical cut, made from one storyboard file.</sub>
 
-`examples/acme-orders/` is a complete project you can run without an API key: a small orders app with a "today" screen (`#/old`) and a redesign (`#/new`), and a five-scene storyboard of about 70 seconds.
+</div>
 
-1. **Shipping orders today**: a card counts the steps, open, change status, save, go back, times five orders: 20 clicks.
-2. **Today's screen**: the old list, one order edited and saved on camera, chip "Today".
-3. **Ship them together**: a customer voice asks the question; the narrator filters to *Ready to ship*, selects all, and the bulk bar, confirm dialog and toast follow. Tag "20 clicks → 4".
-4. **Details without leaving the list**: a row opens the side panel.
-5. **The result**: stats card and the ask.
+---
 
-Run `python scripts/selftest.py --keep` to render it as a silent draft and print where the MP4 landed.
+`ui-demo-video` is an agent skill (Claude Code and compatible agents). You describe the demo you need, such as "show the client how the new checkout compares with today's". The agent then does the rest:
+
+1. Plans the story and writes the script.
+2. Drives your actual app in a browser, with a cursor and camera timed to an AI voice.
+3. Adds title cards, animated diagrams, highlights and captions.
+4. Delivers an MP4 with chapters, subtitles and an optional vertical or GIF cut.
+
+Because every video is a storyboard file, a demo can be re-recorded in minutes when the UI changes, translated into another language, or re-themed for another client.
+
+<p align="center"><img src="docs/media/tour.jpg" alt="Four frames: title card, before/after flow diagram, bulk action with annotation, stats card" width="860"></p>
+
+## Features
+
+| | |
+|---|---|
+| **Real UI, not screenshots** | Clicks, typing, scrolling and navigation run in Chromium against a local build, a dev server or a staging site (logins supported), captured frame by frame. |
+| **Voice that drives the timing** | Actions are cued to words ("when the voice says *Mark shipped*, click it"), so edits and voice changes never break sync. Providers: OpenRouter (default), ElevenLabs, Deepgram, OpenAI. Several voices and accents per video, a pronunciation map and `[pause]` markers. |
+| **Camera and cursor** | Screen-Studio-style auto zoom, eased cursor with a hand over clickable elements, click ripples, keycaps, 2× rendering for crisp text, 30 or 60 fps. |
+| **Device frames** | Browser (with a live address bar), macOS window, phone, or full-bleed. |
+| **Pointing at things** | Spotlight, highlight, callout bubble, hand-drawn circle, box, arrow, underline, privacy blur (also from the very first frame). |
+| **Slides between screens** | Title, section, before/after compare, stats that count up, checklist, agenda, timeline, quote and big-number cards. Lower thirds. |
+| **Animated diagrams** | Flows built from a short JSON spec or an SVG: draw-on, step reveal, highlight, moving packets, strike-through, badges, before/after flows. A diagram step can be linked to the real button with a live connector, or the camera can fly from a diagram into the screen. |
+| **Look and feel** | 8 theme presets, a `brand` preset that derives a full palette from one colour, 10 contrast-checked palettes, animated or video backgrounds, logo watermark. |
+| **Finishing** | Scene transitions (fade, dip, slide, wipe, zoom, cut), intro and outro cards, music ducked under the voice, subtle click and whoosh sounds, loudness normalised to −16 LUFS. |
+| **Outputs** | MP4 with chapters plus SRT; 16:9, 9:16 or 1:1; 1080p, 1440p or 4K; GIF. |
+| **Safe by default** | `check` dry-runs every action before any money is spent, `record --draft` gives a free silent cut, narration is cached per scene, and API keys are never printed or stored. |
 
 ## Install
 
-Requirements: Python 3.10+ and Claude Code. ffmpeg is bundled through `imageio-ffmpeg`.
+### Claude Code
 
 ```sh
-git clone <this repo> ui-demo-video && cd ui-demo-video
-./install.sh            # macOS / Linux / Git Bash
-.\install.ps1           # Windows PowerShell
+git clone https://github.com/abdullah-naseem-cyfer/ui-demo-video.git
+cd ui-demo-video
+./install.sh        # macOS, Linux, Git Bash
+.\install.ps1       # Windows PowerShell
 ```
 
-Both scripts copy `SKILL.md`, `scripts/`, `references/` and `assets/` into `~/.claude/skills/ui-demo-video` (set `CLAUDE_SKILLS_DIR` to change that), run `pip install playwright imageio-ffmpeg pillow` and `python -m playwright install chromium`. Run them again to update.
+The installer copies the skill to `~/.claude/skills/ui-demo-video` (override with `CLAUDE_SKILLS_DIR`) and installs the Python dependencies (`playwright`, `imageio-ffmpeg`, `pillow`) and Chromium. Run it again to update. Claude Code picks the skill up automatically. Ask for a demo video and it is used.
 
-Voice keys, read from the environment and never printed or written to disk:
+### Let your agent install it
 
-| Variable | Needed for |
+Paste this into Claude Code, Codex, Cursor, Gemini CLI or any agent with shell access:
+
+```text
+Install the ui-demo-video skill from https://github.com/abdullah-naseem-cyfer/ui-demo-video:
+clone it, run install.sh (or install.ps1 on Windows), then run
+`python ~/.claude/skills/ui-demo-video/scripts/selftest.py` and tell me whether it passes.
+Do not print any API keys.
+```
+
+### Other agents
+
+The skill is a folder with a `SKILL.md` (instructions), `references/` (loaded on demand), `assets/` and `scripts/` (a Python CLI). Agents that don't read Claude skills can use it in either of these ways:
+
+- **Codex, Gemini CLI, Cursor and similar:** add one line to the project's `AGENTS.md`, `GEMINI.md` or rules file:
+  > For demo, walkthrough or tutorial videos of a web UI, follow `~/.claude/skills/ui-demo-video/SKILL.md` and use its `scripts/demo.py`.
+- **Plain CLI:** run `scripts/demo.py` yourself (see the commands below). Everything the agent does is available as a command.
+
+### Voice keys
+
+Set one of these in your environment. They are read at run time and never written anywhere:
+
+| Variable | Provider |
 |---|---|
-| `OPENROUTER_API_KEY` | Default provider (ElevenLabs models through OpenRouter). |
-| `ELEVENLABS_API_KEY` | Optional: direct ElevenLabs, voice library voices, `demo.py voices`. |
-| `DEEPGRAM_API_KEY`, `OPENAI_API_KEY` | Optional: other providers (see `references/voices.md`). |
+| `OPENROUTER_API_KEY` | OpenRouter, the default (ElevenLabs models, plus others) |
+| `ELEVENLABS_API_KEY` | ElevenLabs directly; also lists voices and accents with `demo.py voices` |
+| `DEEPGRAM_API_KEY` | Deepgram Aura voices; also used to recover word timings for audio-only providers |
+| `OPENAI_API_KEY` | OpenAI `gpt-4o-mini-tts` voices |
+
+No key yet? Everything up to the silent draft cut works without one.
 
 ## Quickstart
 
-In Claude Code:
+Ask your agent:
 
-> Make a demo video of the new checkout in `./prototype/index.html` for the client. Compare it with today's flow, about two minutes, British female narrator.
+> Make a two-minute demo video of the new checkout in `./prototype/index.html` for the client. Compare it with today's flow, use a British female narrator, and give me a vertical cut for LinkedIn as well.
 
-Claude asks for anything missing (audience, goal, length, voices), shows you the script before spending credits, and reports the MP4 path when done.
+The agent asks only what it can't infer (audience, goal), shows you the plan and script with a cost estimate, records a free draft, then voices, records and delivers. You approve the words before any credits are spent.
 
-From the command line:
+Or drive it yourself:
 
 ```sh
 S=~/.claude/skills/ui-demo-video/scripts
-python $S/demo.py init my-demo                       # starter storyboard
-python $S/demo.py check  my-demo/storyboard.json     # every action runs once; must report 0 problems
-python $S/demo.py record my-demo/storyboard.json --draft   # free silent cut
-python $S/demo.py cost   my-demo/storyboard.json     # characters to be voiced
-python $S/demo.py voice  my-demo/storyboard.json     # generate narration (cached)
-python $S/demo.py record my-demo/storyboard.json     # record in sync with the voice
-python $S/demo.py sheet  my-demo/storyboard.json     # contact sheets for review
-python $S/demo.py join   my-demo/storyboard.json     # final MP4 + SRT
+python $S/demo.py init my-demo                            # starter storyboard
+python $S/demo.py check  my-demo/storyboard.json          # dry run: every target must resolve
+python $S/demo.py record my-demo/storyboard.json --draft  # free silent cut
+python $S/demo.py cost   my-demo/storyboard.json          # characters to be voiced
+python $S/demo.py voice  my-demo/storyboard.json          # narration (cached per scene)
+python $S/demo.py record my-demo/storyboard.json          # record in sync with the voice
+python $S/demo.py sheet  my-demo/storyboard.json          # contact sheets for review
+python $S/demo.py join   my-demo/storyboard.json          # final MP4, SRT, extra exports
 ```
 
-## Storyboard at a glance
+## A storyboard at a glance
 
 ```json
 {
-  "title": "Acme Orders",
-  "output": "out/Acme-Orders-Demo.mp4",
-  "target": { "file": "app/index.html", "start": "#/new", "viewport": [1440, 900] },
-  "voices": { "narrator": { "voice": "XrExE9yKIg1WjnnlVkGX" }, "customer": { "voice": "IKne3meq5aSn9XLyUdCD" } },
-  "chips": { "after": { "label": "New design", "color": "#4f46e5" } },
+  "target": { "url": "http://localhost:3000/orders", "frame": "browser" },
+  "theme": { "preset": "brand", "accent": "#4f46e5" },
+  "voices": { "narrator": { "voice": "XrExE9yKIg1WjnnlVkGX" } },
+  "camera": "auto",
+  "transition": "fade",
   "scenes": [{
-    "id": "after",
+    "id": "bulk",
     "title": "Ship them together",
-    "lines": [
-      { "voice": "customer", "say": "Can't I just ship everything that's ready in one go?" },
-      { "say": "Now you can. Pick Ready to ship, tick the box at the top, and confirm once." }
-    ],
-    "setup": [{ "go": "#/new" }, { "chip": "after" }, { "cursor": [700, 420] }],
+    "say": "Tick the box at the top, and the actions appear. Mark shipped, and all five go out together.",
     "cues": [
-      ["Pick Ready to ship", { "moveclick": "has:Ready to ship" }],
-      ["tick the box", { "moveclick": "label:Select all" }],
-      ["confirm once", { "moveclick": "css:.modal .btn.primary", "after": 400 }]
+      ["Tick the box", { "moveclick": "label:Select all" }],
+      ["the actions appear", { "box": "css:#bulk", "label": "Only when needed" }],
+      ["Mark shipped", { "moveclick": "Mark shipped" }],
+      ["all five", { "tag": "20 clicks → 4" }]
     ]
   }]
 }
 ```
 
-Full format and every action: [`references/storyboard.md`](references/storyboard.md). Narration rules: [`references/script-writing.md`](references/script-writing.md).
+The full format and every action are documented in [`references/storyboard.md`](references/storyboard.md).
+
+## Examples
+
+| Folder | What it shows |
+|---|---|
+| [`examples/showcase`](examples/showcase) | Every feature in one 1:40 video: brand theme, title and stats cards, a before/after flow diagram, a diagram linked to the live UI, browser frame with auto camera, callouts, circle, box, spotlight, blur, two voices, transitions, intro and outro, music, sound effects, and a 9:16 cut. |
+| [`examples/acme-orders`](examples/acme-orders) | A focused 70-second redesign demo. The sample app it records lives here too (a "today" screen and a redesign). |
+
+Re-render the showcase with `python scripts/demo.py all examples/showcase/storyboard.json` (it needs a voice key; outputs go to `examples/showcase/out/`).
 
 ## How it works
 
 ```mermaid
 flowchart LR
-  SB[storyboard.json] --> CHK[check<br/>actions resolve?]
-  SB --> TTS[voice<br/>audio + char timings]
-  TTS --> REC
-  CHK --> REC[record<br/>Chromium stage, cues fire<br/>on the spoken phrase]
-  REC --> SH[sheet<br/>contact sheets]
-  REC --> J[join<br/>MP4 + chapters + SRT]
+  A[Brief + evidence] --> B[Plan + script<br/>you approve]
+  B --> C[storyboard.json]
+  C --> D[check<br/>dry run]
+  D --> E[draft cut<br/>free]
+  E --> F[voice<br/>cached per scene]
+  F --> G[record<br/>Chromium + stage]
+  G --> H[review<br/>contact sheets]
+  H -->|fix scenes| G
+  H --> I[join<br/>transitions, music, exports]
 ```
 
-The app loads in an iframe inside a 1920×1080 "stage" page that draws the cursor, zoom, chips, cards and captions. Local files and the stage are served from one origin through Playwright routing, so no server is needed; for remote URLs, framing headers are stripped for the recording session only. Each scene is captured with the Chrome screencast API and muxed with its narration; `join` concatenates scenes, adds fades, chapters and the SRT.
+The app runs inside a 1920×1080 stage page that adds the frame, cursor, camera, cards and effects. Each scene is captured frame by frame with timestamps, so the picture stays in sync with the narration regardless of machine speed. ffmpeg (bundled through `imageio-ffmpeg`) assembles the result.
 
-## Costs and caching
+## Documentation
 
-Only `voice` costs money. `demo.py cost` prints the character count per voice before you generate. Audio is cached per scene by text and voice settings, so re-recording, re-timing cues or changing visuals is free, and editing one scene's words re-voices only that scene. `check`, `record --draft`, `sheet` and `join` never call an API.
+| | |
+|---|---|
+| [`SKILL.md`](SKILL.md) | The workflow the agent follows, with its quality gates |
+| [`references/storytelling.md`](references/storytelling.md), [`script-writing.md`](references/script-writing.md) | Narrative frameworks per demo type; narration rules |
+| [`references/storyboard.md`](references/storyboard.md) | Storyboard format, actions, targets, timing |
+| [`references/camera.md`](references/camera.md) | Frames, auto camera, cursor, effects, annotations |
+| [`references/themes.md`](references/themes.md), [`design-system.md`](references/design-system.md) | Presets, cards, brand, type and colour rules |
+| [`references/diagrams.md`](references/diagrams.md) | Animated diagrams and linking them to the UI |
+| [`references/assembly.md`](references/assembly.md) | Transitions, intro and outro, music, sound, formats |
+| [`references/voices.md`](references/voices.md) | Providers, voices and accents, languages, pronunciation |
+| [`references/polish.md`](references/polish.md), [`visual-language.md`](references/visual-language.md) | Review checklist and motion grammar |
+| [`docs/competitive-research.md`](docs/competitive-research.md) | How other demo tools compare, and the backlog |
 
-## Privacy
+## Costs and privacy
 
-- Record demo or sample data only. The video leaves your company.
-- Hide dev toolbars, internal banners and personal details with `target.hide`.
-- `storage_state` files (created by `demo.py login`) hold a live session. Keep them in `.auth/`, which is gitignored, and never commit or share them.
-- Keys come from environment variables; nothing is logged.
+- **Costs:** only narration costs money. A two-minute video is roughly 1,500–2,000 characters. Narration is cached per scene, so editing one scene re-voices only that scene, and recording, reviewing and re-joining are free.
+- **Data:** record against demo data. Use `target.hide` for dev UI, and `target.blur` or the `blur` action for anything personal. The browser frame shows only the URL path unless you opt in to the query string.
+- **Logins:** saved login sessions (`demo.py login`) are credentials. Keep them out of git (the default `.gitignore` covers `.auth/`).
 
-## Contributing
-
-Run the self-test before opening a pull request. It renders the example as a silent draft in a temp folder and makes no API calls:
+## Development
 
 ```sh
-python scripts/selftest.py          # PASS/FAIL table, exit code 0 on success
-python scripts/selftest.py --keep   # keep the temp folder to inspect the MP4 and contact sheets
+python scripts/selftest.py     # check, draft record, sheet and join on the example; no API calls
+python scripts/test_tts.py     # offline voice-layer tests
 ```
 
-Stage features are plug-ins: any `scripts/stage/*.css` and `*.js` is loaded after the core stage, and an unknown storyboard verb `{"verb": arg}` calls `D.verb(arg, options)`. See [`CHANGELOG.md`](CHANGELOG.md) for what's in progress.
+The stage is plug-in based: every `scripts/stage/*.js` extends the `window.D` director, and any storyboard action with an unknown verb is routed to `D.<verb>(arg, options)`. A new effect is a single JS file plus a section in `references/`.
 
 ## License
 
-MIT, © Piecyfer. See [`LICENSE`](LICENSE).
+MIT © Piecyfer

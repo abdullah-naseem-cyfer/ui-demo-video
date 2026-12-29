@@ -197,6 +197,18 @@ function mountSpecs(root, specs, modes, labels, dirDefault) {
     return p;
   });
 }
+
+// The device chrome (#shell) and the page (#frame) are siblings, so scale both about one canvas point (the frame's right-centre).
+function splitFrame(on) {
+  const f = $('frame'), sh = $('shell'), r = f.getBoundingClientRect();
+  const ox = r.right + (f.classList.contains('dg-split') ? 0 : 0), oy = r.top + r.height / 2;
+  [f, sh].forEach(el => {
+    if (!el) return;
+    if (!on) { el.classList.remove('dg-split'); el.style.transformOrigin = ''; return; }
+    const b = el.getBoundingClientRect();
+    el.style.transformOrigin = `${ox - b.left}px ${oy - b.top}px`; el.classList.add('dg-split');
+  });
+}
 D.diagram = function (spec, o = {}) {
   stopFlows(); D.dlink(null, {keep: true});
   const mode = o.mode || 'build';
@@ -354,7 +366,7 @@ let link = null;
 D.dlink = (arg, o = {}) => {
   if (arg == null || arg === false) {
     if (!link) return 'ok';
-    link.stop = true; link.svg.remove(); $('frame').classList.remove('dg-split');
+    link.stop = true; link.svg.remove(); splitFrame(false);
     link.root.classList.remove('hasHl'); link.root.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
     const panel = $('dgpanel');
     if (panel) { panel.classList.remove('dv'); setTimeout(() => panel.remove(), 600); }
@@ -373,7 +385,7 @@ D.dlink = (arg, o = {}) => {
   let panel = $('dgpanel');
   if (!panel) { panel = document.createElement('div'); panel.id = 'dgpanel'; document.body.appendChild(panel); }
   if (!panel.contains(G.root)) { panel.appendChild(G.root); raf2(() => panel.classList.add('dv')); }
-  D.layer('app'); $('frame').classList.add('dg-split');
+  D.layer('app'); splitFrame(true);
   if (o.into !== false) el.scrollIntoView({block: 'center'});
   const svg = E('svg', {id: 'dglink'}, document.body);
   const cn = E('path', {class: 'cn'}, svg), bx = E('rect', {class: 'box', rx: 10}, svg), e1 = E('circle', {class: 'end', r: 6}, svg), e2 = E('circle', {class: 'end', r: 6}, svg);

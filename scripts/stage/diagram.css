@@ -82,8 +82,8 @@
 .instant,.instant *{transition:none!important;animation-duration:0s!important}
 
 /* dlink: diagram in a side panel, app on the right, connector to the real element */
-#frame{transition:transform .8s cubic-bezier(.65,0,.35,1)}
-#frame.dg-split{transform:translateX(150px) scale(.68);transform-origin:100% 50%}
+#frame,#shell{transition:transform .8s cubic-bezier(.65,0,.35,1)}
+#frame.dg-split,#shell.dg-split{transform:translateX(150px) scale(.68)}
 #dgpanel{position:absolute;left:56px;top:90px;width:720px;height:860px;z-index:4;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07);opacity:0;transform:translateX(-30px);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1);overflow:hidden}
 #dgpanel.dv{opacity:1;transform:none}
 #dgpanel .dg{padding:40px 44px}
