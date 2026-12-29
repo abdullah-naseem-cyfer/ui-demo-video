@@ -1,0 +1,29 @@
+{
+ "layout": "loop",
+ "title": "Today: one order at a time",
+ "badge": "\u00d7 5",
+ "badgeSub": "per morning",
+ "nodeShape": "circle",
+ "nodes": [
+  {
+   "id": "open",
+   "label": "Open order",
+   "icon": "folder-open"
+  },
+  {
+   "id": "status",
+   "label": "Change status",
+   "icon": "refresh-cw"
+  },
+  {
+   "id": "save",
+   "label": "Save",
+   "icon": "save"
+  },
+  {
+   "id": "back",
+   "label": "Back to list",
+   "icon": "corner-up-left"
+  }
+ ]
+}

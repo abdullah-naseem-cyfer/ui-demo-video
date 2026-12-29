@@ -82,7 +82,7 @@ function measure(n) {
     if (k === 'unit') { n.lines = []; n.bb[3] = ah / 2 + 52; return n; }
     const lh = n.lines.length * 30 + (n.sub ? 26 : 0), w = Math.max(aw, lw, sw);
     n.ly = ah / 2 + 38; n.bb = [-w / 2, -ah / 2, w / 2, ah / 2 + (lh ? lh + 14 : 0)];
-  } else if (k === 'metric') { box(Math.max(250, tw(String(n.value ?? ''), 64, 600) + 64, tw(label, 20, 500) + 64), n.delta ? 178 : 150, 24); }
+  } else if (k === 'metric') { box(Math.max(250, tw(String(n.value ?? ''), 64, 600) + 64, tw(label, 20, 500) + (n.icon ? 104 : 64)), n.delta ? 178 : 150, 24); }
   else if (k === 'chip') { box(tw(label, 22, 600) + (n.icon ? 40 : 0) + 52, 58, 29); }
   else if (k === 'item') { n.aw = n.ah = 64; n.r = 18; n.bb = [-32, -32, 32 + 22 + Math.max(lw, sw), 32]; }
   else if (k === 'feature') { box(Math.max(340, lw + 60, sw + 60), 214, 24); }
@@ -194,8 +194,11 @@ L.integrations = (spec, nodes, by) => {
 };
 L.journey = (spec, nodes, by) => {
   const TB = (spec.direction || '').toUpperCase() === 'TB';
-  const gap = TB ? Math.max(170, ...nodes.map(n => n.bb[3] - n.bb[1] + 40)) : Math.max(250, ...nodes.map(n => n.bb[2] - n.bb[0] + 70));
-  nodes.forEach((n, i) => { const o = (i - (nodes.length - 1) / 2) * gap; n.cx = TB ? 0 : o; n.cy = TB ? o : 0; });
+  const gap = TB ? Math.max(170, ...nodes.map(n => n.ah + 60)) : Math.max(250, ...nodes.map(n => n.bb[2] - n.bb[0] + 70));
+  nodes.forEach((n, i) => { const o = (i - (nodes.length - 1) / 2) * gap; n.cx = TB ? 0 : o; n.cy = TB ? o : 0;
+    if (TB && n.lines.length) {   // vertical rail: labels sit to the right so the rail never runs through them
+      const lw = Math.max(...n.lines.map(l => tw(l, 24, 600)), n.sub ? tw(n.sub, 18, 400) : 0);
+      n.out = {x: n.aw / 2 + 24, y: 8 - (n.lines.length - 1) * 15 - (n.sub ? 13 : 0), anchor: 'start'}; n.bb = [-n.aw / 2, -n.ah / 2, n.aw / 2 + 24 + lw, n.ah / 2]; } });
   return {edges: edgesOf(spec, nodes, by), order: nodes.map(n => n.id), track: TB ? 'v' : 'h'};
 };
 L.track = L.journey;
@@ -485,7 +488,8 @@ function drawEls(root, stagger = 45, total = 2600) {   // draw every stroke unde
 }
 function applyMode(p, mode, o = {}) {
   if (p.ext) {
-    const tops = [...p.svg.querySelectorAll('[id]')].filter(e => !e.closest('defs') && !e.parentElement.closest('[id]:not(svg)'));
+    const step = e => +(e.dataset.step ?? 1e9);   // diagram-design output carries data-step: reveal in that order
+    const tops = [...p.svg.querySelectorAll('[id]')].filter(e => !e.closest('defs') && !e.parentElement.closest('[id]:not(svg)')).sort((a, b) => step(a) - step(b));
     tops.forEach(e => e.classList.add('dt'));
     if (mode === 'draw') drawEls(p.svg);
     else if (mode === 'manual' || mode === 'build') { tops.forEach(e => e.classList.add('dx')); if (mode === 'build') tops.forEach((e, i) => setTimeout(() => { e.classList.add('dv'); drawEls(e); }, 250 + i * 320)); }
@@ -503,7 +507,7 @@ function applyMode(p, mode, o = {}) {
 
 // ---------- D.diagram ----------
 function head(t, s) { return t || s ? `<div class="dg-head">${t ? `<h2>${esc(t)}</h2>` : ''}${s ? `<p>${esc(s)}</p>` : ''}</div>` : ''; }
-function fit(lay, area, max = 1.25) { const [, , w, h] = lay.vb; return Math.min(area.clientWidth / w, area.clientHeight / h, max); }
+function fit(lay, area, max = area.closest('#dgpanel') ? .85 : 1.25) { const [, , w, h] = lay.vb; return Math.min(area.clientWidth / w, area.clientHeight / h, max); }
 function mountSpecs(root, specs, modes, o) {
   const areas = [...root.querySelectorAll('.dg-area')];
   const lays = specs.map(s => layout(s.layout || specs.length < 2 ? s : {direction: 'TB', ...s}));
@@ -637,14 +641,16 @@ D.dstrike = (ids, o = {}) => when(() => {
 
 // badges: text pills (dlabel) and symbol badges (dbadge)
 const SYM = {check: 'good', 'check-circle': 'good', x: 'bad', cross: 'bad', alert: 'warn', warning: 'warn', lock: 'neutral', sparkle: 'accent', star: 'accent', clock: 'neutral', zap: 'accent', shield: 'good'};
-function corner(t) { const [c, cx, cy, w, h] = box(t); const n = t.el._n, round = n && (n.kind === 'avatar' || n.round); return [t.el.querySelector('.mv') || c, cx + (round ? w * .36 : w / 2 - 6), cy - (round ? h * .36 : h / 2 - 6)]; }
+function corner(t, bw = 0) { const [c, cx, cy, w, h] = box(t); const n = t.el._n, round = n && (n.kind === 'avatar' || n.round);
+  if (n && n.kind === 'item' && bw) return [t.el.querySelector('.mv') || c, n.bb[2] + 18 + bw / 2, 0];   // list rows: badge after the label
+  return [t.el.querySelector('.mv') || c, cx + (round ? w * .36 : w / 2 - 6), cy - (round ? h * .36 : h / 2 - 6)]; }
 D.dlabel = (arg, o = {}) => when(() => {
   const [id, text] = Array.isArray(arg) ? arg : [arg, o.text];
   return each(id, t => {
-    const [c, x, y] = corner(t);
+    const bw = tw(String(text ?? ''), 18, 700) + 30 + (o.icon ? 22 : 0), [c, x, y] = corner(t, bw), row = t.el._n && t.el._n.kind === 'item';
     c.querySelectorAll(':scope > .dbadge.txt').forEach(b => b.remove());
     if (text == null || text === '') return;
-    const bw = tw(String(text), 18, 700) + 30 + (o.icon ? 22 : 0), g = E('g', {class: 'dbadge txt' + (o.tone ? ' b-' + o.tone : ''), transform: `translate(${x - 6},${y - 6})`}, c);
+    const g = E('g', {class: 'dbadge txt' + (o.tone ? ' b-' + o.tone : ''), transform: `translate(${row ? x : x - 6},${row ? y : y - 6})`}, c);
     const bi = E('g', {class: 'bi'}, g);
     E('rect', {x: -bw / 2, y: -17, width: bw, height: 34, rx: 17}, bi);
     if (o.icon) icon(bi, o.icon, 16, -bw / 2 + 20, 0);

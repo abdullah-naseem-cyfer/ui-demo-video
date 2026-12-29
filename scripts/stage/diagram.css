@@ -96,6 +96,10 @@
 .de{transition:opacity .4s}
 .de .ln{fill:none;stroke:var(--dg-line);stroke-width:2.25;stroke-linecap:round}
 .de.s-gradient .ln{stroke-width:2.5}
+.de.s-dashed .ln{stroke-dasharray:7 9}
+.de.s-dashed.dv .ln{stroke-dashoffset:0;transition:none}
+.de.s-emphasis .ln,.de.s-emphasis .ah{stroke:var(--accent);stroke-width:3.25}
+.de.s-security .ln,.de.s-security .ah{stroke:var(--warn)}
 .de .ah{fill:none;stroke:var(--dg-line);stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round;opacity:0;transition:opacity .2s .45s}
 .de.dv .ah{opacity:1}
 .de .fd{fill:none;stroke:var(--card-hi);stroke-width:3;stroke-linecap:round;stroke-dasharray:1 14;opacity:0;transition:opacity .4s}

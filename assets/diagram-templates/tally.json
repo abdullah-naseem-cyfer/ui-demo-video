@@ -1,0 +1,8 @@
+{
+ "layout": "tally",
+ "title": "Five orders, four clicks each",
+ "units": 5,
+ "per": 4,
+ "icon": "box",
+ "label": "clicks every morning"
+}

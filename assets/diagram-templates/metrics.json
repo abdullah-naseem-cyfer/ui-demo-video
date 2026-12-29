@@ -1,0 +1,43 @@
+{
+ "layout": "scene",
+ "title": "Four weeks after launch",
+ "nodes": [
+  {
+   "id": "time",
+   "kind": "metric",
+   "label": "Minutes per batch",
+   "value": "18",
+   "delta": "-78% vs March",
+   "good": true,
+   "icon": "clock",
+   "at": [
+    3.2,
+    4
+   ]
+  },
+  {
+   "id": "ot",
+   "kind": "metric",
+   "label": "Shipped on time",
+   "value": "81.0%",
+   "delta": "+17.4 pts",
+   "icon": "truck",
+   "at": [
+    6,
+    4
+   ]
+  },
+  {
+   "id": "csat",
+   "kind": "metric",
+   "label": "CSAT",
+   "value": "4.1",
+   "delta": "+0.6",
+   "icon": "star",
+   "at": [
+    8.8,
+    4
+   ]
+  }
+ ]
+}
