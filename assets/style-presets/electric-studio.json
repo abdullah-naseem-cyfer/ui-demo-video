@@ -1,0 +1,37 @@
+{
+  "name": "electric-studio",
+  "_source": "Adapted from zarazhangrui/frontend-slides (MIT) STYLE_PRESETS.md; colours adjusted to pass our WCAG checker.",
+  "mood": "White panel over black, one electric blue. Clean B2B, fintech, professional pitch.",
+  "bg1": "#1c1c1c",
+  "bg2": "#0a0a0a",
+  "bg3": "#000000",
+  "card": "#ffffff",
+  "card-ink": "#0a0a0a",
+  "card-soft": "#4a4d5c",
+  "card-hi": "#4361ee",
+  "accent": "#4361ee",
+  "alert": "#c62828",
+  "annot": "#4361ee",
+  "annot-ink": "#ffffff",
+  "font": "Manrope",
+  "font-display": "Manrope",
+  "glow": "0%",
+  "slide": {
+    "scheme": "light",
+    "motif": "split-panel",
+    "title_align": "left",
+    "section_numeral": "none",
+    "motion": "crisp",
+    "source": "Electric Studio"
+  },
+  "_contrast": {
+    "card-ink on card": 19.8,
+    "card-soft on card": 8.38,
+    "card-hi on card": 5.02,
+    "accent on card": 5.02,
+    "alert on card": 5.62,
+    "annot-ink on annot": 5.02,
+    "#ffffff on accent": 5.02,
+    "annot on #ffffff": 5.02
+  }
+}
