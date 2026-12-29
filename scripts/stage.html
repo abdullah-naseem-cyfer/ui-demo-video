@@ -4,7 +4,7 @@
 <script>window.DEMO = /*DEMO_CONFIG*/{}/*END*/;</script>
 <style>
 /* Recording stage, 1920x1080: framed app window, eased cursor and zoom, chips, captions, title cards. */
-:root{--bg1:#16406b;--bg2:#0a2540;--bg3:#071a2f;--accent:#0e7c86;--card:#0a2540;--card-ink:#fff;--card-soft:#bcd4ea;--card-hi:#8fd3ff;--alert:#ff5c8a;--font:"Hanken Grotesk"}
+:root{--bg1:#16406b;--bg2:#0a2540;--bg3:#071a2f;--accent:#0e7c86;--card:#0a2540;--card-ink:#fff;--card-soft:#bcd4ea;--card-hi:#8fd3ff;--alert:#ff5c8a;--font:"Hanken Grotesk";--annot:var(--accent);--annot-ink:#fff}
 *{box-sizing:border-box}
 html,body{margin:0;width:1920px;height:1080px;overflow:hidden;font-family:var(--font),system-ui,sans-serif}
 body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,var(--bg3) 100%)}
@@ -29,20 +29,29 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,
 #card .free{width:100%;height:100%;display:flex;align-items:center;justify-content:center}
 #card .free img,#card .free svg{max-width:100%;max-height:100%}
 #chip{position:absolute;z-index:5;padding:8px 16px;border-radius:999px;font:600 20px/1 var(--font),sans-serif;color:#fff;opacity:0;transition:opacity .35s;box-shadow:0 6px 18px rgba(0,0,0,.25)}
-#tag{position:absolute;z-index:6;padding:10px 18px;border-radius:10px;background:#fff;color:#0a2540;font:600 26px/1.2 var(--font),sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:opacity .4s;max-width:620px}
+#tag{position:absolute;z-index:6;padding:9px 16px;border-radius:10px;background:#fff;color:#0a2540;font:600 22px/1.2 var(--font),sans-serif;white-space:nowrap;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transition:opacity .4s;max-width:620px}
 #chip.on,#tag.on{opacity:1}
-#cursor{position:absolute;left:0;top:0;z-index:10;width:28px;height:28px;pointer-events:none;opacity:0;transition:transform .6s cubic-bezier(.45,.05,.25,1),opacity .3s}
+#cursor,.cghost{position:absolute;left:0;top:0;z-index:10;width:0;height:0;pointer-events:none;transform-origin:0 0;will-change:transform}
+#cursor{opacity:0;transition:opacity .3s}
 #cursor.on{opacity:1}
-#cursor svg{position:absolute;left:0;top:0;filter:drop-shadow(0 2px 3px rgba(0,0,0,.35));transform-origin:4.7px 2.3px;transition:transform .12s ease,opacity .12s}
-#cursor .hand{left:-7.6px;top:-1.2px;opacity:0}
-#cursor.pointer .arrow{opacity:0}#cursor.pointer .hand{opacity:1}
-#cursor .dot{position:absolute;left:-10px;top:-11px;width:30px;height:30px;border-radius:50%;background:rgba(17,24,39,.32);border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none;transition:transform .12s}
-#cursor.st-large svg{transform:scale(1.5)}
-#cursor.st-dot svg{display:none}#cursor.st-dot .dot{display:block}
-#cursor.press svg{transform:scale(.84)}#cursor.st-large.press svg{transform:scale(1.28)}#cursor.press .dot{transform:scale(.75)}
-#ring{position:absolute;z-index:9;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;border:3px solid var(--accent);background:color-mix(in srgb,var(--accent) 22%,transparent);opacity:0;pointer-events:none}
-#ring.go{animation:ring .55s cubic-bezier(.2,.7,.3,1)}
-@keyframes ring{0%{opacity:.95;transform:scale(.25)}100%{opacity:0;transform:scale(1.5)}}
+.cghost{z-index:9;opacity:0}
+.ci{position:absolute;left:-4px;top:-2px;width:28px;height:28px}
+#cursor svg,.cghost svg{position:absolute;left:0;top:0;transform-origin:4.7px 2.3px;transition:transform .16s cubic-bezier(.16,1,.3,1),opacity .12s}
+#cursor svg{filter:drop-shadow(0 2px 3px rgba(0,0,0,.32))}
+.hand{left:-7.6px!important;top:-1.2px!important;opacity:0}
+.pointer .arrow{opacity:0}.pointer .hand{opacity:1}
+.ci .dot{position:absolute;left:-10px;top:-11px;width:30px;height:30px;border-radius:50%;background:rgba(17,24,39,.32);border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none;transition:transform .16s cubic-bezier(.16,1,.3,1)}
+.st-large svg{transform:scale(1.5)}
+.st-dot svg{display:none}.st-dot .dot{display:block}
+#cursor.press svg{transform:scale(.9);transition-duration:.08s}#cursor.st-large.press svg{transform:scale(1.35)}#cursor.press .dot{transform:scale(.82)}
+#ring{position:absolute;z-index:9;left:0;top:0;width:0;height:0;pointer-events:none}
+#ring i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;opacity:0}
+#ring i:first-child{border:2px solid var(--annot,var(--accent));box-shadow:0 0 0 1px rgba(255,255,255,.5)}
+#ring i:last-child{background:color-mix(in srgb,var(--annot,var(--accent)) 28%,transparent)}
+#ring.go i:first-child{animation:ring .6s cubic-bezier(.16,1,.3,1)}
+#ring.go i:last-child{animation:ringf .45s cubic-bezier(.16,1,.3,1)}
+@keyframes ring{0%{opacity:.9;transform:scale(.3)}100%{opacity:0;transform:scale(1.25)}}
+@keyframes ringf{0%{opacity:1;transform:scale(.2)}100%{opacity:0;transform:scale(.9)}}
 #shell{position:absolute;display:none;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.06)}
 #bar{position:absolute;left:0;top:0;right:0;font:400 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;--b1:#dfe3e8;--b2:#fff;--ink:#1f2328;--soft:#5f6670;--pill:#eef1f4}
 #bar.dark{--b1:#1f2023;--b2:#35363a;--ink:#e8eaed;--soft:#9aa0a6;--pill:#202124}
@@ -60,14 +69,19 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,
 #bar.mac .row{height:36px;background:var(--b1);border-bottom:1px solid rgba(0,0,0,.08)}
 #key{position:absolute;z-index:11;right:60px;bottom:60px;min-width:64px;height:64px;padding:0 18px;border-radius:12px;background:#fff;color:#0a2540;font:600 30px/64px var(--font),sans-serif;text-align:center;box-shadow:0 4px 0 #b8c4d2,0 10px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s}
 #key.on{opacity:1}
-#cap{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:20;max-width:1300px;padding:10px 22px;border-radius:10px;background:rgba(7,20,36,.82);color:#fff;font:400 30px/1.3 var(--font),sans-serif;text-align:center;opacity:0;transition:opacity .2s}
-#cap.on{opacity:1}
+#cap{position:absolute;left:50%;bottom:30px;transform:translate(-50%,8px);z-index:20;max-width:720px;padding:12px 26px 13px;border-radius:14px;background:var(--cap-bg,rgba(9,12,22,.8));color:var(--cap-ink,#fff);font:500 30px/1.32 var(--font),sans-serif;letter-spacing:-.005em;text-align:center;text-wrap:balance;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;backdrop-filter:blur(10px);box-shadow:0 10px 30px -8px rgba(0,0,0,.45),inset 0 0 0 1px rgba(255,255,255,.06);opacity:0;transition:opacity .22s cubic-bezier(.16,1,.3,1),transform .3s cubic-bezier(.16,1,.3,1)}
+#cap.on{opacity:1;transform:translate(-50%,0)}
+#cap.top{bottom:auto;top:var(--cap-top,26px)}
+body.cardmode #shell{visibility:hidden}
+body.cardmode #frame{left:0!important;top:0!important;width:1920px!important;height:1080px!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
+#cap w{transition:color .12s,opacity .12s;opacity:.62}
+#cap w.past{opacity:1}#cap w.now{opacity:1;color:var(--cap-hi,var(--card-hi,#8fd3ff))}
 </style></head>
 <body>
 <div id="shell"><div id="bar"></div></div>
 <div id="frame">
-  <div id="zoom"><iframe id="app"></iframe><div id="ring"></div>
-    <div id="cursor"><svg class="arrow" width="28" height="28" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L16 20l-3 1.4-3.4-7.3L4 18z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><svg class="hand" width="28" height="28" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.4V8.4a1.5 1.5 0 0 1 3 0v2h.4V9.6a1.5 1.5 0 0 1 3 0V16c0 3.2-2 6-5.6 6h-1.4c-2 0-3.3-.8-4.4-2.2L4 15.6c-.6-.8-.4-1.9.4-2.4.8-.5 1.8-.3 2.4.4L9 16z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg><div class="dot"></div></div>
+  <div id="zoom"><iframe id="app"></iframe><div id="ring"><i></i><i></i></div>
+    <div id="cursor"><div class="ci"><svg class="arrow" width="28" height="28" viewBox="0 0 24 24"><path d="M4 2l15 9-6.5 1.6L16 20l-3 1.4-3.4-7.3L4 18z" fill="#111" stroke="#fff" stroke-width="1.4" stroke-linejoin="round"/></svg><svg class="hand" width="28" height="28" viewBox="0 0 24 24"><path d="M9 11V4.5a1.5 1.5 0 0 1 3 0V10h.4V8.4a1.5 1.5 0 0 1 3 0v2h.4V9.6a1.5 1.5 0 0 1 3 0V16c0 3.2-2 6-5.6 6h-1.4c-2 0-3.3-.8-4.4-2.2L4 15.6c-.6-.8-.4-1.9.4-2.4.8-.5 1.8-.3 2.4.4L9 16z" fill="#fff" stroke="#111" stroke-width="1.3" stroke-linejoin="round"/></svg><div class="dot"></div></div></div>
   </div>
   <div id="still"><img id="img" alt=""></div><video id="vid" muted playsinline></video>
   <div id="card"></div>
@@ -77,13 +91,14 @@ body{background:radial-gradient(120% 90% at 20% 0%,var(--bg1) 0%,var(--bg2) 55%,
 const C = window.DEMO, $ = id => document.getElementById(id), F = $('app'), Z = $('zoom');
 // Fit the app viewport (VW x VH) into the device frame (C.frame: window | browser | mac | phone | none), leaving room for chips and captions.
 const VW = C.viewport[0], VH = C.viewport[1], FRAME = C.frame || 'window', BAR = {browser: 80, mac: 36}[FRAME] || 0, PAD = FRAME === 'phone' ? 14 : 0;
+const TOP = 70;  // canvas margin above the device frame: chips and tags live here, never on the app
 let BASE, FX, FY;
 if (FRAME === 'none') { BASE = Math.min(1920 / VW, 1080 / VH); }
 else if (FRAME === 'phone') { BASE = Math.min(960 / VW, (1080 - 2 * 52 - 2 * PAD) / VH); }
-else { BASE = Math.min(1536 / VW, (960 - BAR) / VH); }
+else { BASE = Math.min(1536 / VW, (1080 - TOP - 40 - BAR) / VH); }
 const FW = VW * BASE, FH = VH * BASE;
 FX = (1920 - FW) / 2;
-FY = FRAME === 'none' || FRAME === 'phone' ? (1080 - FH) / 2 : Math.max(34 + BAR, (1080 - FH - BAR) / 2 - 26 + BAR);
+FY = FRAME === 'none' || FRAME === 'phone' ? (1080 - FH) / 2 : Math.max(TOP + BAR, (1080 - FH - BAR) / 2 - 26 + BAR);
 Object.assign($('frame').style, {left: FX + 'px', top: FY + 'px', width: FW + 'px', height: FH + 'px'});
 if (FRAME !== 'window') {
   const fr = $('frame').style, sh = $('shell').style, bar = $('bar');
@@ -103,8 +118,9 @@ if (FRAME !== 'window') {
   }
 }
 Object.assign(Z.style, {width: VW + 'px', height: VH + 'px', transform: `scale(${BASE})`});
-Object.assign($('chip').style, {left: FX + 24 + 'px', top: FY + 24 + 'px'});
-Object.assign($('tag').style, {right: FX + 24 + 'px', top: FY + 24 + 'px'});
+const MARGIN = FRAME !== 'none' && FRAME !== 'phone';  // chips/tags in the canvas margin above the frame; full-bleed frames keep them inside
+Object.assign($('chip').style, MARGIN ? {left: FX - PAD + 'px', top: (FY - BAR - 36) / 2 + 'px'} : {left: FX + 24 + 'px', top: FY + 24 + 'px'});
+Object.assign($('tag').style, MARGIN ? {right: FX - PAD + 'px', top: (FY - BAR - 44) / 2 + 'px'} : {right: FX + 24 + 'px', top: FY + 24 + 'px'});
 for (const [k, v] of Object.entries(C.theme || {})) document.documentElement.style.setProperty('--' + k, v);
 
 let cur = {x: VW / 2, y: VH / 2};
@@ -139,59 +155,160 @@ function injectHide() {
 }
 F.addEventListener('load', injectHide);
 
-// ---- camera: one rAF loop drives every zoom (manual, auto, follow) so moves never fight each other ----
-const cam = {x: VW / 2, y: VH / 2, s: 1, tw: null, mode: 'off', manual: false, follow: false, idle: 0, scale: 1.5, idleMs: 1800, last: ''};
-const ease = k => k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+// ---- camera: one rAF loop and one critically damped spring drive every zoom (manual, auto, follow), so moves never fight ----
+// Springs keep their velocity when retargeted, so a new focus mid-move bends the path instead of restarting it (no in-out-in jitter).
+const INTENSITY = {subtle: 1.25, moderate: 1.5, strong: 1.8};
+const CAP_SAFE = 140;  // canvas px at the bottom of the frame that captions may cover: auto zoom keeps targets above it
+const cam = {x: VW / 2, y: VH / 2, s: 1, vx: 0, vy: 0, vs: 0, g: {x: VW / 2, y: VH / 2, s: 1}, w: 6, dip: null, moving: false,
+             mode: 'off', manual: false, follow: false, idle: 0, scale: 1.5, idleMs: 1800, last: '', hold: 0, pend: null, focus: null, base: 1.15, moves: 0, maxMoves: 3};
+// Auto mode rests at a gentle 1.15 (never a dead-flat wide shot) and makes at most maxMoves focus moves per scene (one stage page = one scene).
 const clampC = (x, y, s) => [Math.min(VW - VW / (2 * s), Math.max(VW / (2 * s), x)), Math.min(VH - VH / (2 * s), Math.max(VH / (2 * s), y))];
-function camTo(x, y, s, ms, dip = 0) { [x, y] = clampC(x, y, s); cam.tw = {fx: cam.x, fy: cam.y, fs: cam.s, x, y, s, t0: performance.now(), ms: Math.max(ms, 1), dip}; }
-const camGoal = () => cam.tw ? cam.tw : cam;
-function cursorPos() { const m = new DOMMatrix(getComputedStyle($('cursor')).transform); return {x: m.m41 + 4, y: m.m42 + 2}; }
+// ms is the visible duration: the spring is ~97% of the way there by then.
+function camTo(x, y, s, ms, dip = 0, force = false) {
+  if (!force && performance.now() < cam.hold) { cam.pend = [x, y, s, ms, dip]; return; }  // hold after a click: apply when it ends
+  cam.pend = null; [x, y] = clampC(x, y, s);
+  cam.g = {x, y, s}; cam.w = 5.5 / (Math.max(ms, 60) / 1000); cam.moving = true;
+  cam.dip = dip ? {t0: performance.now(), ms: Math.max(ms, 1), a: dip} : null;
+}
+const camGoal = () => cam.g;
+// Exact critically damped step (stable for any dt): returns [pos, vel].
+const spring = (x, v, g, w, dt) => { const d = x - g, e = Math.exp(-w * dt), k = v + w * d; return [g + (d + k * dt) * e, (v - w * k * dt) * e]; };
+let cursorXY = {x: VW / 2, y: VH / 2};
+const cursorPos = () => cursorXY;
+let camT = performance.now();
 function camFrame(now) {
-  const t = cam.tw;
-  if (t) {
-    const k = Math.min(1, (now - t.t0) / t.ms), e = ease(k);
-    cam.x = t.fx + (t.x - t.fx) * e; cam.y = t.fy + (t.y - t.fy) * e;
-    cam.s = (t.fs + (t.s - t.fs) * e) * (1 - t.dip * Math.sin(Math.PI * k));
-    if (k >= 1) cam.tw = null;
-  } else if (cam.follow && cam.s > 1.01) {  // follow the cursor with a dead zone in the middle of the view
-    const p = cursorPos(), hw = VW / (2 * cam.s) * .4, hh = VH / (2 * cam.s) * .4, dx = p.x - cam.x, dy = p.y - cam.y;
-    let nx = cam.x, ny = cam.y;
-    if (Math.abs(dx) > hw) nx += (dx - Math.sign(dx) * hw) * .1;
-    if (Math.abs(dy) > hh) ny += (dy - Math.sign(dy) * hh) * .1;
-    [cam.x, cam.y] = clampC(nx, ny, cam.s);
+  const dt = Math.min(.05, (now - camT) / 1000); camT = now;
+  if (cam.pend && now >= cam.hold) camTo(...cam.pend);
+  if (cam.follow && cam.s > 1.01 && !cam.dip) {  // follow the cursor with a dead zone in the middle of the view
+    const p = cursorPos(), hw = VW / (2 * cam.g.s) * .4, hh = VH / (2 * cam.g.s) * .4, dx = p.x - cam.g.x, dy = p.y - cam.g.y;
+    if (Math.abs(dx) > hw || Math.abs(dy) > hh) {
+      const [nx, ny] = clampC(cam.g.x + (Math.abs(dx) > hw ? dx - Math.sign(dx) * hw : 0), cam.g.y + (Math.abs(dy) > hh ? dy - Math.sign(dy) * hh : 0), cam.g.s);
+      cam.g.x = nx; cam.g.y = ny; cam.w = Math.min(cam.w, 6); cam.moving = true;
+    }
   }
-  const S = BASE * cam.s;
+  if (cam.moving) {
+    [cam.x, cam.vx] = spring(cam.x, cam.vx, cam.g.x, cam.w, dt);
+    [cam.y, cam.vy] = spring(cam.y, cam.vy, cam.g.y, cam.w, dt);
+    let ls; [ls, cam.vs] = spring(Math.log(cam.s), cam.vs, Math.log(cam.g.s), cam.w, dt); cam.s = Math.exp(ls);  // log space: zoom feels even
+    if (Math.abs(cam.x - cam.g.x) < .05 && Math.abs(cam.y - cam.g.y) < .05 && Math.abs(cam.s - cam.g.s) < 1e-4 && Math.abs(cam.vx) + Math.abs(cam.vy) < .5 && !cam.dip) {
+      cam.x = cam.g.x; cam.y = cam.g.y; cam.s = cam.g.s; cam.vx = cam.vy = cam.vs = 0; cam.moving = false;
+    }
+  }
+  let sEff = cam.s;
+  if (cam.dip) { const k = (now - cam.dip.t0) / cam.dip.ms; if (k >= 1) cam.dip = null; else sEff = Math.max(1, cam.s * (1 - cam.dip.a * Math.sin(Math.PI * k))); }
+  cam.se = sEff;
+  const S = BASE * sEff;
   let tx = FW / 2 - cam.x * S, ty = FH / 2 - cam.y * S;
   tx = Math.min(0, Math.max(FW - VW * S, tx)); ty = Math.min(0, Math.max(FH - VH * S, ty));
-  const tr = cam.s === 1 && !t ? `scale(${BASE})` : `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${S.toFixed(5)})`;
+  cam.tx = tx; cam.ty = ty; cam.S = S;
+  const tr = sEff === 1 && !cam.moving ? `scale(${BASE})` : `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${S.toFixed(5)})`;
   if (tr !== cam.last) { Z.style.transform = tr; cam.last = tr; }
 }
-// Auto camera: ease in on the element being acted on, pan when it leaves the comfortable middle, dip out and in when it is far, drift out when idle.
+// App coordinates -> canvas coordinates (for captions dodging the target).
+const toCanvas = r => ({l: FX + cam.tx + r.left * cam.S, t: FY + cam.ty + r.top * cam.S, r: FX + cam.tx + r.right * cam.S, b: FY + cam.ty + r.bottom * cam.S});
+// Auto camera: lean in on the element being acted on, keep it clear of the caption band, pan when it leaves the comfortable middle,
+// widen to hold both when the next target is near, dip out and in only when it is far, drift out when idle.
 function autoFocus(e, ms = 1000) {
   if (cam.mode !== 'auto' || cam.manual) return;
   clearTimeout(cam.idle);
-  const r = e.getBoundingClientRect(), p = {x: r.left + r.width / 2, y: r.top + r.height / 2};
-  const s = Math.max(1, Math.min(cam.scale, VW * .7 / Math.max(r.width, 1), VH * .7 / Math.max(r.height, 1)));
-  if (s < 1.12) return;
-  const g = camGoal(), gs = g.s;
-  if (gs < 1.05) return camTo(p.x, p.y, s, ms);
-  const hw = VW / (2 * gs), hh = VH / (2 * gs), dx = Math.abs(p.x - g.x), dy = Math.abs(p.y - g.y);
-  if (dx > hw * .9 || dy > hh * .9) camTo(p.x, p.y, s, ms + 300, .25);
-  else if (dx > hw * .5 || dy > hh * .5) camTo(p.x, p.y, gs, ms);
+  const r = e.getBoundingClientRect(), hBudget = (FH - CAP_SAFE - 60) / BASE;
+  let s = Math.max(1, Math.min(cam.scale, VW * .7 / Math.max(r.width, 1), VH * .7 / Math.max(r.height, 1), hBudget / Math.max(r.height, 1)));
+  if (s < cam.base + .08) {  // too big to lean in on: just make sure none of it is cropped (pan, or widen to fit)
+    const g = cam.g, hw = VW / (2 * g.s), hh = VH / (2 * g.s);
+    if (r.left >= g.x - hw && r.right <= g.x + hw && r.top >= g.y - hh && r.bottom <= g.y + hh) return;
+    const sf = Math.max(1, Math.min(g.s, VW / Math.max(r.width + 40, 1), VH / Math.max(r.height + 40, 1)));
+    cam.focus = e; cam.moves++; return camTo(r.left + r.width / 2, r.top + r.height / 2, sf, ms);
+  }
+  const aim = (s, cx) => {  // centre so the target's bottom sits above the caption band
+    const hh = VH / (2 * s), safe = CAP_SAFE / (BASE * s), cy = r.top + r.height / 2;
+    return [cx, Math.max(cy, Math.min(r.bottom - hh + safe, r.top + hh - 24 / (BASE * s)))];
+  };
+  const g = cam.g, gs = g.s, prev = cam.focus; cam.focus = e;
+  const go = (...a) => { cam.moves++; camTo(...a); };
+  if (cam.moves >= cam.maxMoves) {  // out of moves: only widen to the resting shot if the target would otherwise be off screen
+    const hw = VW / (2 * gs), hh = VH / (2 * gs);
+    const safe = CAP_SAFE / (BASE * gs), out = (x, y, w2, h2, sf) => r.left < x - w2 || r.right > x + w2 || r.top < y - h2 || r.bottom > y + h2 - sf;
+    if (out(g.x, g.y, hw, hh, safe)) {  // the resting shot if it shows the target whole, else the full view (always safe)
+      const bw = VW / (2 * cam.base), bh = VH / (2 * cam.base);
+      camTo(VW / 2, VH / 2, out(VW / 2, VH / 2, bw, bh, CAP_SAFE / (BASE * cam.base)) ? 1 : cam.base, ms);
+    }
+    return;
+  }
+  if (gs < cam.base + .05) return go(...aim(s, r.left + r.width / 2), s, ms);
+  const hw = VW / (2 * gs), hh = VH / (2 * gs), safe = CAP_SAFE / (BASE * gs);
+  const inView = r.left >= g.x - hw * .9 && r.right <= g.x + hw * .9 && r.top >= g.y - hh * .9 && r.bottom <= g.y + hh - safe;
+  const p = {x: r.left + r.width / 2, y: r.top + r.height / 2};
+  if (inView && Math.abs(p.x - g.x) < hw * .55 && Math.abs(p.y - g.y) < hh * .55) return;  // already comfortable: don't move at all
+  if (inView) return go(...aim(gs, p.x), gs, ms);  // near the edge: pan, keep the zoom
+  // Far: if this target and the last one fit together, widen to frame both (one move); else dip out and in.
+  if (prev && prev.isConnected) {
+    const q = prev.getBoundingClientRect(), L = Math.min(q.left, r.left), R = Math.max(q.right, r.right), T = Math.min(q.top, r.top), B = Math.max(q.bottom, r.bottom);
+    const sf = Math.min(cam.scale, VW * .8 / (R - L), hBudget * .9 / (B - T));
+    if (sf >= 1.2) { const ss = Math.min(sf, gs); return go((L + R) / 2, Math.max((T + B) / 2, B - VH / (2 * ss) + CAP_SAFE / (BASE * ss)), ss, ms); }
+  }
+  go(...aim(s, p.x), s, ms + 300, .22);
 }
 function autoIdle(after = 0) {
   if (cam.mode !== 'auto' || cam.manual) return;
-  clearTimeout(cam.idle); cam.idle = setTimeout(() => camTo(VW / 2, VH / 2, 1, 1300), cam.idleMs + after);
+  clearTimeout(cam.idle); cam.idle = setTimeout(() => { cam.focus = null; camTo(VW / 2, VH / 2, cam.base, 1300); }, cam.idleMs + after);
 }
-// Cursor: hand over anything clickable (as the real browser would show).
-let curStyle = C.cursor_style || 'mac';
-function cursorFrame() {
-  const c = $('cursor'); if (!c.classList.contains('on') || curStyle === 'dot') return;
-  let ptr = false;
-  try { const p = cursorPos(), el = doc() && doc().elementFromPoint(p.x, p.y); ptr = !!el && (getComputedStyle(el).cursor === 'pointer' || !!el.closest('a[href],button,[role=button],[role=tab],[role=menuitem],[role=option],summary,select,label,input[type=checkbox],input[type=radio]')); } catch (_) {}
+// ---- cursor: a slightly underdamped spring along a gentle arc, constant on-screen size while zoomed, optional ghost trail ----
+let curStyle = C.cursor_style || 'mac', curBlur = C.cursor_blur ?? true;
+const CUR = {from: {x: VW / 2, y: VH / 2}, to: {x: VW / 2, y: VH / 2}, ctl: null, p: 1, v: 0, w: 14, hist: []};
+const ghosts = [];
+function cursorMoveTo(x, y, ms) {
+  const f = {...cursorXY}, d = Math.hypot(x - f.x, y - f.y);
+  if (ms <= 20 || d < 1 || !$('cursor').classList.contains('on')) { cursorXY = {x, y}; Object.assign(CUR, {from: {x, y}, to: {x, y}, ctl: null, p: 1, v: 0}); CUR.hist = []; return; }
+  // Arc: bow the path a little to one side (a wrist turns, it doesn't slide on a rail); always bulge upward-ish.
+  let nx = -(y - f.y) / d, ny = (x - f.x) / d; if (ny > 0) { nx = -nx; ny = -ny; }
+  const bow = Math.min(d * .1, 60);
+  Object.assign(CUR, {from: f, to: {x, y}, ctl: {x: (f.x + x) / 2 + nx * bow, y: (f.y + y) / 2 + ny * bow}, p: 0, v: 0, w: 7.5 / (Math.max(ms, 120) / 1000)});
+}
+function cursorFrame(now, dt) {
+  const c = $('cursor');
+  if (CUR.p !== 1 || CUR.v) {  // damping 0.8: overshoots ~1.5% at 3/4 of ms, settled by ms
+    const z = .8, a = -2 * z * CUR.w * CUR.v - CUR.w * CUR.w * (CUR.p - 1), n = 4;
+    for (let i = 0; i < n; i++) { CUR.v += a * dt / n; CUR.p += CUR.v * dt / n; }
+    if (Math.abs(CUR.p - 1) < 5e-4 && Math.abs(CUR.v) < 5e-3) { CUR.p = 1; CUR.v = 0; }
+    const {from: A, to: B, ctl: Q} = CUR, p = CUR.p;
+    if (!Q || p === 1) cursorXY = {...B};
+    else if (p <= 1) { const u = 1 - p; cursorXY = {x: u * u * A.x + 2 * u * p * Q.x + p * p * B.x, y: u * u * A.y + 2 * u * p * Q.y + p * p * B.y}; }
+    else cursorXY = {x: B.x + 2 * (B.x - Q.x) * (p - 1), y: B.y + 2 * (B.y - Q.y) * (p - 1)};  // overshoot along the arrival tangent
+  }
+  const k = 1 / (cam.se || 1);  // counter-scale: the cursor keeps its size on screen while the camera zooms
+  const T = (p) => `translate(${p.x.toFixed(2)}px,${p.y.toFixed(2)}px) scale(${k.toFixed(4)})`;
+  const tr = T(cursorXY); if (c._tr !== tr) { c.style.transform = tr; c._tr = tr; }
+  // Motion blur: a few fading copies at where the cursor was 1-3 frames ago, only while it moves fast.
+  CUR.hist.unshift({...cursorXY, t: now}); CUR.hist.length = Math.min(CUR.hist.length, 8);
+  const on = curBlur && c.classList.contains('on');
+  ghosts.forEach((g, i) => {
+    const h = CUR.hist.find(q => now - q.t >= (i + 1) * 11), sp = h ? Math.hypot(cursorXY.x - h.x, cursorXY.y - h.y) / Math.max((now - h.t) / 1000, .001) : 0;
+    const o = on && h ? Math.min(1, Math.max(0, (sp * BASE * (cam.se || 1) - 900) / 2600)) * [.3, .18, .09][i] : 0;
+    g.style.opacity = o.toFixed(3); if (o > 0) { g.style.transform = T(h); g.className = 'cghost ' + c.className.replace(/\b(on|press)\b/g, ''); }
+  });
+  if (!c.classList.contains('on') || curStyle === 'dot') return;
+  let ptr = false;  // hand over anything clickable (as the real browser would show)
+  try { const p = cursorXY, el = doc() && doc().elementFromPoint(p.x, p.y); ptr = !!el && (getComputedStyle(el).cursor === 'pointer' || !!el.closest('a[href],button,[role=button],[role=tab],[role=menuitem],[role=option],summary,select,label,input[type=checkbox],input[type=radio]')); } catch (_) {}
   c.classList.toggle('pointer', ptr);
 }
-(function loop(now) { camFrame(now); cursorFrame(); requestAnimationFrame(loop); })(performance.now());
+for (let i = 0; i < 3; i++) { const g = document.createElement('div'); g.className = 'cghost'; g.innerHTML = $('cursor').innerHTML; Z.insertBefore(g, $('cursor')); ghosts.push(g); }
+// ---- captions: clean 2-line pill; optional per-word highlight; moves to the top when it would cover the focused target ----
+const CAPS = {words: null, t0: 0, top: false, swap: 0};
+function capFrame(now) {
+  const c = $('cap'); if (!c.classList.contains('on')) return;
+  if (CAPS.words) { const el = (now - CAPS.t0) / 1000; CAPS.words.forEach((w, i) => { const nx = CAPS.words[i + 1]; w.el.className = el >= w.t ? (!nx || el < nx.t ? 'now' : 'past') : ''; }); }
+  if (now < CAPS.swap) return;
+  const cr = c.getBoundingClientRect(), band = {l: cr.left - 20, r: cr.right + 20, t: 1080 - 30 - cr.height - 20};
+  const hit = r => r && r.r > band.l && r.l < band.r && r.b > band.t;
+  const p = toCanvas({left: cursorXY.x, top: cursorXY.y, right: cursorXY.x + 16, bottom: cursorXY.y + 22});
+  const f = cam.focus && cam.focus.isConnected && cam.se > 1.05 ? toCanvas(cam.focus.getBoundingClientRect()) : null;
+  const want = hit(f) || ($('cursor').classList.contains('on') && hit(p));
+  if (want !== CAPS.top) {  // fade out, move, fade in: never slide a caption across the frame
+    CAPS.top = want; CAPS.swap = now + 900; c.style.opacity = '0';
+    setTimeout(() => { c.classList.toggle('top', CAPS.top); c.style.opacity = ''; }, 180);
+  }
+}
+(function loop(now) { const dt = Math.min(.05, (now - (loop.t || now)) / 1000); loop.t = now; camFrame(now); cursorFrame(now, dt); capFrame(now); requestAnimationFrame(loop); })(performance.now());
 // Human typing: deterministic jitter (same take every time), slower after spaces and punctuation, the odd hesitation.
 function typeDelays(text, ms, human) {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -202,7 +319,7 @@ window.D = {
   boot() { F.src = C.start; },
   ready() { try { const w = win(); if (!w || !w.document || w.document.readyState !== 'complete' || w.location.href === 'about:blank') return false; injectHide(); return C.ready ? !!w.eval(C.ready) : true; } catch (e) { return false; } },
   go(where) {
-    D.layer('app'); if (cam.mode === 'auto' && !cam.manual) { clearTimeout(cam.idle); camTo(VW / 2, VH / 2, 1, 700); }
+    D.layer('app'); if (cam.mode === 'auto' && !cam.manual) { clearTimeout(cam.idle); cam.focus = null; cam.moves = 0; camTo(VW / 2, VH / 2, cam.base, 700, 0, true); }
     if (C.navigate && !/^(\/|https?:|#)/.test(where)) { win().eval(C.navigate.replace('{}', JSON.stringify(where))); }
     else if (where.startsWith('#')) win().location.hash = where;
     else win().location.href = new URL(where, win().location.href).href;
@@ -213,6 +330,7 @@ window.D = {
     $('vid').style.display = w === 'clip' ? 'block' : 'none'; if (w !== 'clip') $('vid').pause();
     $('still').style.display = w === 'image' ? 'block' : 'none';
     $('card').style.display = w === 'card' ? 'flex' : 'none';
+    document.body.classList.toggle('cardmode', w === 'card');  // a card is not a web page: full canvas, no browser chrome
     if (w !== 'app') D.cursor(false);
   },
   image(src, o = {}) {
@@ -237,14 +355,23 @@ window.D = {
   reveal(sel) { const e = $('card').querySelector(sel); if (!e) return 'nf:' + sel; e.classList.add('on'); return 'ok'; },
   chip(label, color) { const c = $('chip'); if (!label) { c.classList.remove('on'); return 'ok'; } c.textContent = label; c.style.background = color || 'var(--accent)'; requestAnimationFrame(() => c.classList.add('on')); return 'ok'; },
   tag(t) { const g = $('tag'); if (!t) { g.classList.remove('on'); return 'ok'; } g.textContent = t; g.classList.add('on'); return 'ok'; },
-  cap(t) { const c = $('cap'); if (!t) { c.classList.remove('on'); return; } c.textContent = t; c.classList.add('on'); },
+  cap(t) { const c = $('cap'); CAPS.words = null; if (!t) { c.classList.remove('on'); return; } c.textContent = t; c.classList.add('on'); },
+  // Karaoke captions: words = [{t, text}], t in seconds from this call; the word being spoken takes --cap-hi.
+  capWords(words) {
+    const c = $('cap'); if (!words || !words.length) return D.cap('');
+    c.textContent = ''; CAPS.words = words.map((w, i) => { const el = document.createElement('w'); el.textContent = w.text; c.append(el, i < words.length - 1 ? ' ' : ''); return {t: +w.t || 0, el}; });
+    CAPS.t0 = performance.now(); c.classList.add('on'); return 'ok';
+  },
   key(k) { const e = $('key'); e.textContent = k; e.classList.add('on'); clearTimeout(D._kt); D._kt = setTimeout(() => e.classList.remove('on'), 900); },
   cursor(on) { $('cursor').classList.toggle('on', !!on); },
   cursor_style(st) { curStyle = st || 'mac'; const c = $('cursor'); c.classList.remove('st-large', 'st-dot', 'pointer'); if (curStyle !== 'mac') c.classList.add('st-' + curStyle); return 'ok'; },
-  moveXY(x, y, ms = 600) { cur = {x, y}; const c = $('cursor'); c.style.transition = `transform ${ms}ms cubic-bezier(.45,.05,.25,1),opacity .3s`; c.style.transform = `translate(${x - 4}px,${y - 2}px)`; D.cursor(true); return 'ok'; },
+  cursor_blur(on) { curBlur = on !== false && on !== null; return 'ok'; },
+  moveXY(x, y, ms = 600) { cur = {x, y}; cursorMoveTo(x, y, ms); D.cursor(true); return 'ok'; },
   move(q, ms = 600, o = {}) {
     return withEl(q, e => {
-      if (o.intent === 'click' || camGoal().s > 1.05) { autoFocus(e, ms + 300); autoIdle(ms + 400); }
+      // Lead: on the way to a click the camera settles ~200ms before the click lands (moveclick clicks at ms + 60).
+      if (o.intent === 'click') { autoFocus(e, Math.max(320, ms - 140)); autoIdle(ms + 600); }
+      else if (camGoal().s > 1.05) { autoFocus(e, ms + 300); autoIdle(ms + 400); }
       const p = center(e); return D.moveXY(p.x, p.y, ms);
     });
   },
@@ -252,9 +379,17 @@ window.D = {
   click(q) {
     const go = e => {
       const p = e ? center(e) : cur, r = $('ring'), c = $('cursor'); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
-      r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
-      c.classList.add('press'); setTimeout(() => c.classList.remove('press'), 140);
-      const t = e || doc().elementFromPoint(p.x, p.y); if (t) { autoFocus(t, 900); autoIdle(600); t.focus && t.focus(); t.click(); } return t ? 'ok' : 'nf:point';
+      r.style.transform = `scale(${(1 / (cam.se || 1)).toFixed(4)})`; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
+      c.classList.add('press'); setTimeout(() => c.classList.remove('press'), 110);
+      const t = e || doc().elementFromPoint(p.x, p.y);
+      if (t) {
+        autoFocus(t, 700); cam.hold = performance.now() + 600; autoIdle(600); t.focus && t.focus(); t.click();  // hold: no camera move for 600ms after a click
+        // Re-measure once the click's result has rendered: a navigation or re-layout leaves the old framing on stale coordinates.
+        setTimeout(() => { if (cam.mode !== 'auto' || cam.manual || cam.pend) return; const f = cam.focus;
+          if (f && f.isConnected && vis(f)) { const m = cam.moves; cam.moves = Math.min(m, cam.maxMoves - 1); autoFocus(f, 700); cam.moves = m; }  // a correction, not a new move
+          else if (f === t) { cam.focus = null; camTo(VW / 2, VH / 2, cam.base, 800); } }, 620);
+      }
+      return t ? 'ok' : 'nf:point';
     };
     return q ? withEl(q, go) : go(null);
   },
@@ -281,13 +416,16 @@ window.D = {
     };
     return q ? withEl(q, go) : go(null);
   },
-  zoomAt(x, y, s, ms = 900) { cam.manual = true; clearTimeout(cam.idle); camTo(x, y, s, ms); return 'ok'; },
+  zoomAt(x, y, s, ms = 900) { cam.manual = true; clearTimeout(cam.idle); camTo(x, y, s, ms, 0, true); return 'ok'; },
   zoom(q, s, ms) { return withEl(q, e => { const p = center(e); return D.zoomAt(p.x, p.y, s, ms); }); },
-  unzoom(ms = 900) { cam.manual = false; clearTimeout(cam.idle); camTo(VW / 2, VH / 2, 1, ms); return 'ok'; },
+  unzoom(ms = 900) { cam.manual = false; cam.focus = null; clearTimeout(cam.idle); camTo(VW / 2, VH / 2, cam.mode === 'auto' ? cam.base : 1, ms, 0, true); return 'ok'; },
   camera(mode, o = {}) {
     cam.mode = mode === 'auto' || mode === true ? 'auto' : 'off';
-    if (o.scale) cam.scale = o.scale; if (o.idle_ms) cam.idleMs = o.idle_ms;
-    if (cam.mode === 'off' && !cam.manual && camGoal().s > 1) camTo(VW / 2, VH / 2, 1, 900);
+    if (INTENSITY[o.intensity]) cam.scale = INTENSITY[o.intensity]; if (o.scale) cam.scale = o.scale; if (o.idle_ms) cam.idleMs = o.idle_ms;
+    if (o.max_moves != null) cam.maxMoves = o.max_moves;
+    cam.base = cam.mode === 'off' ? 1 : (o.base || 1.15);
+    if (cam.mode === 'auto' && !cam.manual && cam.g.s < cam.base) { camTo(VW / 2, VH / 2, cam.base, 1, 0, true); Object.assign(cam, {x: cam.g.x, y: cam.g.y, s: cam.base}); }  // open at the resting zoom, no move
+    if (cam.mode === 'off' && !cam.manual && camGoal().s > 1) camTo(VW / 2, VH / 2, 1, 900, 0, true);
     return 'ok';
   },
   follow(on) { cam.follow = !!on; return 'ok'; },

@@ -10,7 +10,9 @@ A demo looks professional when the viewer never has to search the screen. Every 
 - **Zoom with purpose:** zoom when the thing being discussed is smaller than about a fifth of the frame. Scale 1.4–1.8 for a panel, up to 2.2 for a single control. Never zoom past where text stays crisp.
 - **Unzoom before travelling.** Moving the cursor to something outside the zoomed area means `unzoom` first (600–900 ms), then move.
 - **Auto camera for flows:** `"camera": "auto"` zooms in on each click and typed field and drifts out when idle, so a click-through needs no zoom cues. Keep manual `zoom` for a held detail shot; don't mix both in the same moment. See `camera.md`.
-- **One pointer at a time:** spotlight, callout, box or arrow, never two at once. Clear it (`{"annotate": null}`, `{"spotlight": null}`) when the voice moves on.
+- **One pointer at a time:** spotlight, callout, box or arrow, never two at once. The stage enforces it (a new annotation fades the previous one unless `"keep": true`); still clear it (`{"annotate": null}`) when the voice moves on, so the frame breathes.
+- **Circle = a clean ring by default.** Use `"style": "sketch"` only for an informal, reviewer-marking tone, and never on a client video's money shot.
+- **Camera budget:** three focus moves per scene (`max_moves`). If a scene needs more, it has two ideas; split it. Pick `intensity`: `subtle` for dense dashboards, `moderate` by default, `strong` for a single control.
 - **Frame it:** `"frame": "browser"` with a `url_label` reads as a real product; `"phone"` for mobile viewports. Use `"scale": 2` and `"fps": 60` for the final take.
 - **Let things land.** After a click that opens something, give it a beat (cue the next action to the next phrase, not the same word).
 
@@ -30,7 +32,8 @@ A demo looks professional when the viewer never has to search the screen. Every 
 ## Captions
 
 - Captions are built from the narration, split at sentences and long-clause commas, up to ~72 characters. Use `display` so they show digits and correct brand spelling.
-- If a caption covers something important at the bottom of the app, zoom so the target sits higher, or scroll it up.
+- Auto camera keeps targets above the caption band, and the caption jumps to the top when it would still cover the target. Check the sheet anyway.
+- Captions are max 2 lines of about 42 characters. Karaoke (per-word highlight) suits tutorials and social cuts; skip it for calm client walkthroughs.
 
 ## Review checklist (run on every contact sheet)
 
@@ -38,7 +41,7 @@ Open `.demo-work/<name>/sheets/<scene>.png` for each scene and check:
 
 1. Is the thing the voice is talking about visible, and is it the focus (zoomed or under the cursor) at that moment?
 2. Did every click visibly land on the intended control (ring on the right element, the expected panel or menu open next)?
-3. Is anything important cut off by the zoom or hidden behind the caption, chip or tag?
+3. Is anything important cut off by the zoom or hidden behind the caption? (Chips and tags now live above the frame.) Does any annotation stroke cross text?
 4. Is the right chip showing for the version on screen?
 5. Any real emails, names or phone numbers that should be blurred (`{"blur": "css:…"}`)? Any dev UI, "needs backend" notes, real customer data, error toasts or loading spinners in frame?
 6. Do the captions read cleanly (digits, names, no odd breaks)?
