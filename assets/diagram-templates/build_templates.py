@@ -1,4 +1,12 @@
-"""One-off generator for assets/diagram-templates (diagram-design conventions, 1600x900 video canvas)."""
+"""Regenerates the diagram templates here (diagram-design conventions on a 1600x900 video canvas).
+
+    python -I build_templates.py <out-dir>
+
+Edit labels/numbers below and re-run, or copy a template SVG and edit it by hand.
+Ids: nodes are #n-<id>, edges #e-<from>-<to>, headline number #delta; every
+node/edge carries data-step="N" (reveal order) and edge paths have pathLength="1"
+for a draw-on (stroke-dasharray:1; stroke-dashoffset 1 -> 0).
+"""
 import json, sys, pathlib
 OUT = pathlib.Path(sys.argv[1])
 W, H = 1600, 900
