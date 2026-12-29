@@ -67,7 +67,11 @@ def _http(url, headers, data=None, ctype="application/json", timeout=180, what="
 # ---------- provider adapters: each returns (audio_bytes, media_type, chars|None, words|None) ----------
 # chars / words are lists of (text, start, end) in seconds, relative to the spoken text.
 def _voice_settings(v):
-    vs = {"stability": v.get("stability", 0.5), "similarity_boost": v.get("similarity", 0.75), "style": v.get("style", 0), "use_speaker_boost": True}
+    # Defaults tuned for narration: 0.4 stability keeps intonation alive (0.5+ reads flat), a little style adds warmth.
+    # eleven_v3 only accepts stability 0.0 / 0.5 / 1.0 ("creative" / "natural" / "robust"), so it gets 0.5.
+    v3 = "v3" in str(v.get("model", ""))
+    vs = {"stability": v.get("stability", 0.5 if v3 else 0.4), "similarity_boost": v.get("similarity", 0.75),
+          "style": v.get("style", 0.15), "use_speaker_boost": v.get("speaker_boost", True)}
     if v.get("speed") is not None:
         vs["speed"] = v["speed"]
     return vs
@@ -262,8 +266,12 @@ def _align(text, path, total, v, mode):
 
 
 # ---------- text: pauses and pronunciation ----------
+PARA = re.compile(r"\s*\n\s*\n\s*")
+
+
 def _chunks(raw):
-    """Split a written line on [pause] markers -> [(clean_text, pause_after_seconds)]."""
+    """Split a written line on [pause] markers (and blank lines = 0.5 s) -> [(clean_text, pause_after_seconds)]."""
+    raw = PARA.sub(" [pause 0.5] ", raw.strip())
     out, pos = [], 0
     for m in PAUSE.finditer(raw):
         seg = raw[pos:m.start()].strip(); pos = m.end()
@@ -352,12 +360,39 @@ def _to_mp3(ff, audio, media_type, path):
     subprocess.run([ff, "-y", "-loglevel", "error", "-i", tmp, "-b:a", "192k", path], check=True); os.remove(tmp)
 
 
-def speak(text, v, path, ff, prev_text=None, next_text=None, pronounce=None, align="auto"):
-    """Voice one chunk of written text into `path` (mp3). Returns (starts, ends) per character of `text`."""
+def _breaks(v):
+    """ElevenLabs v2/turbo/flash take <break time="x.xs"/> inside one request, so a pause need not split the sentence."""
+    model = str(v.get("model", ""))
+    prov = v.get("provider", "openrouter")
+    eleven = prov == "elevenlabs" or (prov == "openrouter" and (not model or model.startswith("elevenlabs/")))
+    return eleven and "v3" not in model
+
+
+def _join_parts(parts, pronounce):
+    """[(text, pause)] -> (written text, spoken text with break tags, spans) so timings map back onto the written text."""
+    written, spoken, spans = "", "", []
+    for n, (t, pause) in enumerate(parts):
+        sp, sps = _pronounce(t, pronounce)
+        spans += [(a + len(written), b + len(written), c + len(spoken), d + len(spoken)) for a, b, c, d in sps]
+        written += t; spoken += sp
+        if n + 1 < len(parts):  # the joining space carries the pause
+            tag = f' <break time="{pause:.1f}s" /> '
+            spans.append((len(written), len(written) + 1, len(spoken), len(spoken) + len(tag)))
+            written += " "; spoken += tag
+    return written, spoken, spans
+
+
+def speak(text, v, path, ff, prev_text=None, next_text=None, pronounce=None, align="auto", parts=None):
+    """Voice one chunk of written text into `path` (mp3). Returns (starts, ends) per character of `text`.
+
+    parts=[(text, pause)] voices several pause-separated pieces in one request with break tags (see _breaks)."""
     provider = v.get("provider", "openrouter")
     if provider not in PROVIDERS:
         raise SystemExit(f"Unknown TTS provider {provider!r} (use one of: {', '.join(PROVIDERS)})")
-    spoken, spans = _pronounce(text, pronounce)
+    if parts:
+        text, spoken, spans = _join_parts(parts, pronounce)
+    else:
+        spoken, spans = _pronounce(text, pronounce)
     audio, media, chars, words = PROVIDERS[provider](spoken, v, prev_text, next_text)
     _to_mp3(ff, audio, media, path)
     if chars:
@@ -369,16 +404,20 @@ def speak(text, v, path, ff, prev_text=None, next_text=None, pronounce=None, ali
     return _unmap(text, spans, st, en)
 
 
-def _flatten(raw, gap):
-    """Lines -> chunks [(voice, text, silence_after)]: pauses inside a line, line_gap between lines, nothing at the end."""
+def _flatten(raw, gap, voices=None):
+    """Lines -> chunks [(voice, text, silence_after, parts|None)]: pauses inside a line, line_gap between lines, nothing
+    at the end. A line whose voice takes break tags stays one request (parts), so pauses don't break its intonation."""
     chunks = []
     for n, (v, t) in enumerate(raw):
         cs = _chunks(t)
+        after_line = gap if n + 1 < len(raw) else 0.0
+        if len(cs) > 1 and voices and _breaks(voices[v]) and all(p <= 3 for _, p in cs[:-1]):
+            chunks.append((v, " ".join(c for c, _ in cs), cs[-1][1] + after_line, cs))
+            continue
         for k, (c, p) in enumerate(cs):
-            last_of_line = k + 1 == len(cs)
-            chunks.append((v, c, p + (gap if last_of_line and n + 1 < len(raw) else 0.0)))
+            chunks.append((v, c, p + (after_line if k + 1 == len(cs) else 0.0), None))
     if chunks:
-        chunks[-1] = chunks[-1][:2] + (0.0,)
+        chunks[-1] = chunks[-1][:2] + (0.0, chunks[-1][3])
     return chunks
 
 
@@ -396,13 +435,13 @@ def generate(cfg, work, ff, only=(), force=False):
         h = _hash(raw, cfg); meta = os.path.join(work, "audio", sc["id"] + ".json")
         if not force and os.path.exists(meta) and json.load(open(meta, encoding="utf-8")).get("hash") == h:
             print(sc["id"], "unchanged, skipped"); continue
-        chunks = _flatten(raw, gap)
+        chunks = _flatten(raw, gap, cfg["voices"])
         parts, starts, ends, offset = [], [], [], 0.0
-        for n, (v, text, after) in enumerate(chunks):
+        for n, (v, text, after, sub) in enumerate(chunks):
             prev_t = chunks[n - 1][1] if n else (scene_text(scenes[i - 1], cfg) if i else None)
             next_t = chunks[n + 1][1] if n + 1 < len(chunks) else (scene_text(scenes[i + 1], cfg) if i + 1 < len(scenes) else None)
             p = os.path.join(work, "audio", f"{sc['id']}_{n}.mp3")
-            st, en = speak(text, cfg["voices"][v], p, ff, prev_t, next_t, pron, align); parts.append(p)
+            st, en = speak(text, cfg["voices"][v], p, ff, prev_t, next_t, pron, align, sub); parts.append(p)
             if n:  # the joining space sits in the silence before this chunk
                 starts.append(offset - chunks[n - 1][2]); ends.append(offset)
             starts += [offset + s for s in st]; ends += [offset + e for e in en]
