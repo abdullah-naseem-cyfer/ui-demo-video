@@ -19,7 +19,8 @@ import tts  # noqa: E402
 from safepath import asset_path, contained  # noqa: E402
 
 FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
-LEAD, TAIL, CPS = 0.35, 0.8, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
+LEAD, TAIL, CPS = 0.5, 0.8, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
+# LEAD + TAIL - transition (0.45 s) leaves ~0.85 s of breath between scenes, and lets a transition sit in silence.
 
 
 # ---------- storyboard ----------
@@ -180,7 +181,7 @@ def js_for(a, cfg):
         kind, _, n = a["reveal"].partition(":")
         s = f"D.reveal({j({'step': '#s', 'stat': '#t'}.get(kind, '#') + (n if n else kind))})"
     elif "image" in a:
-        o = {k: v for k, v in a.items() if k not in ("image", "after")}
+        o = {k: v for k, v in a.items() if k not in ("image", "after", "lead")}
         s = f"D.image({j(media(a['image']))},{j(o)})"
     elif "pan" in a: s = f"D.pan({j(a['pan'])})"
     elif "clip" in a: s = f"D.clip({j(media(a['clip']))},{a.get('start', 0)},{a.get('rate', 1)})"
@@ -189,10 +190,10 @@ def js_for(a, cfg):
     elif "js" in a: s = a["js"]
     elif next(iter(a), None) == "wait": s = "'ok'"
     else:  # any other verb is a stage plug-in method: {"verb": arg, ...options} -> D.verb(arg, options)
-        verb = next((k for k in a if k not in ("after", "wait")), None)
+        verb = next((k for k in a if k not in ("after", "wait", "lead")), None)
         if not verb or not re.match(r"^[A-Za-z_]\w*$", verb):
             raise SystemExit(f"Unknown action {a}")
-        opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait")}
+        opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait", "lead")}
         s = f"(typeof D.{verb}==='function'?D.{verb}({j(a[verb])},{j(opts)}):'err:unknown action {verb}')"
     if a.get("after"):
         s = f"(setTimeout(()=>Promise.resolve({s}).then(r=>{{if(r&&/^(nf|err)/.test(String(r)))console.warn('DEMO',r)}}),{a['after']}),'ok')"
@@ -246,6 +247,22 @@ def event_type(a):
 
 
 # ---------- timing, cues and captions ----------
+def action_lead(a, cfg):
+    """Seconds to fire an action before its cue word, so its visible result lands with the word.
+
+    "lead": ms on the action overrides; otherwise motion that has to travel first starts early by its travel time
+    (moveclick: move + 60 ms to the click, move: the move, zoom/unzoom: half the ease), plus the global
+    "sync_lead_ms" (default 150) so the picture leads the word slightly. Captions never lead."""
+    g = cfg.get("sync_lead_ms", 150)
+    if isinstance(a, list):
+        return max((action_lead(x, cfg) for x in a), default=g / 1000)
+    if a.get("lead") is not None:
+        return a["lead"] / 1000
+    travel = (a.get("ms", 450) + 60 if "moveclick" in a else a.get("ms", 600) if "move" in a
+              else a.get("ms", 900) / 2 if ("zoom" in a or "unzoom" in a) else 0)
+    return (travel + g) / 1000
+
+
 def timings(cfg, sid, draft=False):
     text = tts.scene_text(scene(cfg, sid), cfg)
     meta = os.path.join(cfg["_work"], "audio", sid + ".json")
@@ -344,12 +361,12 @@ def cmd_record(cfg, ids, draft=False):
             sched, events = [], []
             for at, act in sc.get("cues", []):
                 for a in act if isinstance(act, list) else [act]:
-                    t_ = LEAD + cue_time(text, st, at, sid)
+                    t_ = max(0.0, LEAD + cue_time(text, st, at, sid) - action_lead(a, cfg))
                     sched.append((t_, nowait(js_for(a, cfg))))
                     ev = event_type(a)
                     if ev:  # moveclick clicks when the cursor arrives
-                        extra = (a.get("ms", 450) + 60) / 1000 if "moveclick" in a else 0
-                        events.append({"t": round(t_ + (a.get("after", 0) or 0) / 1000 + extra, 3), "type": ev})
+                        extra = (a.get("ms", 450) + 60) / 1000 if isinstance(a, dict) and "moveclick" in a else 0
+                        events.append({"t": round(t_ + ((a.get("after", 0) or 0) if isinstance(a, dict) else 0) / 1000 + extra, 3), "type": ev})
             edir = os.path.join(cfg["_work"], "events"); os.makedirs(edir, exist_ok=True)
             json.dump(sorted(events, key=lambda e: e["t"]), open(os.path.join(edir, sid + ".json"), "w"), indent=0)
             if cfg.get("captions", True):
@@ -381,9 +398,13 @@ def cmd_record(cfg, ids, draft=False):
                     break
                 pg.wait_for_timeout(15)
             cdp.send("Page.stopScreencast"); b.close()
-            fr = [(ts - t0, d) for ts, d in frames if ts - t0 >= -0.05]
+            # Chrome only sends a frame when the page repaints. The picture at t=0 is the last frame from before t0;
+            # placing the first post-t0 frame at 0 instead shifted the whole scene earlier than its voice.
+            pre = [d for ts, d in frames if ts < t0]
+            fr = ([(0.0, pre[-1])] if pre else []) + [(ts - t0, d) for ts, d in frames if ts >= t0]
             if not fr:
                 raise SystemExit(f"{sid}: no frames captured")
+            fr[0] = (0.0, fr[0][1])  # ponytail: with no pre-t0 frame the first frame stands in from 0 (page was idle)
             lst = os.path.join(fdir, "list.txt")
             with open(lst, "w") as L:
                 for n, (ts, d) in enumerate(fr):
@@ -399,8 +420,10 @@ def cmd_record(cfg, ids, draft=False):
                 aud = ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
                 flt = f"[0:v]{vf}[v];[1:a]anull[a]"
             else:
-                aud = ["-itsoffset", str(LEAD), "-i", os.path.join(cfg["_work"], "audio", sid + ".mp3")]
-                flt = f"[0:v]{vf}[v];[1:a]apad,atrim=0:{total:.3f},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]"
+                # adelay writes real silence; -itsoffset only shifted timestamps, which loudnorm then discarded (voice early by LEAD)
+                aud = ["-i", os.path.join(cfg["_work"], "audio", sid + ".mp3")]
+                flt = (f"[0:v]{vf}[v];[1:a]aresample=48000,adelay={int(LEAD * 1000)}:all=1,apad,atrim=0:{total:.3f},"
+                       f"loudnorm=I=-16:TP=-1.5:LRA=11:linear=true,aresample=48000,asetpts=PTS-STARTPTS[a]")
             subprocess.run([FF, "-y", "-loglevel", "error", *vid, *aud, "-filter_complex", flt, "-map", "[v]", "-map", "[a]",
                             "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
                             "-t", f"{total:.3f}", outp], check=True)
