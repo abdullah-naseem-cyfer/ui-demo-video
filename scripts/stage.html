@@ -292,6 +292,7 @@ window.D = {
   },
   follow(on) { cam.follow = !!on; return 'ok'; },
   find: findEl, withEl,
+  camFocus(e, ms = 900) { if (e) { autoFocus(e, ms); autoIdle(ms + 1200); } return 'ok'; },
   view() { const m = new DOMMatrix(getComputedStyle(Z).transform); return {x0: -m.m41 / m.a, y0: -m.m42 / m.a, x1: (FW - m.m41) / m.a, y1: (FH - m.m42) / m.a, s: cam.s}; },
   exists(q) { return findEl(q) ? 'ok' : 'nf:' + q; },
   text() { return doc().body.innerText; }

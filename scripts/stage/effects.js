@@ -174,3 +174,9 @@
 
   D.annotate = (q) => (q ? 'err:annotate only takes null (clears annotations)' : clear(ANN));
 })();
+
+// Under "camera": "auto", pointing at something should bring it into view (a box on a bar the camera has zoomed away from helps nobody).
+['box', 'highlight', 'callout', 'spotlight', 'circle', 'underline'].forEach(v => {
+  const orig = D[v]; if (typeof orig !== 'function') return;
+  D[v] = (q, o = {}) => { if (q && typeof q === 'string' && D.camFocus) { const el = D.find(q); if (el) D.camFocus(el); } return orig(q, o); };
+});
