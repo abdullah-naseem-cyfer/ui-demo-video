@@ -16,6 +16,7 @@ import base64, json, mimetypes, os, re, shutil, subprocess, sys, time, urllib.pa
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import tts  # noqa: E402
+from safepath import asset_path, contained  # noqa: E402
 
 FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
 LEAD, TAIL, CPS = 0.35, 0.8, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
@@ -31,6 +32,15 @@ def load(path):
     ids = [s["id"] for s in cfg["scenes"]]
     if len(ids) != len(set(ids)):
         raise SystemExit("Scene ids must be unique")
+    bad = [i for i in ids if not isinstance(i, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", i)]
+    if bad:
+        raise SystemExit(f"Scene ids may use letters, digits, - and _ only: {bad}")
+    try:
+        cfg["fps"] = float(cfg.get("fps", 30)); cfg["scale"] = int(cfg.get("scale", 1))
+    except (TypeError, ValueError):
+        raise SystemExit("fps must be a number and scale must be 1 or 2")
+    if not 1 <= cfg["fps"] <= 120 or cfg["scale"] not in (1, 2):
+        raise SystemExit("fps must be between 1 and 120, and scale must be 1 or 2")
     return cfg
 
 
@@ -61,10 +71,17 @@ def stage_html(cfg, start):
     t = cfg["target"]
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
             "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
-            "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"),
+            "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"), "url_show_query": bool(t.get("url_show_query")),
             "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac")}
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
+    # Load the open fonts a theme names (e.g. "Geist, sans-serif") from Google Fonts; system fonts simply fall back.
+    th = cfg.get("theme") if isinstance(cfg.get("theme"), dict) else {}
+    fams = {str(th[k]).split(",")[0].strip().strip("'\"") for k in ("font", "font-display") if th.get(k)}
+    fams = [f for f in fams if f and re.fullmatch(r"[A-Za-z0-9 ]{2,40}", f) and f.lower() not in ("system-ui", "sans-serif", "serif", "monospace")]
+    if fams:
+        q = "&".join("family=" + urllib.parse.quote(f).replace("%20", "+") + ":wght@300;400;600;700" for f in fams)
+        html = html.replace("</head>", f'<link href="https://fonts.googleapis.com/css2?{q}&display=swap" rel="stylesheet"></head>', 1)
     # Plug-ins: every scripts/stage/*.css is added to the stage's styles, every *.js runs after the core (they extend window.D).
     sd = os.path.join(HERE, "stage")
     files = sorted(os.listdir(sd)) if os.path.isdir(sd) else []
@@ -79,7 +96,10 @@ def open_stage(p, cfg, headless=True):
     b = p.chromium.launch(headless=headless, channel=cfg["target"].get("browser_channel"))
     ss = cfg["target"].get("storage_state")
     ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=cfg.get("scale", 1),
-                        storage_state=os.path.join(cfg["_dir"], ss) if ss and os.path.exists(os.path.join(cfg["_dir"], ss)) else None)
+                        storage_state=asset_path(cfg, ss) if ss and os.path.exists(asset_path(cfg, ss)) else None)
+    if cfg["target"].get("blur"):  # privacy blur applied at document start in every frame, before the first paint
+        sel = ",".join(cfg["target"]["blur"])
+        ctx.add_init_script("(()=>{const add=()=>{if(document.getElementById('demo-preblur'))return;const s=document.createElement('style');s.id='demo-preblur';s.textContent=%s+'{filter:blur(8px)!important}';(document.head||document.documentElement).appendChild(s)};add();document.addEventListener('DOMContentLoaded',add)})()" % json.dumps(sel))
 
     def handle(route):
         url = route.request.url
@@ -87,10 +107,14 @@ def open_stage(p, cfg, headless=True):
         if path == "/__demo__/stage.html":
             return route.fulfill(body=stage, content_type="text/html; charset=utf-8")
         if path.startswith("/__demo__/media/"):
-            f = os.path.join(cfg["_dir"], path[len("/__demo__/media/"):])
-            return route.fulfill(path=f) if os.path.isfile(f) else route.fulfill(status=404, body="missing " + f)
+            f = contained(cfg["_dir"], path[len("/__demo__/media/"):])
+            if f and ss and os.path.realpath(os.path.join(cfg["_dir"], ss)) == f:
+                f = None  # never serve the saved login session
+            return route.fulfill(path=f) if f and os.path.isfile(f) else route.fulfill(status=404, body="not found")
         if root is not None:  # a local folder served as the app
-            f = os.path.join(root, path.lstrip("/"))
+            f = contained(root, path)
+            if f is None:
+                return route.fulfill(status=404, body="not found")
             if os.path.isdir(f):
                 f = os.path.join(f, "index.html")
             if os.path.isfile(f):
@@ -163,7 +187,7 @@ def js_for(a, cfg):
     elif "show" in a: s = f"(D.layer({j(a['show'])}),'ok')"
     elif "exists" in a: s = f"D.exists({j(a['exists'])})"
     elif "js" in a: s = a["js"]
-    elif "wait" in a: s = "'ok'"
+    elif next(iter(a), None) == "wait": s = "'ok'"
     else:  # any other verb is a stage plug-in method: {"verb": arg, ...options} -> D.verb(arg, options)
         verb = next((k for k in a if k not in ("after", "wait")), None)
         if not verb or not re.match(r"^[A-Za-z_]\w*$", verb):
@@ -331,7 +355,9 @@ def cmd_record(cfg, ids, draft=False):
             if cfg.get("captions", True):
                 sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
             sched.sort(key=lambda x: x[0])
-            fdir = os.path.join(cfg["_work"], "frames", sid); shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
+            fdir = os.path.join(cfg["_work"], "frames", sid)
+            assert os.path.commonpath([os.path.realpath(cfg["_work"]), os.path.realpath(fdir)]) == os.path.realpath(cfg["_work"])
+            shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
             b, pg = open_stage(p, cfg)
             pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
             run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
@@ -367,7 +393,7 @@ def cmd_record(cfg, ids, draft=False):
                 L.write(f"file 'f{len(fr) - 1:05d}.jpg'\n")
             outp = os.path.join(segs, sid + ".mp4")
             vid = ["-f", "concat", "-safe", "0", "-i", lst]
-            fps = cfg.get("fps", 30)
+            fps = f'{cfg["fps"]:g}'
             vf = (f"scale=1920:1080:flags=lanczos," if cfg.get("scale", 1) != 1 else "") + f"fps={fps},format=yuv420p"
             if draft:
                 aud = ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
@@ -392,8 +418,10 @@ def cmd_sheet(cfg, ids):
         d = tts.duration(FF, v); n = max(6, min(12, int(d / 4)))
         tiles = []
         for i in range(n):
-            t = d * (i + 0.5) / n; f = os.path.join(out, f"_{sid}_{i}.png")
-            subprocess.run([FF, "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", v, "-frames:v", "1", f], check=True)
+            t = min(d * (i + 0.5) / n, max(d - 0.3, 0)); f = os.path.join(out, f"_{sid}_{i}.png")
+            subprocess.run([FF, "-y", "-loglevel", "error", "-ss", f"{t:.2f}", "-i", v, "-frames:v", "1", f], check=False)
+            if not os.path.exists(f):
+                continue
             im = Image.open(f); im.thumbnail((640, 360)); tiles.append((t, im.copy())); os.remove(f)
         cols = 3; rows = (len(tiles) + cols - 1) // cols
         S = Image.new("RGB", (cols * 645, rows * 365), "white"); dr = ImageDraw.Draw(S)
@@ -416,7 +444,7 @@ def cmd_cost(cfg):
             per[v] = per.get(v, 0) + len(t)
     for v, c in per.items():
         vc = cfg["voices"].get(v, {})
-        print(f"{v:14} {c:6} chars  {vc.get('provider', 'openrouter')}  {vc.get('model', 'elevenlabs/eleven-multilingual-v2')}")
+        print(f"{v:14} {c:6} chars  {vc.get('provider', 'openrouter')}  {vc.get('model', '(provider default)')}")
     tot = sum(per.values())
     print(f"total {tot} chars, about {tot / CPS / 60:.1f} min of speech. Check the model's per-character price on its provider page.")
 
@@ -443,7 +471,7 @@ def main(argv):
         print(__doc__); return
     cmd = argv[1]
     if cmd == "voices":
-        return tts.list_voices()
+        return tts.list_voices(argv[2] if len(argv) > 2 else None)
     if cmd == "init":
         dst = os.path.abspath(argv[2] if len(argv) > 2 else ".")
         os.makedirs(os.path.join(dst, "media"), exist_ok=True)

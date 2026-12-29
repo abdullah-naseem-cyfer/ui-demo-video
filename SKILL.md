@@ -102,6 +102,11 @@ Read the other references only for the features this video uses:
 | The headline number, stats that count up, a side-by-side comparison | big number, stats and compare cards | `references/themes.md` |
 | Name and role of a speaker on screen | `{"lower": "Name", "role": "…"}` | `references/themes.md` |
 | A flow, architecture or "six steps → two" diagram that builds as the voice explains | `diagram`, `dreveal`, `dhighlight`, `dflow`, `dstrike`, `dlabel` | `references/diagrams.md` |
+| Draw a box, hand-drawn circle, arrow or underline on the real UI | `box`, `circle`, `arrow`, `underline`, `annotate: null` | `references/camera.md` |
+| Connect a diagram step to the real button, or fly from a diagram into the live screen | `dlink`, `dzoom` | `references/diagrams.md` |
+| A ready-made palette, or a client's brand colours turned into a theme | `assets/palettes/*.json` as `theme`, `brand` preset | `references/design-system.md` |
+| Ready-made diagrams (before/after flow, journey, architecture, funnel) | `assets/diagram-templates/` | `references/design-system.md` |
+| Data blurred from the very first frame | `target.blur` (CSS selectors) | `references/camera.md` |
 | A screenshot or recording of today's app | `image`, `pan`, `clip`, `chip` | `references/storyboard.md` |
 | Transitions between scenes | `transition`: fade, dip, slide, wipe, zoom, cut | `references/assembly.md` |
 | Opening and closing cards, background music under the voice, sound effects | `intro`, `outro`, `music`, `sfx` | `references/assembly.md` |
@@ -199,4 +204,7 @@ Report to the user:
 | `references/voices.md` | Phases 0, 1 and 3, for providers, keys, voices, accents, languages, pronunciation, alignment. |
 | `references/visual-language.md` | Phases 4 and 6, for motion and visual judgement. |
 | `references/polish.md` | Phase 6, the review checklist. |
+| `references/design-system.md` | Phases 3–4, for type scale, colour rules, highlight and diagram style, anti-slop visual rules. |
+| `references/skill-bridges.md` | When a diagram, chart, brand theme or app polish is beyond this skill: hand off to `diagram-design`, `dataviz`, `brandkit`, `impeccable`. |
+| `docs/competitive-research.md`, `docs/backlog.md` | Only when improving this skill itself: what other demo tools do well and badly. |
 | `examples/acme-orders/` | Any time you want a complete working storyboard to copy from. |

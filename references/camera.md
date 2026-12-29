@@ -117,3 +117,13 @@ Every `record` writes `.demo-work/<storyboard>/events/<scene>.json`:
 - **Auto camera** for click-through flows; **manual zoom** for a held detail shot. Don't add a manual zoom on top of auto in the same moment.
 - **Don't stack**: one pointer at a time (spotlight *or* callout *or* box). Two pointers means the viewer has to choose, which is the thing we are trying to avoid.
 - Blur every real email, phone and name a client shouldn't see, even in a prototype.
+
+## Blur from the first frame
+
+`{"blur": …}` is applied when its cue fires, so anything on screen before that is visible. For data that must never appear, list selectors in `target.blur`; they are blurred at document start in every page, before the first paint:
+
+```json
+"target": {"url": "https://staging.example.com", "blur": [".customer-email", "[data-pii]"]}
+```
+
+The browser frame's address bar shows only the path by default, because query strings can carry tokens. Set `"url_show_query": true` on `target` to show them, and remember the address bar is part of the exported video.

@@ -91,7 +91,7 @@
   const injectBlur = () => {
     const d = doc(); if (!d || !d.head) return;
     let st = d.getElementById('demo-blur'); if (!st) { st = d.createElement('style'); st.id = 'demo-blur'; d.head.appendChild(st); }
-    st.textContent = [...blurs].map(([sel, px]) => `${sel}{filter:blur(${px}px)!important;transition:filter .3s}`).join('\n') + `\n[data-demo-blur]{filter:blur(var(--demo-blur,6px))!important;transition:filter .3s}`;
+    st.textContent = [...blurs].map(([sel, px]) => `${sel}{filter:blur(${px}px)!important}`).join('\n') + `\n[data-demo-blur]{filter:blur(var(--demo-blur,6px))!important}`;
   };
   F.addEventListener('load', () => setTimeout(injectBlur, 30));
   D.blur = (q, o = {}) => {
