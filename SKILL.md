@@ -34,7 +34,7 @@ Read reference files when a phase calls for them, not up front. Each is self-con
 
 ## Phase 0: Setup, keys, cost
 
-- **Requirements:** Python 3.10+, `pip install playwright imageio-ffmpeg pillow`, then `python -m playwright install chromium`. ffmpeg ships with `imageio-ffmpeg`. If the skill's install script or `scripts/selftest.py` is present, run it once on a new machine; it confirms the toolchain before you spend an hour on a storyboard.
+- **Requirements:** Python 3.10+, `pip install playwright imageio-ffmpeg pillow`, then `python -m playwright install chromium`. ffmpeg ships with `imageio-ffmpeg`. `install.ps1` / `install.sh` do this for you, and `python scripts/selftest.py` is worth running once on a new machine; it confirms the toolchain before you spend an hour on a storyboard.
 - **Voice key:** the default provider is OpenRouter (`OPENROUTER_API_KEY`). ElevenLabs, Deepgram and OpenAI work too, each with its own environment variable; `references/voices.md` lists them. Check that the variable is set without printing it. Keys never go in the storyboard, the logs, a commit or your reply.
 - **No key yet?** Keep going. Everything up to and including the draft cut works without one, so the user can approve the plan and the motion while they sort out a key.
 - **Privacy:** use sample or demo data. If the only environment has real records, say so and agree what to hide (`target.hide`, the `blur` effect, or a seeded demo account) before recording.
@@ -46,7 +46,7 @@ Get these before writing anything. If the request already answers them, don't as
 | Question | Default if they don't care |
 |---|---|
 | Who watches it, and what should they believe or decide afterwards? | No default. This is the one thing you can't guess. |
-| What type of demo is it: redesign proposal (before/after), feature launch, tutorial, product tour, social cut? | Infer from the request. |
+| What type of demo is it: redesign proposal (before/after), feature launch, onboarding or tutorial, sales demo or product tour, stakeholder update, social cut? | Infer from the request. |
 | What's on screen: URL or file, which flows, any "before" material (today's app, screenshots, a recording)? | The flows the user named, nothing more. |
 | Does the app need a login or particular data? | Demo account, sample data. |
 | Length and format | 2–4 minutes, 16:9 at 1080p. Social cut: 30–60 s, 9:16. |
@@ -104,7 +104,7 @@ Read the other references only for the features this video uses:
 | A flow, architecture or "six steps → two" diagram that builds as the voice explains | `diagram`, `dreveal`, `dhighlight`, `dflow`, `dstrike`, `dlabel` | `references/diagrams.md` |
 | A screenshot or recording of today's app | `image`, `pan`, `clip`, `chip` | `references/storyboard.md` |
 | Transitions between scenes | `transition`: fade, dip, slide, wipe, zoom, cut | `references/assembly.md` |
-| Opening and closing cards, background music under the voice | `intro`, `outro`, `music` | `references/assembly.md` |
+| Opening and closing cards, background music under the voice, sound effects | `intro`, `outro`, `music`, `sfx` | `references/assembly.md` |
 | Vertical, square, 4K, or a GIF as well | `format`, `resolution`, `also_export` | `references/assembly.md` |
 | A different voice provider, or a provider that returns no word timings | `provider`, `align` | `references/voices.md` |
 | Several voices, accents, another language | `voices`, `lines`, `language` | `references/voices.md` |
