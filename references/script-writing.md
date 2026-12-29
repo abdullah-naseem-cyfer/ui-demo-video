@@ -123,7 +123,7 @@ The last line of the video is the ask. One ask, with who does what by when.
 ## Writing for the voice
 
 - Spell numbers the way they should be said when the voice might stumble: "three hundred and nine", "twenty to fifty". Then add a `display` entry so captions show "309" and "20 to 50".
-- Spell brand names phonetically if needed ("Key Hires"), and fix them in `display` ("Key Hires" → "KeyHires").
+- Spell brand names phonetically if needed ("Key Hires"), and fix them in `display` ("Pie Cyfer" → "PieCyfer").
 - Pauses: see `voices.md` for the pause and pronunciation markers. Use a pause before a key number and after a result, sparingly; two per scene is plenty.
 - Avoid tongue-twisters and runs of sibilants. Avoid abbreviations the voice may spell out ("e.g.", "UI/UX", "vs."); write "for example", "versus".
 - Avoid symbols in `say`: write "percent", "and", "to" in place of %, &, →.

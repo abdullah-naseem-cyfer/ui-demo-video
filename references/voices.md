@@ -39,7 +39,7 @@ Word times are matched to your text even when the recogniser writes "20" for "tw
 Top-level `"pronounce"` rewrites whole words in the text sent to the voice only. Captions and cue phrases keep the written words, and the timings map back onto them.
 
 ```json
-"pronounce": {"KeyHires": "Key Hires", "SQL": "sequel", "24/7": "twenty four seven", "ICP": "I C P"}
+"pronounce": {"PieCyfer": "Pie Cyfer", "SQL": "sequel", "24/7": "twenty four seven", "ICP": "I C P"}
 ```
 
 So you no longer need to spell numbers or acronyms out in `say`. Keys are case-sensitive and match whole words. `display` still works for caption-only rewrites. Changing `pronounce` re-voices every scene.

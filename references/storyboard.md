@@ -24,7 +24,7 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `line_gap` | Seconds of silence between lines in a multi-voice scene (default 0.35). |
 | `theme` | Colours for the stage: `accent`, `bg1`/`bg2`/`bg3` (background gradient), `card`, `card-ink`, `card-soft`, `card-hi`, `alert`, `font`. |
 | `chips` | Named labels for the top-left chip, e.g. `{"before": {"label": "Today", "color": "#5b6b7f"}}`. |
-| `display` | Caption replacements, applied in order: `{"three hundred and nine": "309", "Key Hires": "KeyHires"}`. |
+| `display` | Caption replacements, applied in order: `{"three hundred and nine": "309", "Pie Cyfer": "PieCyfer"}`. |
 | `captions` | `false` to turn off burned-in captions (the SRT is still written). |
 | `camera` | `"auto"` for Screen-Studio-style auto zoom on clicks and typing, or `{"mode": "auto", "scale": 1.6, "idle_ms": 2200}`. A scene's own `camera` overrides it. See `camera.md`. |
 | `cursor_style` | `"mac"` (default), `"large"`, `"dot"`. |

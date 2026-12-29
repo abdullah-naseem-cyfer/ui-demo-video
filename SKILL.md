@@ -73,7 +73,7 @@ Read `references/storytelling.md` and pick the narrative framework for this demo
 
 Fill in `assets/plan-template.md` in the project folder. It should end up holding: the brief, the evidence, the framework, the scene list (one idea per scene, 15–45 seconds each), the full narration per scene, voices, theme, format and exports, and what won't be shown.
 
-Write narration the way it should be **spoken**: numbers as words where a voice could stumble ("three hundred and nine"), brand names spelled as said ("Key Hires"). `display` puts digits and correct spelling back in the captions; `pronounce` and `[pause 0.5]` markers are in `voices.md`.
+Write narration the way it should be **spoken**: numbers as words where a voice could stumble ("three hundred and nine"), brand names spelled as said ("Pie Cyfer"). `display` puts digits and correct spelling back in the captions; `pronounce` and `[pause 0.5]` markers are in `voices.md`.
 
 **Gate: show the plan and the full script to the user and wait for approval.** This is the cheapest moment to change anything. Text edits are free now; after `voice` they cost credits, and after `record` they cost a review pass as well. Include the estimated length and a rough character count so the approval covers the cost too.
 

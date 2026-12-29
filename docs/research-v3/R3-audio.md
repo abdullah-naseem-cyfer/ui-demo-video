@@ -4,8 +4,8 @@ Date: 2026-12-29. Scope: voice, music, SFX, mix, J/L-cuts, captions for `ui-demo
 All numbers below come from measurements (ffmpeg `ebur128`, `astats`, band-split RMS, `silencedetect`) or from a
 numpy pitch tracker. Nobody listened. Anything that needs a listen is labelled **(listen)**.
 
-Spike outputs (durable copy): `C:/Users/Abdullah Naseem/Desktop/Codes/ui-demo-video-notes/research-v3/R3-audio-spike/`
-Scratch originals (WAV): `C:/Users/Abdullah Naseem/AppData/Local/Temp/claude/51758eb08f223dfe/c312ceb4-5f81-403c-a589-1d02ca5984a5/scratchpad/r3/`
+Spike outputs (durable copy): `<codes>/ui-demo-video-notes/research-v3/R3-audio-spike/`
+Scratch originals (WAV): `<scratch>/r3/`
 
 ---
 

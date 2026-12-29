@@ -4,7 +4,7 @@ Reviewed: `examples/showcase/out/Acme-Showcase.mp4` (1:40.06, 1920x1080, 30 fps,
 
 Method: 100 frames at 1 fps tiled into contact sheets, 16 full-resolution frames at key moments, a 100 ms RMS envelope of the final mix, `silencedetect`, `ebur128`, and a cross-correlation of every scene's narration MP3 against the final mix to measure where the voice really lands.
 
-Evidence files (all under `C:/Users/Abdullah Naseem/AppData/Local/Temp/claude/51758eb08f223dfe/c312ceb4-5f81-403c-a589-1d02ca5984a5/scratchpad/review/`):
+Evidence files (all under `<scratch>/review/`):
 - `sheet_00.jpg` to `sheet_08.jpg`: 12 frames each, 1 fps. Labels are approximate (within 0.5 s).
 - `p_circle.jpg`, `p_cards.jpg`, `p_callout.jpg`, `p_link.jpg`, `p_spot.jpg`, `p_box.jpg`, `p_intro_stats.jpg`: full-resolution pairs.
 - `tr/t_<seconds>.jpg`: exact single frames.

@@ -3,7 +3,7 @@ usage: python spike_vt.py [--fmt png|jpeg] [--sub N] [--secs 3] [--out DIR]
 Read-only use of the repo: imports demo.py helpers, never writes into the repo.
 """
 import argparse, base64, json, os, sys, time
-REPO = "C:/Users/Abdullah Naseem/Desktop/Codes/ui-demo-video"
+REPO = "<codes>/ui-demo-video"
 sys.path.insert(0, REPO + "/scripts")
 import demo  # noqa: E402
 from playwright.sync_api import sync_playwright  # noqa: E402

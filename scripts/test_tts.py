@@ -8,13 +8,13 @@ assert tts._chunks("Hello. [pause 0.5] Next one [pause] end.") == [("Hello.", 0.
 assert tts.scene_text({"say": "Hi [pause 1] there."}, {"voices": {"a": {}}}) == "Hi there."
 
 # pronunciation maps back onto the written text
-text = "Open KeyHires and run SQL."
-spoken, spans = tts._pronounce(text, {"KeyHires": "Key Hires", "SQL": "sequel"})
-assert spoken == "Open Key Hires and run sequel.", spoken
+text = "Open PieCyfer and run SQL."
+spoken, spans = tts._pronounce(text, {"PieCyfer": "Pie Cyfer", "SQL": "sequel"})
+assert spoken == "Open Pie Cyfer and run sequel.", spoken
 st = [i * 0.1 for i in range(len(spoken))]; en = [s + 0.1 for s in st]
 ost, oen = tts._unmap(text, spans, st, en)
 assert len(ost) == len(text) and ost[text.index("and")] == st[spoken.index("and")]
-assert abs(ost[text.index("KeyHires")] - st[spoken.index("Key")]) < 1e-9
+assert abs(ost[text.index("PieCyfer")] - st[spoken.index("Pie")]) < 1e-9
 assert all(b >= a for a, b in zip(ost, ost[1:])), "timings must not go backwards"
 
 # word timings (STT heard "20" as "twenty", dropped "the") still land on every character, in order
