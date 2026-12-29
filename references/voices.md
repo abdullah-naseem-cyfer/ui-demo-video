@@ -2,12 +2,55 @@
 
 ## Providers
 
-| Provider | Key | Notes |
-|---|---|---|
-| `openrouter` (default) | `OPENROUTER_API_KEY` | `POST https://openrouter.ai/api/v1/audio/speech`. Models: `elevenlabs/eleven-multilingual-v2` (default, steady narration), `elevenlabs/eleven-v3` (more expressive, 5,000-char limit per line), `elevenlabs/eleven-v4`, `elevenlabs/eleven-v4-turbo` (no speed control). Premade voices work by name or ID. Voices cloned or designed in your own ElevenLabs account need your ElevenLabs key added to OpenRouter (BYOK). Billed per character; check the model page for the current price. |
-| `elevenlabs` | `ELEVENLABS_API_KEY` | Direct API. Same voices and models (use the underscore model names or let the script convert). Needed for `demo.py voices`. |
+Set `"provider"` on each voice. Voices with different providers can share one video, even one scene; clips are resampled to mono 44.1 kHz and loudness-normalised per scene at record time.
 
-Both return per-character timings, which the cues and captions depend on.
+| Provider | Key | Models / voices | Timings | Notes |
+|---|---|---|---|---|
+| `openrouter` (default) | `OPENROUTER_API_KEY` | `elevenlabs/eleven-multilingual-v2` (default), `elevenlabs/eleven-v3`, `elevenlabs/eleven-flash-v2.5`; non-ElevenLabs models such as `openai/gpt-4o-mini-tts` | Character (ElevenLabs models); word or none for others | One key for many vendors. Premade ElevenLabs voices work by ID; your own cloned voices need BYOK. For non-ElevenLabs models the script asks for word timings; set `"timestamps": false` on the voice if a model rejects that. Billed per character. |
+| `elevenlabs` | `ELEVENLABS_API_KEY` | Same voices and models (underscore names, or let the script convert) | Character | Direct API. Also powers the live `demo.py voices` list. |
+| `deepgram` | `DEEPGRAM_API_KEY` | Aura-2 voices, e.g. `aura-2-thalia-en` (put it in `"voice"`) | None, so it is aligned | Fast and cheap, a narrower range of emotion. No speed or style controls. |
+| `openai` | `OPENAI_API_KEY` | `gpt-4o-mini-tts-2025-12-15` (default); voices `marin`, `cedar`, `alloy`, `coral`, `nova`, `onyx`, `sage`… | None, so it is aligned | Steer tone with `"instructions"` ("calm, friendly product walkthrough"). Plain `gpt-4o-mini-tts` and `tts-1` shut down 2027-01-06. |
+
+```json
+"voices": {
+  "narrator": {"provider": "openrouter", "voice": "XrExE9yKIg1WjnnlVkGX", "speed": 0.97},
+  "client":   {"provider": "deepgram",   "voice": "aura-2-draco-en"},
+  "guide":    {"provider": "openai",     "voice": "marin", "instructions": "Warm, unhurried product walkthrough."}
+}
+```
+
+Missing keys stop the run with a message that says where to get one. HTTP 401 means a bad key, 402 means no credits, 429 means rate limited. 429 and 5xx errors are retried 3 times with backoff.
+
+## Alignment (providers without character timings)
+
+Cues and captions need a time for every character. Deepgram and OpenAI return audio only, so the script measures it afterwards. Set the top-level `"align"`:
+
+| Value | What it does |
+|---|---|
+| `"auto"` (default) | Deepgram if `DEEPGRAM_API_KEY` is set, else faster-whisper if installed, else estimate |
+| `"deepgram"` | Deepgram speech-to-text (nova-3) word times, fuzzy-matched to the script. About $0.004 a minute. |
+| `"whisper"` | Local `faster-whisper` (`pip install faster-whisper`; model from `WHISPER_MODEL`, default `base`) |
+| `"estimate"` | Spreads time by syllables, with pauses at punctuation. Prints a warning; cues can drift by a few hundred ms. |
+
+Word times are matched to your text even when the recogniser writes "20" for "twenty"; unmatched words are interpolated. Changing `align` re-voices.
+
+## Pronunciation
+
+Top-level `"pronounce"` rewrites whole words in the text sent to the voice only. Captions and cue phrases keep the written words, and the timings map back onto them.
+
+```json
+"pronounce": {"KeyHires": "Key Hires", "SQL": "sequel", "24/7": "twenty four seven", "ICP": "I C P"}
+```
+
+So you no longer need to spell numbers or acronyms out in `say`. Keys are case-sensitive and match whole words. `display` still works for caption-only rewrites. Changing `pronounce` re-voices every scene.
+
+## Pauses
+
+Put `[pause 0.5]` (seconds) or `[pause]` (0.6 s) in `say`. The marker is removed from the captions and the cue text; that much silence is inserted and later timings shift. Each pause splits the line into separate TTS calls, so use them at sentence boundaries. A pause at the very start of a line is ignored.
+
+```json
+"say": "Select twenty candidates. [pause 0.8] Now one click updates them all."
+```
 
 ## Premade voices (verified list)
 
@@ -34,6 +77,18 @@ Use the voice ID in `"voice"`. Run `demo.py voices` to see the current list for 
 | `SAz9YHcvj6GT2YYXdXww` | River | neutral | American | Relaxed, neutral |
 
 For other accents (Indian, Irish, Scottish, South African, regional US, and so on), pick a voice from the ElevenLabs Voice Library, add it to your account, then use its voice ID. Library voices need the `elevenlabs` provider or BYOK on OpenRouter.
+
+Deepgram Aura-2 accents: American (thalia, andromeda, helena, luna, asteria, apollo, arcas, aries, orpheus, zeus), British (`aura-2-pandora-en` f, `aura-2-draco-en` m), Australian (`aura-2-theia-en` f, `aura-2-hyperion-en` m), Filipino (`aura-2-amalthea-en` f), plus Spanish, French and German voices. Run `demo.py voices` for the full list.
+
+## Recommended picks
+
+| Use | Voice |
+|---|---|
+| Default client demo narrator | Matilda (ElevenLabs, via `openrouter`) |
+| British narrator | Daniel or Alice (ElevenLabs); `aura-2-draco-en` on a budget |
+| Second voice for a dialogue | Jessica or Chris (ElevenLabs), or a Deepgram voice of the other gender |
+| Cheapest drafts | Deepgram Aura-2 with `"align": "deepgram"` |
+| Tone you describe in words | OpenAI `marin` / `cedar` with `instructions` |
 
 ## Several voices in one video
 
