@@ -1,0 +1,119 @@
+{
+  "title": "Acme Orders: shipping a day's orders in one pass",
+  "output": "out/Acme-Orders-Demo.mp4",
+
+  "target": {
+    "file": "app/index.html",
+    "start": "#/old",
+    "viewport": [1440, 900],
+    "ready": "document.body.dataset.loaded === '1'"
+  },
+
+  "voices": {
+    "narrator": { "voice": "XrExE9yKIg1WjnnlVkGX", "speed": 0.97 },
+    "customer": { "voice": "IKne3meq5aSn9XLyUdCD", "speed": 1.0 }
+  },
+  "default_voice": "narrator",
+
+  "theme": { "accent": "#4f46e5", "bg1": "#312e81", "bg2": "#1e1b4b", "bg3": "#0f0d2e", "card": "#1e1b4b", "card-hi": "#a5b4fc", "card-soft": "#c7d2fe", "alert": "#fbbf24" },
+  "chips": {
+    "before": { "label": "Today", "color": "#64748b" },
+    "after": { "label": "New design", "color": "#4f46e5" }
+  },
+  "display": { "twenty": "20", "five": "5", "four": "4", "one screen": "1 screen", "Five": "5" },
+
+  "scenes": [
+    {
+      "id": "open",
+      "title": "Shipping orders today",
+      "say": "Every morning, Jordan's team ships the orders that came in overnight. For each one, they open the order, change the status, save, and go back to the list. Five orders … twenty clicks.",
+      "setup": [
+        { "chip": null },
+        { "card": { "title": "Shipping one order today", "subtitle": "Acme Orders, fulfilment team", "steps": ["Open the order", "Change the status", "Save", "Back to the list"], "big": "× 5 orders = 20 clicks" } }
+      ],
+      "cues": [
+        ["open the order", { "reveal": "step:0" }],
+        ["change the status", { "reveal": "step:1" }],
+        ["save", { "reveal": "step:2" }],
+        ["go back", { "reveal": "step:3" }],
+        ["Five orders", { "reveal": "big" }]
+      ]
+    },
+    {
+      "id": "before",
+      "title": "Today's screen",
+      "say": "Here's the screen they use now. It's clear, and nobody needs training on it. But shipping happens one order at a time. Edit, pick Shipped from the list, save, and you're back at the top, looking for the next one.",
+      "setup": [
+        { "go": "#/old" },
+        { "show": "app" },
+        { "chip": "before" },
+        { "cursor": [900, 260] }
+      ],
+      "cues": [
+        ["one order at a time", { "move": "label:Edit order 1048", "ms": 650 }],
+        ["Edit,", { "click": "label:Edit order 1048" }],
+        ["pick Shipped", [{ "zoom": "css:#old-status", "scale": 1.6, "ms": 800 }, { "moveclick": "css:#old-status", "after": 250 }]],
+        ["from the list", { "js": "(document.getElementById('app').contentDocument.getElementById('old-status').value='shipped','ok')" }],
+        ["save,", [{ "unzoom": true, "ms": 600 }, { "moveclick": "Save changes", "after": 350 }]],
+        ["looking for the next one", { "move": "label:Edit order 1047", "ms": 600 }]
+      ]
+    },
+    {
+      "id": "after",
+      "title": "Ship them together",
+      "lines": [
+        { "voice": "customer", "say": "Can't I just ship everything that's ready in one go?" },
+        { "say": "Now you can. Pick Ready to ship, tick the box at the top, and the actions appear at the bottom. Mark shipped, confirm once, and all five go out together, with an email to each customer." }
+      ],
+      "setup": [
+        { "go": "#/new" },
+        { "show": "app" },
+        { "chip": "after" },
+        { "cursor": [700, 420] }
+      ],
+      "cues": [
+        ["Pick Ready to ship", { "moveclick": "has:Ready to ship", "ms": 550 }],
+        ["tick the box", { "moveclick": "label:Select all", "ms": 600 }],
+        ["the actions appear", { "zoom": "css:#bulk", "scale": 1.5, "ms": 800 }],
+        ["Mark shipped", { "moveclick": "css:#bulk .go", "ms": 450 }],
+        ["confirm once", [{ "unzoom": true, "ms": 600 }, { "moveclick": "css:.modal .btn.primary", "after": 400, "ms": 500 }]],
+        ["all five go out", { "tag": "20 clicks → 4" }],
+        ["an email to each", { "zoom": "css:#toast", "scale": 1.5, "ms": 700 }]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "panel",
+      "title": "Details without leaving the list",
+      "say": "To check an order first, click its row. The items, the address and the payment history open on the side, and the list stays exactly where you left it.",
+      "setup": [
+        { "go": "#/new" },
+        { "show": "app" },
+        { "chip": "after" },
+        { "tag": null },
+        { "cursor": [700, 300] }
+      ],
+      "cues": [
+        ["click its row", { "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)", "ms": 550 }],
+        ["The items", { "zoom": "css:#panel", "scale": 1.4, "ms": 900 }],
+        ["the list stays", [{ "unzoom": true, "ms": 700 }, { "move": "css:tbody tr:nth-child(5) td:nth-child(3)", "after": 300, "ms": 600 }]]
+      ]
+    },
+    {
+      "id": "close",
+      "title": "The result",
+      "say": "Shipping five orders went from twenty clicks to four, on one screen. If this matches how your team works, tell us, and we'll build it into the next release.",
+      "setup": [
+        { "chip": null },
+        { "tag": null },
+        { "card": { "title": "Shipping a morning's orders", "stats": [["20 → 4", "clicks for five orders"], ["4 → 1", "screens"], ["0", "trips back to the list"]] } }
+      ],
+      "cues": [
+        ["twenty clicks to four", { "reveal": "stat:0" }],
+        ["one screen", { "reveal": "stat:1" }],
+        ["tell us", { "reveal": "stat:2" }]
+      ],
+      "tail": 1.4
+    }
+  ]
+}
