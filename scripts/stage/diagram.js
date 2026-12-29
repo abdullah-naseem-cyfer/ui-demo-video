@@ -202,6 +202,7 @@ D.diagram = function (spec, o = {}) {
   const mode = o.mode || 'build';
   if (typeof spec === 'string') {
     const url = media(spec), isJson = /\.json(\?|$)/i.test(spec);
+    if (/^(https?:|data:|\/\/)/i.test(spec)) { console.warn('DEMO err:diagram files must come from the storyboard folder'); return 'err:diagram source must be a local media path'; }
     D.card(`<div class="dg${isJson ? '' : ' ext'}">${head(o.title, o.subtitle)}<div class="dg-body"><div class="dg-pane"><div class="dg-area"></div></div></div></div>`);
     const root = $('card').querySelector('.dg');
     G = {root, panes: []};
@@ -210,6 +211,14 @@ D.diagram = function (spec, o = {}) {
       if (isJson) { const s = JSON.parse(text); root.remove(); G.pending = null; D.diagram(s, o); return; }
       const doc = new DOMParser().parseFromString(text, 'image/svg+xml'), src = doc.querySelector('svg');
       if (!src) throw new Error('no <svg> in ' + spec);
+      // Imported SVGs are data, not code: drop scripts, embedded HTML, animation elements that can retarget links, event handlers and external links.
+      src.querySelectorAll('script,foreignObject,iframe,object,embed,set,animate,animateMotion,animateTransform,handler,listener').forEach(e => e.remove());
+      src.querySelectorAll('*').forEach(e => [...e.attributes].forEach(a => {
+        const n = a.name.toLowerCase(), v = a.value.trim().toLowerCase();
+        if (n.startsWith('on')) e.removeAttribute(a.name);
+        else if ((n === 'href' || n === 'xlink:href') && !(v.startsWith('#') || /^data:image\/(png|jpe?g|gif|webp);/.test(v))) e.removeAttribute(a.name);
+        else if (n === 'style' && /url\(\s*['"]?(?!#)/.test(v)) e.removeAttribute(a.name);
+      }));
       const svg = document.importNode(src, true);
       if (!svg.getAttribute('viewBox') && svg.getAttribute('width')) svg.setAttribute('viewBox', `0 0 ${parseFloat(svg.getAttribute('width'))} ${parseFloat(svg.getAttribute('height'))}`);
       svg.removeAttribute('width'); svg.removeAttribute('height'); svg.classList.add('dg-ext-svg');

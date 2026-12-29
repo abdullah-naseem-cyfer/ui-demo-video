@@ -5,12 +5,15 @@ See references/assembly.md for every storyboard key. Entry point: join(cfg, FF, 
 """
 import json, os, re, subprocess
 import tts
+from safepath import asset_path
 
 FPS = 30
 # Friendly name -> ffmpeg xfade transition. "cut" is a hard cut (concat, no overlap).
-# Any other xfade name (e.g. "circleopen", "slideup") is passed through as-is.
+# Other ffmpeg xfade names in ALLOWED (e.g. "circleopen", "slideup") are passed through; anything else is rejected.
 XFADE = {"fade": "fade", "dip": "fadeblack", "dip-white": "fadewhite", "slide": "slideleft",
          "wipe": "wipeleft", "zoom": "zoomin", "smooth": "smoothleft"}
+ALLOWED = set(XFADE.values()) | {"cut", "fadegrays", "fadefast", "fadeslow", "wiperight", "wipeup", "wipedown", "slideright", "slideup", "slidedown",
+           "smoothright", "smoothup", "smoothdown", "circleopen", "circleclose", "circlecrop", "rectcrop", "distance", "dissolve", "pixelize", "radial", "hblur"}
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080)}
 SCALE = {"1080p": 1, "1440p": 4 / 3, "4k": 2}
 FONTS = {"light": ["segoeuil.ttf", "HelveticaNeue-Light.otf", "Inter-Light.ttf", "DejaVuSans-ExtraLight.ttf", "DejaVuSans.ttf", "arial.ttf"],
@@ -78,7 +81,7 @@ def card_png(cfg, card, path):
     title = wrap(d, card.get("title", ""), ft, W - 2 * M)
     sub = wrap(d, card.get("subtitle", ""), fs, W - 2 * M)
     y = (H - (len(title) * 112 + (28 + len(sub) * 56 if sub else 0))) // 2 + 20
-    lp = os.path.join(cfg["_dir"], card["logo"]) if card.get("logo") else None
+    lp = asset_path(cfg, card["logo"]) if card.get("logo") else None
     if lp and os.path.exists(lp):
         lg = Image.open(lp).convert("RGBA"); lg.thumbnail((360, 96))
         im.paste(lg, (M, y - 60 - lg.height), lg)
@@ -130,6 +133,8 @@ def plan(cfg, scene, FF, segs):
     for i, (p, title, sid, src) in enumerate(clips):
         d = tts.duration(FF, p)
         kind = src.get("transition", dflt) if i else "cut"
+        if kind not in XFADE and kind not in ALLOWED:
+            raise SystemExit(f"Unknown transition {kind!r}. Use one of: {', '.join(sorted(set(XFADE) | ALLOWED))}")
         sec = 0.0 if kind == "cut" else min(src.get("transition_ms", dms) / 1000, 0.45 * d, 0.45 * out[-1][1])
         if sec < 0.04:
             kind, sec = "cut", 0.0
@@ -210,7 +215,7 @@ def join(cfg, FF, LEAD, scene, timings, captions):
 
     mus = cfg.get("music")
     if mus:
-        mf = os.path.join(cfg["_dir"], mus["file"])
+        mf = asset_path(cfg, mus["file"])
         if not os.path.exists(mf):
             raise SystemExit(f"music file not found: {mf}")
         k = inputs.count("-i"); inputs += ["-stream_loop", "-1", "-i", mf]
@@ -229,7 +234,7 @@ def join(cfg, FF, LEAD, scene, timings, captions):
         for kind in sorted({k for k, t in ev}):
             f = sf.get(f"{kind}_file")
             sources[kind] = inputs.count("-i")
-            inputs += ["-i", os.path.join(cfg["_dir"], f)] if f else ["-f", "lavfi", "-i", SFX[kind]]
+            inputs += ["-i", asset_path(cfg, f, must_exist=True)] if f else ["-f", "lavfi", "-i", SFX[kind]]
         parts = []
         for kind, idx in sources.items():
             ts = [t for k, t in ev if k == kind]
