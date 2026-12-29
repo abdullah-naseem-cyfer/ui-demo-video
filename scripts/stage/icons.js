@@ -81,10 +81,16 @@ const I = {
   bot: r(4, 8, 16, 12) + p('M12 8V4H8', 'M2 14h2M20 14h2M15 13v2M9 13v2'),
   'arrow-right': p('M5 12h14', 'm12 5 7 7-7 7'),
   plus: p('M5 12h14M12 5v14'),
+  'folder-open': p('m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2'),
+  save: p('M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z', 'M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7', 'M7 3v4a1 1 0 0 0 1 1h7'),
+  'corner-up-left': p('M9 14 4 9l5-5', 'M20 20v-7a4 4 0 0 0-4-4H4'),
+  'check-square': r(3, 3, 18, 18) + p('m9 12 2 2 4-4'),
+  'mail-check': p('M22 13V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v12c0 1.1.9 2 2 2h8', 'm22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7', 'm16 19 2 2 4-4'),
+  repeat: p('m17 2 4 4-4 4', 'M3 11v-1a4 4 0 0 1 4-4h14', 'm7 22-4-4 4-4', 'M21 13v1a4 4 0 0 1-4 4H3'),
   home: p('M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8', 'M3 10a2 2 0 0 1 .71-1.53l7-6a2 2 0 0 1 2.58 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z'),
 };
 const A = {package: 'box', 'credit-card': 'card', invoice: 'document', file: 'document', doc: 'document', ai: 'sparkle', sparkles: 'sparkle', money: 'dollar',
-  'mouse-pointer': 'cursor', chart: 'chart-bar', email: 'mail', chat: 'message', warning: 'alert', cross: 'x', cog: 'settings', api: 'code', person: 'user', company: 'building', shop: 'store'};
+  'mouse-pointer': 'cursor', chart: 'chart-bar', email: 'mail', chat: 'message', warning: 'alert', cross: 'x', cog: 'settings', api: 'code', person: 'user', company: 'building', shop: 'store', 'refresh-cw': 'refresh', 'rotate-cw': 'refresh', 'square-check': 'check-square'};
 for (const k in A) I[k] = I[A[k]];
 window.DICONS = I;
 window.DICON = (name, size = 24) => I[name] ? `<svg class="dicon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[name]}</svg>` : '';
