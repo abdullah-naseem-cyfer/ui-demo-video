@@ -85,6 +85,9 @@ function layout(spec, dirDefault) {
         if (LR) { p1 = [a.cx, a.cy + a.H / 2]; tip = [b.cx, b.cy + b.H / 2]; d = [0, -1]; const dip = y1 + 70; y1 = Math.max(y1, dip); c1 = [p1[0], dip]; c2 = [tip[0], dip]; }
         else { p1 = [a.cx + a.W / 2, a.cy]; tip = [b.cx + b.W / 2, b.cy]; d = [-1, 0]; const dip = x1 + 80; x1 = Math.max(x1, dip); c1 = [dip, p1[1]]; c2 = [dip, tip[1]]; }
       }
+    } else if (b.layer - a.layer > 1) {   // skips a layer: arc over the top (LR) or round the left (TB) so it never crosses a node
+      if (LR) { p1 = [a.cx, a.cy - a.H / 2]; tip = [b.cx, b.cy - b.H / 2]; d = [0, 1]; const dip = Math.min(a.cy - a.H / 2, b.cy - b.H / 2) - 90; y0 = Math.min(y0, dip + 20); c1 = [p1[0], dip]; c2 = [tip[0], dip]; }
+      else { p1 = [a.cx - a.W / 2, a.cy]; tip = [b.cx - b.W / 2, b.cy]; d = [1, 0]; const dip = Math.min(a.cx - a.W / 2, b.cx - b.W / 2) - 100; x0 = Math.min(x0, dip + 20); c1 = [dip, p1[1]]; c2 = [dip, tip[1]]; }
     } else if (LR) { p1 = [a.cx + a.W / 2, a.cy]; tip = [b.cx - b.W / 2, b.cy]; d = [1, 0]; }
     else { p1 = [a.cx, a.cy + a.H / 2]; tip = [b.cx, b.cy - b.H / 2]; d = [0, 1]; }
     const p2 = [tip[0] - d[0] * AH, tip[1] - d[1] * AH];
