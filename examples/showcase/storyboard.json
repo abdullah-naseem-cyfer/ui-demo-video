@@ -664,5 +664,9 @@
   "gif_range": [
     44,
     58
-  ]
+  ],
+  "credits": {
+    "preset": "piecyfer",
+    "style": "minimal"
+  }
 }
