@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="user-journey-title user-journey-desc">
+  <title id="user-journey-title">From sign-up to first shared report</title>
+  <desc id="user-journey-desc">Five-stage onboarding journey with an optional invite step.</desc>
+  <style>
+    /* Theme-aware: inline the SVG and these pick up the storyboard theme vars; as an img the fallbacks (midnight) apply. */
+    .t-title{font:400 48px var(--font-display,'Instrument Serif'),Georgia,serif;fill:var(--card-ink,#f5f7fa)}
+    .t-eyebrow{font:500 16px 'Geist Mono',ui-monospace,monospace;letter-spacing:.18em;fill:var(--card-soft,#b4c8dd)}
+    .t-name{font:600 26px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-ink,#f5f7fa)}
+    .t-sub{font:400 18px 'Geist Mono',ui-monospace,monospace;fill:var(--card-soft,#b4c8dd)}
+    .t-edge{font:500 15px 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;fill:var(--card-soft,#b4c8dd)}
+    .t-big{font:600 64px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-hi,#8fd3ff)}
+    .box{fill:var(--card-ink,#f5f7fa);fill-opacity:.05;stroke:var(--card-soft,#b4c8dd);stroke-width:1.5}
+    .is-focal .box{fill:var(--accent,#0e7c86);fill-opacity:.18;stroke:var(--accent,#0e7c86);stroke-width:2.5}
+    .is-muted{opacity:.55}
+    .is-note .box{stroke-dasharray:6 4;fill-opacity:.02}
+    .mask{fill:var(--card,#0a2540)}
+    .edge{fill:none;stroke:var(--card-soft,#b4c8dd);stroke-width:2}
+    .edge.is-focal{stroke:var(--accent,#0e7c86);stroke-width:3}
+    .mk{fill:var(--card-soft,#b4c8dd)} .mk-a{fill:var(--accent,#0e7c86)}
+    .bar{fill:var(--card-ink,#f5f7fa);fill-opacity:.10} .bar.is-focal{fill:var(--accent,#0e7c86);fill-opacity:1}
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk" points="0 0, 10 4, 0 8"/></marker>
+    <marker id="arrow-accent" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk-a" points="0 0, 10 4, 0 8"/></marker>
+  </defs>
+  <text id="title" class="t-eyebrow" x="80" y="88">USER JOURNEY</text>
+  <text class="t-title" x="80" y="148">From sign-up to first shared report</text>
+  <g id="n-start" class="node k-start " data-step="1"><rect class="box" x="128" y="380" width="200" height="104" rx="52"/><text class="t-name" x="228" y="441" text-anchor="middle">Sign up</text></g>
+  <g id="n-connect" class="node k-step " data-step="2"><rect class="box" x="384" y="380" width="240" height="104" rx="8"/><text class="t-name" x="504" y="428" text-anchor="middle">Connect data</text><text class="t-sub" x="504" y="458" text-anchor="middle">~2 min</text></g>
+  <g id="n-invite" class="node k-step " data-step="3"><rect class="box" x="680" y="380" width="240" height="104" rx="8"/><text class="t-name" x="800" y="428" text-anchor="middle">Invite team</text><text class="t-sub" x="800" y="458" text-anchor="middle">optional</text></g>
+  <g id="n-report" class="node k-step is-focal" data-step="4"><rect class="box" x="976" y="380" width="240" height="104" rx="8"/><text class="t-name" x="1096" y="428" text-anchor="middle">First report</text><text class="t-sub" x="1096" y="458" text-anchor="middle">aha moment</text></g>
+  <g id="n-share" class="node k-end " data-step="5"><rect class="box" x="1272" y="380" width="200" height="104" rx="52"/><text class="t-name" x="1372" y="441" text-anchor="middle">Share</text></g>
+  <g id="e-start-connect" class="edge-g" data-step="2"><path class="edge" d="M328,432 L380,432" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="e-connect-invite" class="edge-g" data-step="3"><path class="edge" d="M624,432 L676,432" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="e-invite-report" class="edge-g" data-step="4"><path class="edge is-focal" d="M920,432 L972,432" pathLength="1" marker-end="url(#arrow-accent)"/></g>
+  <g id="e-report-share" class="edge-g" data-step="5"><path class="edge" d="M1216,432 L1268,432" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="e-connect-report" class="edge-g" data-step="4"><path class="edge" d="M504,484 L504,568 Q504,576 512,576 L1088,576 Q1096,576 1096,568 L1096,488" pathLength="1" marker-end="url(#arrow)"/><rect class="mask" x="732" y="530" width="137" height="24"/><text class="t-edge" x="800" y="548" text-anchor="middle">SKIP INVITE</text></g>
+</svg>

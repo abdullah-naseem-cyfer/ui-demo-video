@@ -1,0 +1,53 @@
+{
+  "title": "From sign-up to first shared report",
+  "direction": "LR",
+  "nodes": [
+    {
+      "id": "start",
+      "label": "Sign up",
+      "kind": "start"
+    },
+    {
+      "id": "connect",
+      "label": "Connect data",
+      "kind": "step"
+    },
+    {
+      "id": "invite",
+      "label": "Invite team",
+      "kind": "step"
+    },
+    {
+      "id": "report",
+      "label": "First report",
+      "kind": "step"
+    },
+    {
+      "id": "share",
+      "label": "Share",
+      "kind": "end"
+    }
+  ],
+  "edges": [
+    [
+      "start",
+      "connect"
+    ],
+    [
+      "connect",
+      "invite"
+    ],
+    [
+      "invite",
+      "report"
+    ],
+    [
+      "report",
+      "share"
+    ],
+    [
+      "connect",
+      "report"
+    ]
+  ]
+}

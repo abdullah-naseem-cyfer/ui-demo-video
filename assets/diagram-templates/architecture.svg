@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="architecture-title architecture-desc">
+  <title id="architecture-title">How the pieces fit</title>
+  <desc id="architecture-desc">A browser talks to a web app and API, which writes to a database and a job queue.</desc>
+  <style>
+    /* Theme-aware: inline the SVG and these pick up the storyboard theme vars; as an img the fallbacks (midnight) apply. */
+    .t-title{font:400 48px var(--font-display,'Instrument Serif'),Georgia,serif;fill:var(--card-ink,#f5f7fa)}
+    .t-eyebrow{font:500 16px 'Geist Mono',ui-monospace,monospace;letter-spacing:.18em;fill:var(--card-soft,#b4c8dd)}
+    .t-name{font:600 26px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-ink,#f5f7fa)}
+    .t-sub{font:400 18px 'Geist Mono',ui-monospace,monospace;fill:var(--card-soft,#b4c8dd)}
+    .t-edge{font:500 15px 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;fill:var(--card-soft,#b4c8dd)}
+    .t-big{font:600 64px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-hi,#8fd3ff)}
+    .box{fill:var(--card-ink,#f5f7fa);fill-opacity:.05;stroke:var(--card-soft,#b4c8dd);stroke-width:1.5}
+    .is-focal .box{fill:var(--accent,#0e7c86);fill-opacity:.18;stroke:var(--accent,#0e7c86);stroke-width:2.5}
+    .is-muted{opacity:.55}
+    .is-note .box{stroke-dasharray:6 4;fill-opacity:.02}
+    .mask{fill:var(--card,#0a2540)}
+    .edge{fill:none;stroke:var(--card-soft,#b4c8dd);stroke-width:2}
+    .edge.is-focal{stroke:var(--accent,#0e7c86);stroke-width:3}
+    .mk{fill:var(--card-soft,#b4c8dd)} .mk-a{fill:var(--accent,#0e7c86)}
+    .bar{fill:var(--card-ink,#f5f7fa);fill-opacity:.10} .bar.is-focal{fill:var(--accent,#0e7c86);fill-opacity:1}
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk" points="0 0, 10 4, 0 8"/></marker>
+    <marker id="arrow-accent" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk-a" points="0 0, 10 4, 0 8"/></marker>
+  </defs>
+  <text id="title" class="t-eyebrow" x="80" y="88">ARCHITECTURE</text>
+  <text class="t-title" x="80" y="148">How the pieces fit</text>
+  <g id="n-browser" class="node k-step " data-step="1"><rect class="box" x="80" y="420" width="220" height="104" rx="8"/><text class="t-name" x="190" y="468" text-anchor="middle">Browser</text><text class="t-sub" x="190" y="498" text-anchor="middle">client</text></g>
+  <g id="n-web" class="node k-step " data-step="2"><rect class="box" x="360" y="420" width="240" height="104" rx="8"/><text class="t-name" x="480" y="468" text-anchor="middle">Web app</text><text class="t-sub" x="480" y="498" text-anchor="middle">Next.js</text></g>
+  <g id="n-api" class="node k-step is-focal" data-step="3"><rect class="box" x="660" y="420" width="240" height="104" rx="8"/><text class="t-name" x="780" y="468" text-anchor="middle">API</text><text class="t-sub" x="780" y="498" text-anchor="middle">REST · auth</text></g>
+  <g id="n-db" class="node k-step " data-step="4"><rect class="box" x="1000" y="260" width="240" height="104" rx="8"/><text class="t-name" x="1120" y="308" text-anchor="middle">Database</text><text class="t-sub" x="1120" y="338" text-anchor="middle">Postgres</text></g>
+  <g id="n-queue" class="node k-step " data-step="5"><rect class="box" x="1000" y="580" width="240" height="104" rx="8"/><text class="t-name" x="1120" y="628" text-anchor="middle">Queue</text><text class="t-sub" x="1120" y="658" text-anchor="middle">jobs</text></g>
+  <g id="n-worker" class="node k-step " data-step="6"><rect class="box" x="1300" y="580" width="220" height="104" rx="8"/><text class="t-name" x="1410" y="628" text-anchor="middle">Worker</text><text class="t-sub" x="1410" y="658" text-anchor="middle">async</text></g>
+  <g id="n-pay" class="node k-note  is-note" data-step="7"><rect class="box" x="1300" y="260" width="220" height="104" rx="8"/><text class="t-name" x="1410" y="308" text-anchor="middle">Payments</text><text class="t-sub" x="1410" y="338" text-anchor="middle">external</text></g>
+  <g id="e-browser-web" class="edge-g" data-step="2"><path class="edge" d="M300,472 L356,472" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="e-web-api" class="edge-g" data-step="3"><path class="edge is-focal" d="M600,472 L656,472" pathLength="1" marker-end="url(#arrow-accent)"/></g>
+  <g id="e-api-db" class="edge-g" data-step="4"><path class="edge" d="M900,452 L942,452 Q950,452 950,444 L950,320 Q950,312 958,312 L996,312" pathLength="1" marker-end="url(#arrow)"/><rect class="mask" x="893" y="372" width="49" height="24"/><text class="t-edge" x="917" y="390" text-anchor="middle">SQL</text></g>
+  <g id="e-api-queue" class="edge-g" data-step="5"><path class="edge" d="M900,492 L942,492 Q950,492 950,500 L950,624 Q950,632 958,632 L996,632" pathLength="1" marker-end="url(#arrow)"/><rect class="mask" x="849" y="552" width="93" height="24"/><text class="t-edge" x="895" y="570" text-anchor="middle">ENQUEUE</text></g>
+  <g id="e-queue-worker" class="edge-g" data-step="6"><path class="edge" d="M1240,632 L1296,632" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="e-db-pay" class="edge-g" data-step="7"><path class="edge" stroke-dasharray="6 4" d="M1240,312 L1296,312" pathLength="1" marker-end="url(#arrow)"/></g>
+</svg>

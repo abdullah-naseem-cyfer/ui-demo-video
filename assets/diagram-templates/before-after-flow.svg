@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" role="img" aria-labelledby="before-after-flow-title before-after-flow-desc">
+  <title id="before-after-flow-title">Logging a call: 6 steps → 2</title>
+  <desc id="before-after-flow-desc">Today's six-step call logging flow compared with the new two-step flow.</desc>
+  <style>
+    /* Theme-aware: inline the SVG and these pick up the storyboard theme vars; as an img the fallbacks (midnight) apply. */
+    .t-title{font:400 48px var(--font-display,'Instrument Serif'),Georgia,serif;fill:var(--card-ink,#f5f7fa)}
+    .t-eyebrow{font:500 16px 'Geist Mono',ui-monospace,monospace;letter-spacing:.18em;fill:var(--card-soft,#b4c8dd)}
+    .t-name{font:600 26px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-ink,#f5f7fa)}
+    .t-sub{font:400 18px 'Geist Mono',ui-monospace,monospace;fill:var(--card-soft,#b4c8dd)}
+    .t-edge{font:500 15px 'Geist Mono',ui-monospace,monospace;letter-spacing:.06em;fill:var(--card-soft,#b4c8dd)}
+    .t-big{font:600 64px var(--font,'Geist'),system-ui,sans-serif;fill:var(--card-hi,#8fd3ff)}
+    .box{fill:var(--card-ink,#f5f7fa);fill-opacity:.05;stroke:var(--card-soft,#b4c8dd);stroke-width:1.5}
+    .is-focal .box{fill:var(--accent,#0e7c86);fill-opacity:.18;stroke:var(--accent,#0e7c86);stroke-width:2.5}
+    .is-muted{opacity:.55}
+    .is-note .box{stroke-dasharray:6 4;fill-opacity:.02}
+    .mask{fill:var(--card,#0a2540)}
+    .edge{fill:none;stroke:var(--card-soft,#b4c8dd);stroke-width:2}
+    .edge.is-focal{stroke:var(--accent,#0e7c86);stroke-width:3}
+    .mk{fill:var(--card-soft,#b4c8dd)} .mk-a{fill:var(--accent,#0e7c86)}
+    .bar{fill:var(--card-ink,#f5f7fa);fill-opacity:.10} .bar.is-focal{fill:var(--accent,#0e7c86);fill-opacity:1}
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk" points="0 0, 10 4, 0 8"/></marker>
+    <marker id="arrow-accent" markerWidth="10" markerHeight="8" refX="9" refY="4" orient="auto"><polygon class="mk-a" points="0 0, 10 4, 0 8"/></marker>
+  </defs>
+  <text id="title" class="t-eyebrow" x="80" y="88">BEFORE / AFTER</text>
+  <text class="t-title" x="80" y="148">Logging a call: 6 steps → 2</text>
+  <text class="t-eyebrow" x="80" y="268">TODAY · 6 STEPS</text>
+  <g id="n-old1" class="node k-step is-muted" data-step="1"><rect class="box" x="56" y="300" width="208" height="88" rx="8"/><text class="t-name" x="160" y="353" text-anchor="middle">Open contact</text></g>
+  <g id="n-old2" class="node k-step is-muted" data-step="1"><rect class="box" x="312" y="300" width="208" height="88" rx="8"/><text class="t-name" x="416" y="353" text-anchor="middle">Activity tab</text></g>
+  <g id="e-old1-old2" class="edge-g" data-step="1"><path class="edge" d="M264,344 L308,344" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="n-old3" class="node k-step is-muted" data-step="1"><rect class="box" x="568" y="300" width="208" height="88" rx="8"/><text class="t-name" x="672" y="353" text-anchor="middle">New activity</text></g>
+  <g id="e-old2-old3" class="edge-g" data-step="1"><path class="edge" d="M520,344 L564,344" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="n-old4" class="node k-step is-muted" data-step="1"><rect class="box" x="824" y="300" width="208" height="88" rx="8"/><text class="t-name" x="928" y="353" text-anchor="middle">Fill 9 fields</text></g>
+  <g id="e-old3-old4" class="edge-g" data-step="1"><path class="edge" d="M776,344 L820,344" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="n-old5" class="node k-step is-muted" data-step="1"><rect class="box" x="1080" y="300" width="208" height="88" rx="8"/><text class="t-name" x="1184" y="353" text-anchor="middle">Save</text></g>
+  <g id="e-old4-old5" class="edge-g" data-step="1"><path class="edge" d="M1032,344 L1076,344" pathLength="1" marker-end="url(#arrow)"/></g>
+  <g id="n-old6" class="node k-step is-muted" data-step="1"><rect class="box" x="1336" y="300" width="208" height="88" rx="8"/><text class="t-name" x="1440" y="353" text-anchor="middle">Update status</text></g>
+  <g id="e-old5-old6" class="edge-g" data-step="1"><path class="edge" d="M1288,344 L1332,344" pathLength="1" marker-end="url(#arrow)"/></g>
+  <text class="t-eyebrow" x="80" y="548">NEW · 2 STEPS</text>
+  <g id="n-new1" class="node k-step is-focal" data-step="2"><rect class="box" x="392" y="580" width="360" height="120" rx="8"/><text class="t-name" x="572" y="636" text-anchor="middle">Log call</text><text class="t-sub" x="572" y="666" text-anchor="middle">one inline panel</text></g>
+  <g id="n-new2" class="node k-end is-focal" data-step="3"><rect class="box" x="848" y="580" width="360" height="120" rx="60"/><text class="t-name" x="1028" y="636" text-anchor="middle">Done</text><text class="t-sub" x="1028" y="666" text-anchor="middle">status set for you</text></g>
+  <g id="e-new1-new2" class="edge-g" data-step="3"><path class="edge is-focal" d="M752,640 L844,640" pathLength="1" marker-end="url(#arrow-accent)"/></g>
+  <text id="delta" class="t-big" x="1520" y="664" text-anchor="end" data-step="4">6 → 2</text>
+</svg>
