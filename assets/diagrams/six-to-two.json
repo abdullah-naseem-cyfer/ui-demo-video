@@ -1,0 +1,25 @@
+{
+  "title": "Adding a candidate to a project",
+  "subtitle": "Six steps today, two in the new design",
+  "compare": [
+    {
+      "numbered": true,
+      "nodes": [
+        {"id": "open", "label": "Open contact"},
+        {"id": "copy", "label": "Copy the name"},
+        {"id": "proj", "label": "Open the project"},
+        {"id": "search", "label": "Search again"},
+        {"id": "add", "label": "Add candidate"},
+        {"id": "status", "label": "Set the status"}
+      ]
+    },
+    {
+      "numbered": true,
+      "nodes": [
+        {"id": "select", "label": "Select rows", "sub": "in the pipeline"},
+        {"id": "bulk", "label": "Add to project", "sub": "status included"}
+      ]
+    }
+  ],
+  "labels": ["Today · 6 steps", "New design · 2 steps"]
+}

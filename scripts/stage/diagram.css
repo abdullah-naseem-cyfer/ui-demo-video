@@ -1,0 +1,97 @@
+/* Animated diagrams (diagram.js). Colours come from the theme vars so diagrams match the cards. */
+.dg{position:absolute;inset:0;display:flex;flex-direction:column;padding:64px 88px 84px;color:var(--card-ink);transform-origin:0 0}
+.dg-head{margin-bottom:26px}
+.dg-head h2{font-weight:300;font-size:52px;letter-spacing:-.02em;line-height:1.05;margin:0;opacity:0;transform:translateY(10px);animation:dgin .6s cubic-bezier(.22,1,.36,1) forwards}
+.dg-head p{font-size:26px;color:var(--card-soft);margin:10px 0 0;opacity:0;animation:dgin .6s .12s cubic-bezier(.22,1,.36,1) forwards}
+.dg-body{flex:1;min-height:0;display:flex;gap:56px}
+.dg-pane{flex:1;min-width:0;display:flex;flex-direction:column}
+.dg-pane+.dg-pane{border-left:1px solid color-mix(in srgb,var(--card-ink) 14%,transparent);padding-left:56px}
+.dg-chip{align-self:flex-start;font:600 22px/1 var(--font),sans-serif;padding:10px 18px;border-radius:999px;margin-bottom:18px;background:color-mix(in srgb,var(--card-ink) 14%,transparent);color:var(--card-ink)}
+.dg-pane[data-side=right] .dg-chip{background:var(--accent);color:#fff}
+.dg-area{flex:1;min-height:0;display:flex;align-items:center;justify-content:center}
+.dg svg{overflow:visible;display:block}
+.dg text{font-family:var(--font),system-ui,sans-serif;fill:var(--card-ink)}
+@keyframes dgin{to{opacity:1;transform:none}}
+
+/* nodes: outer <g> holds position, .in holds the entrance motion */
+.dn .in{opacity:0;transform:translateY(12px) scale(.96);transform-box:fill-box;transform-origin:center;transition:opacity .5s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1)}
+.dn.dv .in{opacity:1;transform:none}
+.dn .shape{fill:color-mix(in srgb,var(--card-ink) 8%,var(--card));stroke:color-mix(in srgb,var(--card-ink) 30%,transparent);stroke-width:2;filter:drop-shadow(0 10px 22px rgba(0,0,0,.28));transition:stroke .4s,fill .4s}
+.dn.k-startend .shape{fill:var(--accent);stroke:color-mix(in srgb,var(--accent) 70%,#fff)}
+.dn.k-decision .shape{fill:color-mix(in srgb,var(--card-hi) 14%,var(--card));stroke:var(--card-hi)}
+.dn.k-note .shape{fill:none;stroke:color-mix(in srgb,var(--card-soft) 60%,transparent);stroke-dasharray:6 6;filter:none}
+.dn.k-note text{fill:var(--card-soft);font-style:italic}
+.dn .lbl{font-size:24px;font-weight:600}
+.dn .sub{font-size:17px;fill:var(--card-soft)}
+.dn .num{fill:color-mix(in srgb,var(--card-hi) 22%,transparent);stroke:var(--card-hi);stroke-width:1.5}
+.dn .numt{font-size:16px;font-weight:700;fill:var(--card-hi)}
+/* draw mode: outlines draw on, then fill and text arrive */
+.m-draw .dn .in{opacity:1;transform:none}
+.m-draw .dn .shape{fill-opacity:0;transition:stroke-dashoffset .7s cubic-bezier(.65,0,.35,1),fill-opacity .45s .45s}
+.m-draw .dn text,.m-draw .dn .num{opacity:0;transition:opacity .4s .35s}
+.m-draw .dn.dv .shape{fill-opacity:1}
+.m-draw .dn.dv text,.m-draw .dn.dv .num{opacity:1}
+
+/* stroke draw-on helper: --L is the element's length, set by diagram.js */
+.dd{stroke-dasharray:var(--L) calc(var(--L) * 2);stroke-dashoffset:var(--L);transition:stroke-dashoffset .65s cubic-bezier(.65,0,.35,1)}
+.dv>.dd,.dv>.in>.dd,.dd.dv,.de.dv .dd{stroke-dashoffset:0}
+
+/* edges */
+.de .ln{fill:none;stroke:color-mix(in srgb,var(--card-ink) 42%,transparent);stroke-width:2.5}
+.de .ah{fill:color-mix(in srgb,var(--card-ink) 42%,transparent);opacity:0;transition:opacity .2s .5s}
+.de.dv .ah{opacity:1}
+.de .el{opacity:0;transition:opacity .35s .45s}
+.de.dv .el{opacity:1}
+.de .el rect{fill:var(--card);stroke:color-mix(in srgb,var(--card-ink) 22%,transparent)}
+.de .el text{font-size:17px;font-weight:600;fill:var(--card-soft)}
+.de.flowing .ln{stroke:color-mix(in srgb,var(--card-hi) 75%,transparent)}
+.de.flowing .ah{fill:var(--card-hi)}
+.dflow .dot{fill:var(--card-hi)}
+.dflow .halo{fill:var(--card-hi);opacity:.22}
+
+/* groups / lanes */
+.dgp{opacity:0;transition:opacity .6s}
+.dgp.dv{opacity:1}
+.dgp rect{fill:color-mix(in srgb,var(--card-ink) 3%,transparent);stroke:color-mix(in srgb,var(--card-ink) 16%,transparent);stroke-dasharray:4 7;stroke-width:1.5}
+.dgp text{font-size:16px;font-weight:700;letter-spacing:.12em;fill:var(--card-soft);text-transform:uppercase}
+
+/* highlight, strike, badge */
+.dg .dn,.dg .de,.dg .dt{transition:opacity .45s cubic-bezier(.22,1,.36,1)}
+.hasHl .dn:not(.hl),.hasHl .de:not(.hl),.hasHl .dt:not(.hl):not(:has(.hl)){opacity:.25}
+.dn.hl .shape{stroke:var(--card-hi);stroke-width:3;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--card-hi) 55%,transparent))}
+.de.hl .ln{stroke:var(--card-hi)}
+.de.hl .ah{fill:var(--card-hi)}
+.dt.hl{filter:drop-shadow(0 0 18px color-mix(in srgb,var(--card-hi) 70%,transparent))}
+.dn .pulse{fill:none!important;stroke:var(--card-hi)!important;stroke-width:3;filter:none!important;transform-box:fill-box;transform-origin:center;animation:dpulse 1.6s cubic-bezier(.22,1,.36,1) infinite}
+@keyframes dpulse{0%{opacity:.8;transform:scale(1)}100%{opacity:0;transform:scale(1.22)}}
+.dn.struck .in{opacity:.42;transition:opacity .5s .3s}
+.strike{stroke:var(--alert);stroke-width:5;stroke-linecap:round;fill:none}
+.dbadge .bi{transform-box:fill-box;transform-origin:center;animation:dpop .55s cubic-bezier(.34,1.56,.64,1) both}
+.dbadge rect{fill:var(--card-hi);filter:drop-shadow(0 6px 14px rgba(0,0,0,.3))}
+.dbadge text{font-size:18px;font-weight:700;fill:var(--card)}
+.dbadge.alert rect{fill:var(--alert)}
+.dbadge.alert text{fill:#fff}
+@keyframes dpop{0%{opacity:0;transform:scale(.5)}100%{opacity:1;transform:none}}
+
+/* external SVG: hidden targets fade in */
+.dg.ext .dx{opacity:0;transition:opacity .5s cubic-bezier(.22,1,.36,1)}
+.dg.ext .dx.dv{opacity:1}
+.dg.ext .dg-area svg{max-width:100%;max-height:100%;width:100%;height:100%}
+
+/* static mode / instant jumps */
+.instant,.instant *{transition:none!important;animation-duration:0s!important}
+
+/* dlink: diagram in a side panel, app on the right, connector to the real element */
+#frame{transition:transform .8s cubic-bezier(.65,0,.35,1)}
+#frame.dg-split{transform:translateX(150px) scale(.68);transform-origin:100% 50%}
+#dgpanel{position:absolute;left:56px;top:90px;width:720px;height:860px;z-index:4;border-radius:22px;background:color-mix(in srgb,var(--card) 92%,transparent);box-shadow:0 30px 80px rgba(0,0,0,.4),0 0 0 1px rgba(255,255,255,.07);opacity:0;transform:translateX(-30px);transition:opacity .6s cubic-bezier(.22,1,.36,1),transform .6s cubic-bezier(.22,1,.36,1);overflow:hidden}
+#dgpanel.dv{opacity:1;transform:none}
+#dgpanel .dg{padding:40px 44px}
+#dgpanel .dg-head h2{font-size:34px}
+#dgpanel .dg-head p{font-size:20px}
+#dgpanel .dg-area svg:not(.dg-ext-svg){max-width:100%;max-height:100%;width:auto;height:auto}
+#dglink{position:absolute;inset:0;width:1920px;height:1080px;z-index:8;pointer-events:none;overflow:visible}
+#dglink .cn{fill:none;stroke:var(--card-hi);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--card-hi) 60%,transparent))}
+#dglink .box{fill:color-mix(in srgb,var(--card-hi) 10%,transparent);stroke:var(--card-hi);stroke-width:3;filter:drop-shadow(0 0 14px color-mix(in srgb,var(--card-hi) 60%,transparent));opacity:0;transition:opacity .4s .5s}
+#dglink.dv .box{opacity:1}
+#dglink .end{fill:var(--card-hi)}
