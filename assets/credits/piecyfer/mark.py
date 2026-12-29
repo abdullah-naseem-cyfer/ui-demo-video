@@ -33,7 +33,7 @@ def _cap(a, n=24, flip=False):
 
 def piece_a():
     """Open ring: round cap at the top right, over the top and down the left, cut flat at x=128."""
-    a_cap, a_end = -57.0, 126.4        # outer edge meets x=128 at 126.4 degrees
+    a_cap, a_end = -59.0, 126.4        # outer edge meets x=128 at 126.4 degrees
     outer = _arc(R_OUT, a_cap, a_end - 360)          # counter-clockwise: -61 -> -233.6 (== 126.4)
     cut = [(128.0, outer[-1][1]), (128.0, C)]
     inner = _arc(R_IN, 180.0 - 360, a_cap)           # -180 -> -61 back towards the cap
@@ -42,7 +42,7 @@ def piece_a():
 
 def piece_b():
     """Cut ring: round cap at the right, down and round the bottom, cut flat at x=185."""
-    a_cap, a_out_end, a_in_end = -29.5, 113.4, 132.6
+    a_cap, a_out_end, a_in_end = -28.5, 113.4, 132.6
     outer = _arc(R_OUT, a_cap, a_out_end)
     cut = [(185.0, outer[-1][1]), (185.0, _pt(R_IN, a_in_end)[1])]
     inner = _arc(R_IN, a_in_end, a_cap)

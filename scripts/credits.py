@@ -9,7 +9,7 @@ Storyboard:
 Keys: preset, style ("minimal" | "3d" | "wordmark"), line, name, url, tagline, logo, seconds (default 4.5),
       theme ("dark" | "light"), colors {bg, bg2, ink, soft, accent}.
 """
-import base64, json, os, shutil, subprocess, sys, time
+import base64, html as _html, importlib.util, json, os, re, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 KITS = os.path.join(HERE, "..", "assets", "credits")
@@ -25,10 +25,17 @@ PRESETS = {
 }
 
 
+HEX = re.compile(r"^#[0-9a-fA-F]{3,8}$")
+
+
 def resolve(cfg):
     c = dict(cfg.get("credits") or {})
     base = PRESETS.get(c.get("preset"), {})
-    out = {**base, **{k: v for k, v in c.items() if k != "colors"}}
+    out = {**base, **{k: v for k, v in c.items() if k not in ("colors", "kit")}}   # kits come from presets only
+    if c.get("colors") and not all(isinstance(v, str) and HEX.match(v) for v in c["colors"].values()):
+        raise SystemExit("credits.colors must be hex colours like #3469b3")
+    if not re.fullmatch(r"[A-Za-z0-9 ]{2,40}", str(out.get("font", "Poppins"))):
+        raise SystemExit("credits.font must be a plain font family name")
     out["colors"] = {**base.get("colors", {"bg": "#0b0f17", "bg2": "#141b2d", "ink": "#ffffff", "soft": "#aab3c5", "accent": "#4f46e5"}), **c.get("colors", {})}
     if out.get("theme") == "light":
         out["colors"].update({"bg": "#f6f7f9", "bg2": "#e9edf3", "ink": "#0b0f17", "soft": "#4a5568"})
@@ -40,26 +47,40 @@ def _data_uri(path, mime):
     return f"data:{mime};base64," + base64.b64encode(open(path, "rb").read()).decode()
 
 
+def _kit_dir(c):
+    """The preset's kit folder, only if it is one of ours and stays inside assets/credits."""
+    name = c.get("kit")
+    if name not in {p.get("kit") for p in PRESETS.values()}:
+        return None
+    base = os.path.realpath(KITS); d = os.path.realpath(os.path.join(base, name))
+    return d if os.path.commonpath([base, d]) == base and os.path.isdir(d) else None
+
+
+def _kit_mark(kit):
+    spec = importlib.util.spec_from_file_location("credits_mark_" + os.path.basename(kit), os.path.join(kit, "mark.py"))
+    mod = importlib.util.module_from_spec(spec); spec.loader.exec_module(mod)
+    return mod
+
+
 def _logo_markup(c, cfg):
     """SVG markup (inline, animatable) for the mark, or an <img> for a raster logo."""
-    if c.get("kit"):
-        kit = os.path.join(KITS, c["kit"])
-        sys.path.insert(0, kit)
-        import mark  # noqa
+    kit = _kit_dir(c)
+    if kit:
+        mark = _kit_mark(kit)
         return mark.svg() if c.get("theme") != "mono" else mark.svg("#ffffff")
     if c.get("logo"):
         from safepath import asset_path
         p = asset_path(cfg, c["logo"], must_exist=True)
-        if p.lower().endswith(".svg"):
-            return open(p, encoding="utf-8").read()
-        mime = "image/png" if p.lower().endswith(".png") else "image/jpeg"
+        mime = "image/svg+xml" if p.lower().endswith(".svg") else "image/png" if p.lower().endswith(".png") else "image/jpeg"  # as an image: no scripts run
         return f'<img src="{_data_uri(p, mime)}" alt="">'
     return ""
 
 
 def render_3d_clip(c, work, FF):
     """Render (once) the kit's Blender logo animation to a WebM with alpha; cached per kit."""
-    kit = os.path.join(KITS, c.get("kit") or "")
+    kit = _kit_dir(c)
+    if not kit:
+        return None
     script = os.path.join(kit, "blender_logo.py")
     cached = os.path.join(kit, "logo3d.webm")
     if os.path.exists(cached):
@@ -80,6 +101,7 @@ def render_3d_clip(c, work, FF):
 
 def html(c, cfg, clip3d=None):
     col = c["colors"]; font = c.get("font", "Poppins")
+    esc = lambda k: _html.escape(str(c.get(k, "")))
     logo = "" if clip3d else _logo_markup(c, cfg)
     media = (f'<video id="m3d" src="{_data_uri(clip3d, "video/webm")}" muted playsinline></video>' if clip3d
              else f'<div id="mark">{logo}</div>')
@@ -109,9 +131,9 @@ body{{background:radial-gradient(90% 80% at 50% 40%,{col['bg2']} 0%,{col['bg']} 
 @keyframes rise{{from{{opacity:0;transform:translateY(14px)}}to{{opacity:1;transform:none}}}}
 body:not(.go) *{{animation-play-state:paused!important}}
 </style></head><body><div class="wrap">{word}<div class="txt">
-<div class="line">{c['line']}</div><div class="name">{c.get('name', '')}</div>
-{f'<div class="tag">{c["tagline"]}</div>' if c.get('tagline') else ''}
-{f'<div class="url"><i></i>{c["url"]}</div>' if c.get('url') else ''}
+<div class="line">{esc('line')}</div><div class="name">{esc('name')}</div>
+{f'<div class="tag">{esc("tagline")}</div>' if c.get('tagline') else ''}
+{f'<div class="url"><i></i>{esc("url")}</div>' if c.get('url') else ''}
 </div></div>
 <script>window.READY=false;const v=document.getElementById('m3d');
 if(v){{v.addEventListener('canplaythrough',()=>{{window.READY=true}},{{once:true}});v.load()}}else{{document.fonts.ready.then(()=>window.READY=true)}}
