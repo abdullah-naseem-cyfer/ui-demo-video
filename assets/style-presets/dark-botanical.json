@@ -1,0 +1,37 @@
+{
+  "name": "dark-botanical",
+  "_source": "Adapted from zarazhangrui/frontend-slides (MIT) STYLE_PRESETS.md; colours adjusted to pass our WCAG checker.",
+  "mood": "Near-black with warm gold and blush, elegant serif. Premium brands, wellness, considered client reviews.",
+  "bg1": "#1c1814",
+  "bg2": "#0f0f0f",
+  "bg3": "#080808",
+  "card": "#0f0f0f",
+  "card-ink": "#e8e4df",
+  "card-soft": "#9a9590",
+  "card-hi": "#d4a574",
+  "accent": "#a8683a",
+  "alert": "#e8b4b8",
+  "annot": "#9c5f33",
+  "annot-ink": "#ffffff",
+  "font": "IBM Plex Sans",
+  "font-display": "Cormorant",
+  "glow": "8%",
+  "slide": {
+    "scheme": "dark",
+    "motif": "blurred-orbs",
+    "title_align": "center",
+    "section_numeral": "none",
+    "motion": "slow",
+    "source": "Dark Botanical"
+  },
+  "_contrast": {
+    "card-ink on card": 15.15,
+    "card-soft on card": 6.46,
+    "card-hi on card": 8.61,
+    "accent on card": 4.3,
+    "alert on card": 10.64,
+    "annot-ink on annot": 5.12,
+    "#ffffff on accent": 4.46,
+    "annot on #ffffff": 5.12
+  }
+}

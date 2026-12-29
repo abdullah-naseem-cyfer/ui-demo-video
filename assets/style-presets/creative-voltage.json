@@ -1,0 +1,37 @@
+{
+  "name": "creative-voltage",
+  "_source": "Adapted from zarazhangrui/frontend-slides (MIT) STYLE_PRESETS.md; colours adjusted to pass our WCAG checker.",
+  "mood": "Electric blue against near-black with neon lime. Creative tools, dev launches, energetic social cuts.",
+  "bg1": "#0066ff",
+  "bg2": "#1a1a2e",
+  "bg3": "#10101f",
+  "card": "#1a1a2e",
+  "card-ink": "#ffffff",
+  "card-soft": "#b9bdd6",
+  "card-hi": "#d4ff00",
+  "accent": "#0066ff",
+  "alert": "#ff7a7a",
+  "annot": "#0066ff",
+  "annot-ink": "#ffffff",
+  "font": "Space Mono",
+  "font-display": "Syne",
+  "glow": "12%",
+  "slide": {
+    "scheme": "dark",
+    "motif": "halftone-split",
+    "title_align": "left",
+    "section_numeral": "01",
+    "motion": "snap",
+    "source": "Creative Voltage"
+  },
+  "_contrast": {
+    "card-ink on card": 17.06,
+    "card-soft on card": 9.19,
+    "card-hi on card": 14.7,
+    "accent on card": 3.53,
+    "alert on card": 6.76,
+    "annot-ink on annot": 4.83,
+    "#ffffff on accent": 4.83,
+    "annot on #ffffff": 4.83
+  }
+}

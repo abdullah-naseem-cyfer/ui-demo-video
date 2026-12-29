@@ -1,0 +1,18 @@
+{
+  "_source": "Semantic role vocabulary and dark-mode hues adapted from tt-a1i/archify (Apache-2.0), DESIGN.md 'Colors' and schemas/common.schema.json componentType. Node treatments adapted from cathrynlavery/diagram-design (MIT), references/style-guide.md. Proposed tokens for diagram v2: diagram.js does not read this file yet.",
+  "rule": "Every saturated colour maps to a node role. Never add a colour to make a diagram livelier. The legend lists only roles that are on screen.",
+  "roles": {
+    "frontend":   {"stroke": "#22d3ee", "icon": "globe",    "means": "What the user touches: browser, mobile app, UI"},
+    "backend":    {"stroke": "#34d399", "icon": "server",   "means": "Services and workers that do the work"},
+    "database":   {"stroke": "#a78bfa", "icon": "database", "means": "Stored state: tables, caches, files"},
+    "cloud":      {"stroke": "#fbbf24", "icon": "cloud",    "means": "Hosting and managed infrastructure"},
+    "security":   {"stroke": "#fb7185", "icon": "lock",     "means": "Auth, policy, guarded paths", "dash": "4 4"},
+    "messagebus": {"stroke": "#fb923c", "icon": "queue",    "means": "Queues, events, async hand-offs"},
+    "external":   {"stroke": "#94a3b8", "icon": "webhook",  "means": "Third parties outside the system", "dash": "4 3"}
+  },
+  "node": {"fill_alpha": 0.10, "stroke_width": 2, "radius": 12, "icon_box": 40, "brand_badge": "top-right, 28px, on a neutral plate"},
+  "edge": {"default": "card-soft, 2px", "emphasis": "role colour, 3px", "dashed": "async or optional, dash 6 5", "label_max_chars": 14},
+  "group": {"stroke": "card-soft at 35%", "dash": "6 6", "radius": 20, "label": "uppercase 15px, top-left, on the border"},
+  "focal_limit": 2,
+  "grid": 4
+}

@@ -1,0 +1,37 @@
+{
+  "name": "bold-signal",
+  "_source": "Adapted from zarazhangrui/frontend-slides (MIT) STYLE_PRESETS.md; colours adjusted to pass our WCAG checker.",
+  "mood": "Charcoal stage, one loud orange block, heavy grotesque. Launches, sales demos, confident product reveals.",
+  "bg1": "#2d2d2d",
+  "bg2": "#1a1a1a",
+  "bg3": "#111111",
+  "card": "#161616",
+  "card-ink": "#ffffff",
+  "card-soft": "#b3b3b3",
+  "card-hi": "#ff7a4d",
+  "accent": "#e64a19",
+  "alert": "#ffb020",
+  "annot": "#cc3d10",
+  "annot-ink": "#ffffff",
+  "font": "Space Grotesk",
+  "font-display": "Archivo Black",
+  "glow": "0%",
+  "slide": {
+    "scheme": "dark",
+    "motif": "accent-block",
+    "title_align": "bottom-left",
+    "section_numeral": "01",
+    "motion": "snap",
+    "source": "Bold Signal"
+  },
+  "_contrast": {
+    "card-ink on card": 18.1,
+    "card-soft on card": 8.63,
+    "card-hi on card": 7.02,
+    "accent on card": 4.62,
+    "alert on card": 9.9,
+    "annot-ink on annot": 4.95,
+    "#ffffff on accent": 3.92,
+    "annot on #ffffff": 4.95
+  }
+}

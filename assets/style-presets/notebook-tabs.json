@@ -1,0 +1,44 @@
+{
+  "name": "notebook-tabs",
+  "_source": "Adapted from zarazhangrui/frontend-slides (MIT) STYLE_PRESETS.md; colours adjusted to pass our WCAG checker.",
+  "mood": "Cream page on charcoal with coloured section tabs. Training, onboarding, tutorials, multi-chapter tours.",
+  "bg1": "#3a3a3a",
+  "bg2": "#2d2d2d",
+  "bg3": "#222222",
+  "card": "#f8f6f1",
+  "card-ink": "#1a1a1a",
+  "card-soft": "#5c5850",
+  "card-hi": "#2f7a63",
+  "accent": "#6b52b5",
+  "alert": "#b3261e",
+  "annot": "#6b52b5",
+  "annot-ink": "#ffffff",
+  "font": "DM Sans",
+  "font-display": "Bodoni Moda",
+  "glow": "0%",
+  "slide": {
+    "scheme": "light",
+    "motif": "edge-tabs",
+    "tabs": [
+      "#98d4bb",
+      "#c7b8ea",
+      "#f4b8c5",
+      "#a8d8ea",
+      "#ffe6a7"
+    ],
+    "title_align": "left",
+    "section_numeral": "tab",
+    "motion": "calm",
+    "source": "Notebook Tabs"
+  },
+  "_contrast": {
+    "card-ink on card": 16.11,
+    "card-soft on card": 6.55,
+    "card-hi on card": 4.76,
+    "accent on card": 5.56,
+    "alert on card": 6.05,
+    "annot-ink on annot": 6.0,
+    "#ffffff on accent": 6.0,
+    "annot on #ffffff": 6.0
+  }
+}

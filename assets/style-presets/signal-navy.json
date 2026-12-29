@@ -1,0 +1,37 @@
+{
+  "name": "signal-navy",
+  "_source": "Adapted from zarazhangrui/frontend-slides (MIT) bold-template-pack/templates/signal (from zarazhangrui/beautiful-html-templates, MIT); colours adjusted to pass our WCAG checker.",
+  "mood": "Editorial navy, bone text, one antique gold. Board, investor, consulting and policy audiences.",
+  "bg1": "#232f55",
+  "bg2": "#1c2644",
+  "bg3": "#141b33",
+  "card": "#1c2644",
+  "card-ink": "#e2dcd0",
+  "card-soft": "#9aa5b6",
+  "card-hi": "#c8a870",
+  "accent": "#8f6d2c",
+  "alert": "#f0a08c",
+  "annot": "#8f6d2c",
+  "annot-ink": "#ffffff",
+  "font": "DM Sans",
+  "font-display": "'Source Serif 4', serif",
+  "glow": "0%",
+  "slide": {
+    "scheme": "dark",
+    "motif": "hairline-grid",
+    "title_align": "left",
+    "section_numeral": "roman",
+    "motion": "calm",
+    "source": "bold-template-pack/signal"
+  },
+  "_contrast": {
+    "card-ink on card": 10.91,
+    "card-soft on card": 5.98,
+    "card-hi on card": 6.59,
+    "accent on card": 3.11,
+    "alert on card": 7.17,
+    "annot-ink on annot": 4.78,
+    "#ffffff on accent": 4.78,
+    "annot on #ffffff": 4.78
+  }
+}
