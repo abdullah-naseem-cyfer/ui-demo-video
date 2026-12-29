@@ -346,6 +346,7 @@ D.dlink = (arg, o = {}) => {
   if (arg == null || arg === false) {
     if (!link) return 'ok';
     link.stop = true; link.svg.remove(); $('frame').classList.remove('dg-split');
+    link.root.classList.remove('hasHl'); link.root.querySelectorAll('.hl').forEach(e => e.classList.remove('hl'));
     const panel = $('dgpanel');
     if (panel) { panel.classList.remove('dv'); setTimeout(() => panel.remove(), 600); }
     if (G && link.root === G.root && !o.keep) {
@@ -387,7 +388,7 @@ D.dlink = (arg, o = {}) => {
     requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick); setTimeout(() => svg.classList.add('dv'), 600);
-  t.el.classList.add('hl'); G.root.classList.add('hasHl');
+  G.root.querySelectorAll('.hl').forEach(e => e.classList.remove('hl')); t.el.classList.add('hl'); G.root.classList.add('hasHl');
   return 'ok';
 };
 
