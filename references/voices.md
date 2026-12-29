@@ -46,7 +46,11 @@ So you no longer need to spell numbers or acronyms out in `say`. Keys are case-s
 
 ## Pauses
 
-Put `[pause 0.5]` (seconds) or `[pause]` (0.6 s) in `say`. The marker is removed from the captions and the cue text; that much silence is inserted and later timings shift. Each pause splits the line into separate TTS calls, so use them at sentence boundaries. A pause at the very start of a line is ignored.
+Put `[pause 0.5]` (seconds) or `[pause]` (0.6 s) in `say`, or leave a blank line (`\n\n`, a paragraph break = 0.5 s). The marker is removed from the captions and the cue text; that much silence is inserted and later timings shift. A pause at the very start of a line is ignored.
+
+With ElevenLabs v2 / turbo / flash models (provider `elevenlabs`, or `openrouter` with an `elevenlabs/` model) the whole line stays **one request** and each pause becomes `<break time="0.5s" />`, so the sentence keeps one intonation instead of sounding assembled. The break tag's timings are folded back onto the written text, so cues and captions are unaffected. Pauses over 3 s, `eleven_v3` and other providers still split the line into separate calls; with those, put pauses at sentence boundaries. (Break tags through OpenRouter are passed in the text and assumed to reach ElevenLabs unchanged; verified only on the direct `elevenlabs` provider.)
+
+For a natural read: write full stops, not ellipses, between ideas (the model already pauses ~0.4 s there). Use `[pause]` only for a deliberate beat, such as before a reveal.
 
 ```json
 "say": "Select twenty candidates. [pause 0.8] Now one click updates them all."
@@ -103,7 +107,15 @@ Deepgram Aura-2 accents: American (thalia, andromeda, helena, luna, asteria, apo
 
 - Lines are generated separately, joined with `line_gap` seconds of silence (default 0.35), and loudness-normalised per scene, so different voices sit at the same level.
 - Cue phrases are matched against all lines joined with spaces, so you can cue to any line.
-- Each line passes the neighbouring text to the model (`previous_text` / `next_text`) for natural intonation.
+- Each line passes the neighbouring text to the model (`previous_text` / `next_text`) for natural intonation (not on `eleven_v3`, which rejects them).
+
+### eleven_multilingual_v2 vs eleven_v3
+
+Both return per-character timings from `/with-timestamps` (checked 2026-12), so either works with cues and captions.
+The default stays `eleven_multilingual_v2`: it accepts `previous_text`/`next_text` continuity and `<break>` tags, so
+scenes flow into each other and pauses don't split a sentence. `eleven_v3` (`"model": "eleven_v3"`) is more expressive
+and handles "..." and audio tags like `[excited]`, but has no continuity between requests and no break tags, so scene
+seams can shift in tone. Try it for a short, emotive script; listen to both before switching.
 
 ## Languages and accents
 
@@ -115,10 +127,11 @@ Deepgram Aura-2 accents: American (thalia, andromeda, helena, luna, asteria, apo
 
 | Setting | Default | Effect |
 |---|---|---|
-| `speed` | model default | 0.9–1.0 suits narration. Slower for dense UI, never below 0.85. (Not on v4 models.) |
-| `stability` | 0.5 | Higher is calmer and more uniform; lower is more expressive and less predictable. |
+| `speed` | model default | 1.0 sounds most natural; 0.95 for dense UI, never below 0.85. (Not on v4 models.) |
+| `stability` | 0.4 (v3: 0.5) | 0.35–0.45 keeps intonation alive; 0.5+ reads flat and "announcer-like". `eleven_v3` only accepts 0.0, 0.5 or 1.0. |
 | `similarity` | 0.75 | How closely it sticks to the original voice. |
-| `style` | 0 | Adds exaggeration; keep at 0 for product demos. |
+| `style` | 0.15 | A little warmth. Above 0.3 starts to sound performed. |
+| `speaker_boost` | true | ElevenLabs `use_speaker_boost`. |
 | `seed` | 4242 | Same text + seed gives near-identical audio on re-generation. |
 
 Changing any voice setting re-voices the scenes that use it on the next `voice` run (the cache key includes the voice config).
