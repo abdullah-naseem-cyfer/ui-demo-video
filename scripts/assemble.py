@@ -134,13 +134,14 @@ def plan(cfg, scene, FF, segs, speech=lambda sid, d: (d, 0.0)):
         clips.append((card_clip(FF, cfg, cfg["outro"], os.path.join(segs, "_outro.mp4")), cfg["outro"].get("title", "Outro"), None, cfg["outro"]))
     out = []
     for i, (p, title, sid, src) in enumerate(clips):
-        d = tts.duration(FF, p)
+        d = round(tts.duration(FF, p) * FPS) / FPS  # whole frames, so xfade offsets and audio cuts share one grid
         kind = src.get("transition", dflt) if i else "cut"
         if kind not in XFADE and kind not in ALLOWED:
             raise SystemExit(f"Unknown transition {kind!r}. Use one of: {', '.join(sorted(set(XFADE) | ALLOWED))}")
         first, _ = speech(sid, d)
         room = min(first, out[-1][1] - out[-1][6]) - 0.06 if i else 0.0
         sec = 0.0 if kind == "cut" else min(src.get("transition_ms", dms) / 1000, 0.45 * d, 0.45 * out[-1][1], room)
+        sec = int(sec * FPS) / FPS
         if sec < 0.04:
             kind, sec = "cut", 0.0
         out.append((p, d, title, sid, kind, sec, speech(sid, d)[1]))

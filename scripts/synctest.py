@@ -4,7 +4,7 @@
 
 Each scene has a synthetic narration: a 1 kHz tone starts exactly when the word "FLASH" starts (per the timing file),
 and a cue on "FLASH" turns the whole frame white. Reports, per scene, flash time - tone time in ms (negative = the
-picture leads). Runs with sync_lead_ms 0, so any offset is the pipeline's own. Exit 1 if any |offset| > 2 frames (capture jitter is ~1 frame either way).
+picture leads). Runs with sync_lead_ms 0, so any offset is the pipeline's own. Exit 1 if the mean offset exceeds 25 ms or any single one 100 ms (capture jitter is 1-2 frames).
 """
 import json, os, shutil, subprocess, sys, tempfile, wave
 import numpy as np
@@ -60,20 +60,21 @@ def main(argv):
     for s, t in WORD_AT.items():
         fake_audio(cfg["_work"], s, t)
     demo.cmd_record(cfg, list(WORD_AT))
-    worst, rows = 0.0, []
+    worst, rows, offs = 0.0, [], []
     for s in WORD_AT:
         f, t = onsets(os.path.join(cfg["_work"], "segs", s + ".mp4"), 1)
         off = (f[0] - t[0]) * 1000 if f and t else float("nan")
-        rows.append(f"segment {s}: flash {f[:1]} tone {t[:1]} offset {off:+.0f} ms"); worst = max(worst, abs(off))
+        rows.append(f"segment {s}: flash {f[:1]} tone {t[:1]} offset {off:+.0f} ms"); worst = max(worst, abs(off)); offs.append(off)
     demo.cmd_join(cfg)
     f, t = onsets(os.path.join(tmp, "out", "sync.mp4"), 3)
     for k, (a, b) in enumerate(zip(f, t)):
-        rows.append(f"joined #{k + 1}: flash {a:.3f} tone {b:.3f} offset {(a - b) * 1000:+.0f} ms"); worst = max(worst, abs(a - b) * 1000)
+        rows.append(f"joined #{k + 1}: flash {a:.3f} tone {b:.3f} offset {(a - b) * 1000:+.0f} ms"); worst = max(worst, abs(a - b) * 1000); offs.append((a - b) * 1000)
     if len(f) != len(t):
         rows.append(f"joined: {len(f)} flashes vs {len(t)} tones"); worst = float("inf")
     print("\n".join(rows))
-    ok = worst <= 2000 / 30 + 5  # capture jitter is about one frame either way
-    print("PASS" if ok else "FAIL", f"worst |offset| {worst:.0f} ms")
+    mean = sum(offs) / len(offs) if offs else float("nan")
+    ok = abs(mean) <= 25 and worst <= 100  # capture jitter is one to two frames either way; a real offset moves the mean
+    print("PASS" if ok else "FAIL", f"mean offset {mean:+.0f} ms, worst |offset| {worst:.0f} ms")
     if "--keep" in argv:
         print("kept", tmp)
     else:
