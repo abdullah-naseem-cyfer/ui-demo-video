@@ -1,0 +1,18 @@
+{
+  "title": "How enrichment runs",
+  "direction": "LR",
+  "nodes": [
+    {"id": "pick", "label": "Pick contacts", "kind": "start"},
+    {"id": "goal", "label": "Choose a goal"},
+    {"id": "paid", "label": "Paid lookup?", "kind": "decision"},
+    {"id": "confirm", "label": "Confirm cost"},
+    {"id": "run", "label": "Run enrichment"},
+    {"id": "done", "label": "Results on rows", "kind": "end"}
+  ],
+  "edges": [
+    ["pick", "goal"], ["goal", "paid"],
+    ["paid", "confirm", "yes"], ["paid", "run", "no"],
+    ["confirm", "run"], ["run", "done"]
+  ],
+  "groups": [{"label": "In the dialog", "nodes": ["goal", "paid", "confirm"]}]
+}
