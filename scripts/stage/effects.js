@@ -139,9 +139,12 @@
 
   D.underline = (q, o = {}) => {
     if (!q) return clear(['underline']);
-    const n = html('fx-underline'), s = drawSvg(''); s.setAttribute('viewBox', '0 0 100 10'); s.setAttribute('preserveAspectRatio', 'none');
-    s.appendChild(svg('path', {d: 'M1 6 C 20 3, 40 8, 60 5 S 90 4, 99 6', pathLength: 1, 'vector-effect': 'non-scaling-stroke'})); n.appendChild(s);
-    return add('underline', [q], n, ([r]) => Object.assign(n.style, {left: r.left - 4 + 'px', top: r.bottom + 2 + 'px', width: r.width + 8 + 'px', height: '12px'}), o.ms || 0);
+    const n = html('fx-underline'), s = drawSvg(''), path = svg('path', {pathLength: 1}); s.appendChild(path); n.appendChild(s);
+    let lw = 0;
+    return add('underline', [q], n, ([r]) => {
+      const w = r.width + 8; Object.assign(n.style, {left: r.left - 4 + 'px', top: r.bottom + 1 + 'px', width: w + 'px', height: '12px'});
+      if (w !== lw) { lw = w; path.setAttribute('d', `M2 7 C ${w * .2} 3, ${w * .4} 9, ${w * .6} 6 S ${w * .9} 4, ${w - 2} 6`); }
+    }, o.ms || 0);
   };
 
   // Arrow: ["from", "to"] between two targets, or "to" with from: left|right|top|bottom (starts 160px away). Curved, head lands on the edge.
@@ -153,6 +156,7 @@
   D.arrow = (q, o = {}) => {
     if (!q) return clear(['arrow']);
     const qs = Array.isArray(q) ? q : [q], n = html('fx-arrow'), s = drawSvg('');
+    Object.assign(n.style, {left: 0, top: 0, width: VW + 'px', height: VH + 'px'});
     Object.assign(s.style, {position: 'absolute', left: 0, top: 0}); s.setAttribute('width', VW); s.setAttribute('height', VH);
     const path = svg('path', {pathLength: 1}), head = svg('path', {class: 'fx-head'}); s.append(path, head); n.appendChild(s); label(n, o.label);
     const dist = o.distance ?? 160, dir = {left: [-1, 0], right: [1, 0], top: [0, -1], bottom: [0, 1]}[o.from || 'left'] || [-1, 0];
@@ -164,7 +168,7 @@
       path.setAttribute('d', `M${a.x} ${a.y} Q${qx} ${qy} ${b.x} ${b.y}`);
       const ang = Math.atan2(b.y - qy, b.x - qx), L = 14;
       head.setAttribute('d', `M${b.x - L * Math.cos(ang - .45)} ${b.y - L * Math.sin(ang - .45)} L${b.x} ${b.y} L${b.x - L * Math.cos(ang + .45)} ${b.y - L * Math.sin(ang + .45)}`);
-      const lb = n.querySelector('.fx-label'); if (lb) Object.assign(lb.style, {left: a.x + 'px', top: a.y + 'px'});
+      const lb = n.querySelector('.fx-label'); if (lb) { const ux = (a.x - qx) / (Math.hypot(a.x - qx, a.y - qy) || 1), uy = (a.y - qy) / (Math.hypot(a.x - qx, a.y - qy) || 1); Object.assign(lb.style, {left: a.x + ux * 20 + 'px', top: a.y + uy * 16 + 'px'}); }
     }, o.ms || 0);
   };
 

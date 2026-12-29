@@ -28,7 +28,7 @@
 .in .fx-ann .fx-head{opacity:1}
 .fx-box,.fx-circle,.fx-underline,.fx-arrow{transition:opacity .35s}
 .out{opacity:0}
-.fx-label{position:absolute;left:0;top:-34px;padding:5px 11px;border-radius:999px;background:var(--accent);color:#fff;font:600 15px/1.2 var(--font),system-ui,sans-serif;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .3s .45s,transform .3s .45s}
-.fx-arrow .fx-label{transform:translate(-50%,-140%)}
-.in .fx-label{opacity:1;transform:none}.in.fx-arrow .fx-label{transform:translate(-50%,-140%)}
+.fx-label{position:absolute;right:-12px;top:-16px;padding:5px 11px;border-radius:999px;background:var(--accent);color:#fff;font:600 15px/1.2 var(--font),system-ui,sans-serif;white-space:nowrap;opacity:0;transform:translateY(4px);transition:opacity .3s .45s,transform .3s .45s}
+.fx-arrow .fx-label{right:auto;transform:translate(-50%,-50%)}
+.in .fx-label{opacity:1;transform:none}.in.fx-arrow .fx-label{right:auto;transform:translate(-50%,-50%)}
 .fx-circle .fx-label{left:auto;right:-8px;top:-28px}
