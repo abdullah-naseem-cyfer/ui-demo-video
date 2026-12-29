@@ -122,8 +122,11 @@
       const w = n.offsetWidth, h = n.offsetHeight, v = D.view(), m = 10;
       const pos = {right: [r.right + gap, r.top + r.height / 2 - h / 2], left: [r.left - gap - w, r.top + r.height / 2 - h / 2],
                    top: [r.left + r.width / 2 - w / 2, r.top - gap - h], bottom: [r.left + r.width / 2 - w / 2, r.bottom + gap]};
-      const fits = s => { const [x, y] = pos[s]; return x >= v.x0 + m && y >= v.y0 + m && x + w <= v.x1 - m && y + h <= v.y1 - m; };
-      const cover = s => { const [x, y] = pos[s]; let c = 0; for (const u of [.15, .5, .85]) for (const v of [.25, .75]) if (isText(x + w * u, y + h * v)) c++; return c; };
+      // The cross axis is clamped into view below, so only the free axis has to fit.
+      const fits = s => { const [x, y] = pos[s]; return s === 'left' || s === 'right' ? x >= v.x0 + m && x + w <= v.x1 - m && h <= v.y1 - v.y0 - 2 * m : y >= v.y0 + m && y + h <= v.y1 - m && w <= v.x1 - v.x0 - 2 * m; };
+      // Text under the bubble costs 1, text in the target's own row costs 3 (that row is what the voice is talking about).
+      const tgt = n._it && n._it.els[0], row = tgt && tgt.closest && tgt.closest('tr,li,[role=row]');
+      const cover = s => { const [x, y] = pos[s]; let c = 0; for (const u of [.1, .35, .65, .9]) for (const v of [.25, .75]) { const e = isText(x + w * u, y + h * v, tgt); if (e) c += row && row.contains(e) ? 3 : 1; } return c; };
       let side = n._side;
       if (!side || !fits(side)) { const ok = order.filter(fits); side = ok.length ? ok.reduce((a, b) => cover(b) < cover(a) ? b : a) : order[0]; n._side = side; }
       let [x, y] = pos[side];
@@ -172,7 +175,15 @@
     return add('box', [q], n, ([r], age) => {
       if (!P || !age) P = padsFor(n._it.els[0], r, pad); placeP(n, r, P); const w = r.width + P.l + P.r, h = r.height + P.t + P.b;
       if (rad == null) rad = Math.max(8, radiusOf(n._it.els[0]) + (style === 'marker' ? 2 : 4));
-      if (style === 'marker') { n.style.borderRadius = rad + 'px'; return; }
+      if (style === 'marker') {
+        n.style.borderRadius = rad + 'px';
+        if (n._dark == null) {  // multiply vanishes on a dark element: screen it instead
+          let e = n._it.els[0], c = ''; try { while (e && (c = win().getComputedStyle(e).backgroundColor).match(/rgba\(.*,\s*0\)|transparent/)) e = e.parentElement; } catch (_) {}
+          const m = (c || '').match(/\d+(\.\d+)?/g) || [255, 255, 255], lum = (.2126 * m[0] + .7152 * m[1] + .0722 * m[2]) / 255;
+          n._dark = lum < .45; n.classList.toggle('fx-dark', n._dark);
+        }
+        return;
+      }
       if (sizeSvg(s, w, h)) path.setAttribute('d', rrect(w, h, rad));
       if (style === 'solid') drawOn(path, easeOut(age / DRAW));
     }, o);

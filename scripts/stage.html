@@ -213,7 +213,12 @@ function autoFocus(e, ms = 1000) {
   clearTimeout(cam.idle);
   const r = e.getBoundingClientRect(), hBudget = (FH - CAP_SAFE - 60) / BASE;
   let s = Math.max(1, Math.min(cam.scale, VW * .7 / Math.max(r.width, 1), VH * .7 / Math.max(r.height, 1), hBudget / Math.max(r.height, 1)));
-  if (s < cam.base + .08) return;
+  if (s < cam.base + .08) {  // too big to lean in on: just make sure none of it is cropped (pan, or widen to fit)
+    const g = cam.g, hw = VW / (2 * g.s), hh = VH / (2 * g.s);
+    if (r.left >= g.x - hw && r.right <= g.x + hw && r.top >= g.y - hh && r.bottom <= g.y + hh) return;
+    const sf = Math.max(1, Math.min(g.s, VW / Math.max(r.width + 40, 1), VH / Math.max(r.height + 40, 1)));
+    cam.focus = e; cam.moves++; return camTo(r.left + r.width / 2, r.top + r.height / 2, sf, ms);
+  }
   const aim = (s, cx) => {  // centre so the target's bottom sits above the caption band
     const hh = VH / (2 * s), safe = CAP_SAFE / (BASE * s), cy = r.top + r.height / 2;
     return [cx, Math.max(cy, Math.min(r.bottom - hh + safe, r.top + hh - 24 / (BASE * s)))];
@@ -222,7 +227,11 @@ function autoFocus(e, ms = 1000) {
   const go = (...a) => { cam.moves++; camTo(...a); };
   if (cam.moves >= cam.maxMoves) {  // out of moves: only widen to the resting shot if the target would otherwise be off screen
     const hw = VW / (2 * gs), hh = VH / (2 * gs);
-    if (r.left < g.x - hw || r.right > g.x + hw || r.top < g.y - hh || r.bottom > g.y + hh) camTo(VW / 2, VH / 2, cam.base, ms);
+    const safe = CAP_SAFE / (BASE * gs), out = (x, y, w2, h2, sf) => r.left < x - w2 || r.right > x + w2 || r.top < y - h2 || r.bottom > y + h2 - sf;
+    if (out(g.x, g.y, hw, hh, safe)) {  // the resting shot if it shows the target whole, else the full view (always safe)
+      const bw = VW / (2 * cam.base), bh = VH / (2 * cam.base);
+      camTo(VW / 2, VH / 2, out(VW / 2, VH / 2, bw, bh, CAP_SAFE / (BASE * cam.base)) ? 1 : cam.base, ms);
+    }
     return;
   }
   if (gs < cam.base + .05) return go(...aim(s, r.left + r.width / 2), s, ms);
