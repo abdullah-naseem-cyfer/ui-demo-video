@@ -122,7 +122,7 @@ body[data-theme=paper] #card .cd h1,body[data-theme=forest] #card .cd h1,body[da
 
 /* quote */
 #card .cd-quote{max-width:1180px}
-#card .qm{font:400 220px/.6 var(--font-display),Georgia,serif;color:var(--card-hi);height:110px}
+#card .qm{font:400 220px/.6 "Fraunces",Georgia,serif;color:var(--card-hi);height:110px}
 #card blockquote{margin:0;font:300 58px/1.22 var(--font-display),var(--font),sans-serif;letter-spacing:-.015em;color:var(--card-ink);text-wrap:balance}
 #card .who{display:flex;align-items:center;gap:22px;margin-top:52px}
 #card .who img{width:76px;height:76px;border-radius:50%;object-fit:cover}
