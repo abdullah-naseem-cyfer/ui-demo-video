@@ -96,7 +96,7 @@
       L.on = true; L.goal = 1; L.w = 5.5 / Math.max(ms, 60) * 1000; L.p = 0; L.v = 0;
       document.body.classList.add('lifted');
       if (!L.mo) { L.mo = new MutationObserver(() => { if (L.on && !L.queued) { L.queued = true; requestAnimationFrame(() => { L.queued = false; build(true); }); } }); }
-      L.mo.disconnect(); L.mo.observe(doc().body, {subtree: true, childList: true, characterData: true, attributes: true});
+      L.mo.disconnect(); L.mo.observe(doc().documentElement, {subtree: true, childList: true, characterData: true, attributes: true});
       return 'ok';
     });
   };
