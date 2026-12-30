@@ -67,6 +67,9 @@
       const r = rs[i], wrap = document.createElement('div'); wrap.className = 'lc';
       const br = getComputedStyle(e).borderRadius;
       Object.assign(wrap.style, {left: r.left - u.left + 'px', top: r.top - u.top + 'px', width: r.width + 'px', height: r.height + 'px', background: bgOf(e), borderRadius: br});
+      // A privacy blur on an ancestor (target.blur, the blur effect) must follow the copy, or the lift would reveal it.
+      const fs = []; try { for (let a = e.parentElement; a; a = a.parentElement) { const f = win().getComputedStyle(a).filter; if (f && f.includes('blur(')) fs.push(f); } } catch (_) {}
+      if (fs.length) wrap.style.filter = fs.join(' ');
       wrap.appendChild(deep(e)); inner.appendChild(wrap); L.map.set(e, wrap); texts.push(e.innerText);
       if (flash && prevText[i] != null && prevText[i] !== e.innerText) D.pulse && wrap.animate([{boxShadow: 'inset 0 0 0 999px color-mix(in srgb,var(--accent) 0%,transparent)'}, {boxShadow: 'inset 0 0 0 999px color-mix(in srgb,var(--accent) 18%,transparent)', offset: .3}, {boxShadow: 'inset 0 0 0 999px color-mix(in srgb,var(--accent) 0%,transparent)'}], {duration: 700, delay: i * 60, easing: 'ease-out'});
     });

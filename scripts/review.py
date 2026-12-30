@@ -9,6 +9,10 @@ Thresholds come from references/qc.md and can be overridden per storyboard with 
 Rules and fixes: references/qc.md.
 """
 import math, json, os, re, shutil, subprocess, sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from safepath import asset_path  # noqa: E402
+SCENE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
+KNOWN_SPECIAL = {"_intro", "_outro", "_credits"}
 
 DEFAULTS = {
     "dead_air_s": 0.8,        # quiet run inside a scene
@@ -43,7 +47,8 @@ def load_timeline(cfg, work, total, lead):
     """[{id, title, start, dur, voice: [[s, e], ...]}] on the final timeline."""
     tj = os.path.join(work, "timeline.json")
     if os.path.exists(tj):
-        tl = json.load(open(tj, encoding="utf-8"))
+        known = {s["id"] for s in cfg["scenes"]} | KNOWN_SPECIAL
+        tl = [t for t in json.load(open(tj, encoding="utf-8")) if isinstance(t, dict) and t.get("id") in known]
         titles = {s["id"]: s.get("title", s["id"]) for s in cfg["scenes"]}
         for t in tl:
             t.setdefault("title", titles.get(t["id"], t["id"]))
@@ -245,8 +250,13 @@ def main():
     sb = os.path.abspath(a[0])
     cfg = json.load(open(sb, encoding="utf-8"))
     d = os.path.dirname(sb)
+    cfg["_dir"] = d
+    bad = [s.get("id") for s in cfg.get("scenes", []) if not isinstance(s.get("id"), str) or not SCENE_ID.fullmatch(s["id"])]
+    if bad:
+        raise SystemExit(f"scene ids must match {SCENE_ID.pattern}: {bad}")
     work = os.path.join(d, ".demo-work", os.path.splitext(os.path.basename(sb))[0])
-    video = a[a.index("--video") + 1] if "--video" in a else os.path.join(d, cfg.get("output", "demo.mp4"))
+    # The storyboard's output must stay inside its folder; only an explicit --video may name a file elsewhere.
+    video = a[a.index("--video") + 1] if "--video" in a else asset_path(cfg, cfg.get("output", "demo.mp4"))
     if not os.path.exists(video):
         raise SystemExit(f"video not found: {video}")
     over = cfg.get("qc") or {}
