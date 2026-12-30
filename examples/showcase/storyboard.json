@@ -5,8 +5,8 @@
     "file": "../acme-orders/app/index.html",
     "start": "#/old",
     "viewport": [
-      1440,
-      900
+      1104,
+      690
     ],
     "ready": "document.body.dataset.loaded === '1'",
     "frame": "browser",
@@ -144,7 +144,7 @@
                 "Save changes",
                 "css:#old-status"
               ],
-              "ms": 900,
+              "ms": 750,
               "lead": 0,
               "after": 150
             }
@@ -156,19 +156,21 @@
             "select": [
               "css:#old-status",
               "Shipped"
-            ]
+            ],
+            "lead": 900
           }
         ],
         [
           "and save",
           [
             {
-              "moveclick": "Save changes"
+              "moveclick": "Save changes",
+              "lead": 510
             },
             {
               "shot": "wide",
               "cut": true,
-              "lead": 0
+              "lead": -40
             }
           ]
         ],
@@ -176,7 +178,8 @@
           "back to the list",
           {
             "move": "label:Edit order 1047",
-            "ms": 700
+            "ms": 700,
+            "lead": 400
           }
         ]
       ],
@@ -282,12 +285,21 @@
         ],
         [
           "press Mark shipped",
-          {
-            "moveclick": "css:#bulk .go"
-          }
+          [
+            {
+              "moveclick": "css:#bulk .go"
+            },
+            {
+              "shot": "medium",
+              "on": "css:.modal",
+              "ms": 800,
+              "lead": 0,
+              "after": 100
+            }
+          ]
         ]
       ],
-      "tail": 0.5
+      "tail": 1.2
     },
     {
       "id": "hero",
@@ -297,21 +309,17 @@
       "cues": [
         [
           0.0,
-          {
-            "moveclick": "css:.modal .btn.primary",
-            "lead": 0
-          }
-        ],
-        [
-          1.1,
-          {
-            "shot": "medium",
-            "on": [
-              "css:#toast",
-              "css:tbody tr:nth-child(3) td:last-child .pill"
-            ],
-            "lead": 0
-          }
+          [
+            {
+              "moveclick": "css:.modal .btn.primary",
+              "lead": 0
+            },
+            {
+              "shot": "wide",
+              "cut": true,
+              "lead": -515
+            }
+          ]
         ]
       ],
       "tail": 0.8
@@ -337,6 +345,37 @@
       ]
     },
     {
+      "id": "m1",
+      "title": "Only when needed",
+      "say": "The actions show up only when something's selected.",
+      "cues": [
+        [
+          "show up",
+          {
+            "moveclick": "label:Select order 1046",
+            "ms": 450
+          }
+        ],
+        [
+          "when something",
+          {
+            "highlight": "css:#bulk",
+            "ms": 1500,
+            "lead": 0
+          }
+        ],
+        [
+          3.3,
+          {
+            "moveclick": "label:Clear selection",
+            "lead": 0
+          }
+        ]
+      ],
+      "tail": 1.7,
+      "continue": true
+    },
+    {
       "id": "m2",
       "title": "Beside the list",
       "continue": true,
@@ -349,50 +388,12 @@
           }
         ]
       ],
-      "tail": 0.8,
-      "setup": [
-        {
-          "shot": "wide",
-          "cut": true
-        }
-      ]
-    },
-    {
-      "id": "m1",
-      "title": "Only when needed",
-      "say": "The actions show up only when something's selected.",
-      "cues": [
-        [
-          0.0,
-          {
-            "moveclick": "label:Close panel",
-            "lead": 0
-          }
-        ],
-        [
-          "show up",
-          {
-            "moveclick": "label:Select order 1046",
-            "ms": 600
-          }
-        ],
-        [
-          "when something",
-          {
-            "highlight": "css:#bulk",
-            "ms": 2200,
-            "after": 300
-          }
-        ]
-      ],
-      "tail": 1.5,
-      "continue": true
+      "tail": 0.8
     },
     {
       "id": "payoff",
       "title": "The result",
       "section": true,
-      "transition": "dip",
       "say": "Twenty clicks, now four. [pause 0.4] One screen in place of two. [pause 0.6] If that's how your team works, say yes, and it goes into the next release.",
       "setup": [
         {
@@ -456,5 +457,6 @@
   },
   "qc": {
     "side_mid_db": 24
-  }
+  },
+  "captions_at": "top"
 }

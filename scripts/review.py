@@ -315,6 +315,8 @@ def picture_rules(cfg, tl, events, q, when):
                 if m:
                     bad.append(f"{tc(sc['id'], when(sc['id'], cue[0]))} {sc['id']}: js does {m[0]!r} with no visible cursor. "
                                "Use moveclick/type so the viewer sees it, or move it to setup")
+    bad += [f"{film(x, e['t']):6.2f}s {x['id']}: a click lands {e.get('n', '?')} px away from the cursor. Let the cursor arrive first (moveclick)"
+            for x in tl for e in shown(x, "stray")]
     out.append(("hidden action", not bad, bad))
 
     def clicks(sid):
@@ -594,8 +596,8 @@ def main():
     add("colour tagged BT.709", all(t == "bt709" for t in tags), [f"stream: {vstream[:120]}"])
 
     # 8: caption over focus target (needs focus rects in events/*.json: {"t", "type": "focus", "rect": [x, y, w, h] 0..1})
-    if cfg.get("captions", "burn") == "soft":
-        add("caption over focus target", True, ["captions soft: none burned"])
+    if cfg.get("captions", "burn") == "soft" or cfg.get("captions_at") == "top":
+        add("caption over focus target", True, ["captions soft or at the top: none over the app"])
     else:
         hits, have = [], False
         band = 1 - q["caption_band"]
@@ -702,6 +704,8 @@ def selftest():
     assert rules([app], {"a": [E(2.0, "clip", texts=["x"]), E(2.2, "clip", texts=[])]})["sliced text"][0] is True
     assert rules([app], {"a": [E(2.0, "clip", texts=["x"]), E(2.0, "shot", size="tight", s=2)]})["sliced text"][0] is False
     assert rules([app], {"a": [E(3.0, "orphan")]})["orphan annotation"][0] is False
+    r = rules([app], {"a": [E(3.0, "stray", n=600)]})["hidden action"]
+    assert r[0] is False and "600 px" in r[1][0], r
     # hidden action: cues only, comparisons and reads are fine
     js = lambda code, where="cues": {"id": "a", where: [[1.0, [{"js": code}]]] if where == "cues" else [{"js": code}]}
     for code in ("b.click()", "e.value='x'", "e.dispatchEvent(new Event('input'))", "f.submit()"):

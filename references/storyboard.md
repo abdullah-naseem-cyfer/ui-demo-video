@@ -26,6 +26,7 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `chips` | Named labels for the top-left chip, e.g. `{"before": {"label": "Today", "color": "#5b6b7f"}}`. |
 | `display` | Caption replacements, applied in order: `{"three hundred and nine": "309", "Pie Cyfer": "PieCyfer"}`. |
 | `captions` | `"burn"` (default, also `true`) draws the caption pill; `"soft"` or `false` draws none on the picture; the SRT is written next to the MP4 and also muxed in as a subtitle track that viewers switch on in their player (off by default, and email or social previews never show it). For a client demo, keep `"burn"`: most people watch with the sound low or off. |
+| `captions_at` | `"bottom"` (default) or `"top"`: over the app, captions sit on the browser bar and never cover the interface. Best when the action is low on the page (toolbars, bulk bars, chat boxes). Cards keep them at the bottom. |
 | `camera` | `"shots"` (default): the camera moves only on `shot` actions. `"auto"` (or `{"mode": "auto", "scale": 1.6, "idle_ms": 2200}`) zooms on clicks and typing by itself; `"off"`. A scene's own `camera` overrides it. See `camera.md`. |
 | `cursor_style` | `"mac"` (default), `"large"`, `"dot"`. |
 | `scale` | `2` captures real 3840×2160 frames and downsamples them with lanczos (smoother text edges). About 4× slower to record; use for the final take. Default 1. |

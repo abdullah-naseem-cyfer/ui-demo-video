@@ -161,8 +161,8 @@ F.addEventListener('load', injectHide);
 // ---- camera: one rAF loop and one critically damped spring drive every zoom (manual, auto, follow), so moves never fight ----
 // Springs keep their velocity when retargeted, so a new focus mid-move bends the path instead of restarting it (no in-out-in jitter).
 const INTENSITY = {subtle: 1.25, moderate: 1.5, strong: 1.8};
-const CAP_SAFE = C.captions === 'soft' || C.captions === false ? 0 : 140;  // soft captions burn nothing: no band to dodge
-if (CAP_SAFE === 0) document.documentElement.classList.add('softcap');  // canvas px at the bottom of the frame that captions may cover: auto zoom keeps targets above it
+const CAP_TOP = C.captions_at === 'top', NOCAP = C.captions === 'soft' || C.captions === false, CAP_SAFE = NOCAP || CAP_TOP ? 0 : 140;  // soft captions burn nothing: no band to dodge
+if (NOCAP) document.documentElement.classList.add('softcap');  // canvas px at the bottom of the frame that captions may cover: auto zoom keeps targets above it
 const cam = {x: VW / 2, y: VH / 2, s: 1, vx: 0, vy: 0, vs: 0, g: {x: VW / 2, y: VH / 2, s: 1}, w: 6, dip: null, moving: false,
              mode: 'shots', tw: null, size: null, manual: false, follow: false, idle: 0, scale: 1.25, idleMs: 1800, last: '', hold: 0, pend: null, focus: null, base: 1, moves: 0, maxMoves: 3,
              drift: 0, rest: 1, dx: 0, dy: 0, drx: 0, dry: 0};
@@ -350,7 +350,7 @@ function capFrame(now) {
   const hit = r => r && r.r > band.l && r.l < band.r && r.b > band.t;
   const p = toCanvas({left: cursorXY.x, top: cursorXY.y, right: cursorXY.x + 16, bottom: cursorXY.y + 22});
   const f = cam.focus && cam.focus.isConnected && cam.se > 1.05 ? toCanvas(cam.focus.getBoundingClientRect()) : null;
-  const want = hit(f) || (window.FX_TARGETS ? FX_TARGETS() : []).some(r => r.height < VH / 2 && hit(toCanvas(r))) || ($('cursor').classList.contains('on') && hit(p));
+  const want = (CAP_TOP && F.style.visibility === 'visible') || hit(f) || (window.FX_TARGETS ? FX_TARGETS() : []).some(r => r.height < VH / 2 && hit(toCanvas(r))) || ($('cursor').classList.contains('on') && hit(p));
   if (want !== CAPS.top) {  // fade out, move, fade in: never slide a caption across the frame
     CAPS.top = want; CAPS.swap = now + 900; c.style.opacity = '0';
     setTimeout(() => { c.classList.toggle('top', CAPS.top); c.style.opacity = ''; }, 180);
@@ -430,6 +430,8 @@ window.D = {
     const go = e => {
       const p = e ? center(e) : cur, t = e || doc().elementFromPoint(p.x, p.y);
       if (t) {
+        // Evidence for review.py: the click landed somewhere the viewer's cursor is not.
+        const b = t.getBoundingClientRect(), c = cursorXY; if (c.x < b.left - 12 || c.x > b.right + 12 || c.y < b.top - 12 || c.y > b.bottom + 12) log('stray', {n: Math.round(Math.hypot(c.x - p.x, c.y - p.y))});
         clickFx(p);
         autoFocus(t, 700); cam.hold = performance.now() + 600; autoIdle(600); t.focus && t.focus(); t.click();  // hold: no camera move for 600ms after a click
         // Re-measure once the click's result has rendered: a navigation or re-layout leaves the old framing on stale coordinates.

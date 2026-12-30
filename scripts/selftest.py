@@ -31,6 +31,10 @@ def directed(tmp, ok):
     """Shots, honest clicks, dying annotations and "continue", on the bundled app."""
     sys.path.insert(0, HERE)
     import demo
+    mc = lambda ms: {"moveclick": "x", "ms": ms}
+    ok("overlapping clicks are caught, spaced ones are not",
+       demo.crowded([(0.5, mc(450)), (0.35, mc(600))]) and demo.crowded([(0, {"select": ["a", "b"]}), (1.0, mc(450))])
+       and not demo.crowded([(0, mc(450)), (0.6, mc(450))]))
     from playwright.sync_api import sync_playwright
     d = os.path.join(tmp, "directed")
     shutil.copytree(os.path.join(ROOT, "examples", "acme-orders", "app"), os.path.join(d, "app"))
@@ -62,7 +66,9 @@ def directed(tmp, ok):
         for size, on in [("medium", "css:.search"), ("close", "css:tbody tr:nth-child(2) .pill"), ("close", "css:.head h1"), ("medium", "css:tbody tr:nth-child(4) .cust"), ("close", "css:.nav-foot")]:
             r = st.ev(f"D.shot('{size}',{{on:{json.dumps(on)},cut:true}})"); pg.evaluate("D.sample(false)")
             cut[on] = [r, pg.evaluate("cam.s"), [e["texts"] for e in pg.evaluate("D.sample(true)") if e["type"] == "clip"][0]]
-        ok("shots: zoomed, no text sliced", all(r == "ok" and s >= 1.25 and not t for r, s, t in cut.values()), str(cut))
+        # The corner target may have no clean crop next to the dense table; then it must stay wide and say so.
+        clean = lambda on, r, s, t: not t and (r == "ok" and s >= 1.25 or on == "css:.nav-foot" and r.startswith("ok:shot") and s == 1)
+        ok("shots: zoomed, no text sliced", all(clean(on, *v) for on, v in cut.items()), str(cut))
         ok("clip probe sees a bad crop", pg.evaluate("D.zoomAt(700,450,1.7,0),camFrame(performance.now()),1") and st.wait(3000) is None
            and any(e.get("texts") for e in pg.evaluate("D.sample(true)")))
         r = st.ev("D.shot('close',{on:'css:tbody tr',cut:true})")

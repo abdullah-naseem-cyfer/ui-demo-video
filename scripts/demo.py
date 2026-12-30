@@ -89,7 +89,7 @@ def stage_html(cfg, start):
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
             "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
             "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"), "url_show_query": bool(t.get("url_show_query")),
-            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "min_dwell_ms": cfg.get("min_dwell_ms", 1200), "captions": cfg.get("captions", True),
+            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "min_dwell_ms": cfg.get("min_dwell_ms", 1200), "captions": cfg.get("captions", True), "captions_at": cfg.get("captions_at", "bottom"),
             "drift": (cfg.get("camera") or {}).get("drift") if isinstance(cfg.get("camera"), dict) else None}
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
@@ -332,6 +332,14 @@ def action_lead(a, cfg):
     return (travel + g) / 1000
 
 
+def crowded(acts):
+    """acts: [(fire s, action)]. One cursor can't do two things at once: a move or click that starts before the previous
+    one has landed steals the cursor, and the first click then happens with nobody there. Returns [(fire, busy until)]."""
+    spans = sorted((t, t + (max(click_offsets(a)) if "moveclick" in a or "select" in a else a.get("ms", 600) / 1000 if "move" in a else 0))
+                   for t, a in acts if isinstance(a, dict) and any(k in a for k in ("move", "moveclick", "click", "select")))
+    return [(b[0], a[1]) for a, b in zip(spans, spans[1:]) if b[0] < a[1] - 0.02]
+
+
 def timings(cfg, sid, draft=False):
     text = tts.scene_text(scene(cfg, sid), cfg)
     meta = os.path.join(cfg["_work"], "audio", sid + ".json")
@@ -449,13 +457,14 @@ def scene_plan(cfg, sid, draft, stepped):
     text, st, en = timings(cfg, sid, draft)
     caps = captions(cfg, text, st, en)
     total = LEAD + en[-1] + sc.get("tail", TAIL)
-    sched, events = [], []
+    sched, events, acts = [], [], []
     for at, act in sc.get("cues", []):
         for a in act if isinstance(act, list) else [act]:
             t_ = max(0.0, LEAD + cue_time(text, st, at, sid) - action_lead(a, cfg))
             sched.append((t_, nowait(js_for(a, cfg))))
             ev = event_type(a)
             after = ((a.get("after", 0) or 0) if isinstance(a, dict) else 0) / 1000
+            acts.append((t_ + after, a))
             for extra in click_offsets(a) if ev else []:
                 e = {"t": round(t_ + after + extra, 3), "type": ev}
                 if ev in ("click", "key", "type"):
@@ -468,6 +477,11 @@ def scene_plan(cfg, sid, draft, stepped):
                 q = next((a[k] for k in ("zoom", "lift", "spotlight") if isinstance(a.get(k), str)), None)
                 if q:
                     events.append({"t": land, "type": "focus", "_probe": PROBE_RECT % json.dumps(q)})
+    for t, until in crowded(acts):
+        msg = f"{sid}: a cursor action starts at {t:.2f}s but the previous one only lands at {until:.2f}s. Give it a later cue, or a shorter \"ms\""
+        if not draft:
+            raise SystemExit(msg)
+        print("  CROWDED", msg)  # draft timing is a guess: warn only
     if cfg.get("captions", True) and cfg.get("captions") != "soft":  # soft: SRT and the muxed track only, no pill
         sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
     if not stepped:  # real time: a call shows up on screen ~PAINT s after it is made. Stepped: same frame, by construction

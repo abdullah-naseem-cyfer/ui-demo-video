@@ -51,7 +51,7 @@
       ],
       "cues": [
         ["one order at a time", { "move": "label:Edit order 1048", "ms": 650 }],
-        ["Edit,", { "moveclick": "label:Edit order 1048" }],
+        ["Edit,", { "moveclick": "label:Edit order 1048", "ms": 200, "lead": 700 }],
         ["pick Shipped", { "select": ["css:#old-status", "Shipped"] }],
         ["save,", { "moveclick": "Save changes" }],
         ["looking for the next one", { "move": "label:Edit order 1047", "ms": 600 }]

@@ -71,7 +71,7 @@ Override any of them with a top-level `"qc": {...}` in the storyboard, and say w
 | **Gradient banding (advisory)** | in smooth background rows the luma holds flat for ≥ 24 px between 1-level steps, at 0.6/2.0/3.5 s. WARN only; SKIP when grain hides every flat run, which is what you want | The `--dither` grain in `stage/cards.css` covers the canvas, cards and kinetic type; re-record scenes made before it |
 | **Sliced text** | a `clip` event's text stays cut by the frame edge for ≥ `clip_s`, until a new `shot` or a `clip` without it | Frame the whole row or panel, or use a wider shot |
 | **Orphan annotation** | an `orphan` event: a box, circle or callout outlived its target | `{"annotate": null}` before the target goes |
-| **Hidden action** | a cue's `js` contains `.click(`, `.value=`, `dispatchEvent` or `.submit(`. `setup` is exempt | `moveclick` or `type`, so the cursor is seen doing it |
+| **Hidden action** | a cue's `js` contains `.click(`, `.value=`, `dispatchEvent` or `.submit(` (`setup` is exempt), or a click lands where the cursor is not | `moveclick` or `type`, so the cursor is seen doing it |
 | **Click counter honest** | a `tag`/`counter` text ("Clicks: 4", "4 clicks") or a `counter` event differs from the click events shown so far in the scene and the `"continue": true` chain before it | Show every click you count, or drop the number |
 | **Continuity** (WARN) | a scene opens on the route the previous one ended on, without `"continue": true`, and redoes clicks or typing in `setup` | `"continue": true` |
 | **Long enough to read** | a narrated app or diagram scene under 3.0 s of picture, or a last action held < 1.0 s (not checked when the next scene continues) | Merge it with a neighbour; raise `tail` |

@@ -15,6 +15,8 @@ All notable changes to this skill. Versions follow [Semantic Versioning](https:/
 - `"continue": true` (start from the exact end state of the previous scene), `counter` (counts real clicks), `select` (visible native dropdown).
 - `assets/music/first-snow.mp3` (HoliznaCC0, CC0 1.0).
 - Captions move away from whatever an annotation points at.
+- `captions_at: "top"` keeps captions on the browser bar, never over the app.
+- Overlapping cursor actions stop the recording with a clear message, and `review.py` fails any click that lands where the cursor is not.
 
 ### Added
 - Scene transitions, background music with ducking under the voice, and a vertical (9:16) export in final assembly.

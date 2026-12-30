@@ -312,7 +312,7 @@ def manifest(cfg):
     return out
 
 
-SILENT = {"watch", "counter", "shot", "clip", "orphan", "focus"}  # evidence for review.py, not sounds
+SILENT = {"watch", "stray", "counter", "shot", "clip", "orphan", "focus"}  # evidence for review.py, not sounds
 
 
 def sound_events(cfg, clips, events):
