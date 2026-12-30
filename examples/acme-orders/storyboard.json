@@ -51,10 +51,9 @@
       ],
       "cues": [
         ["one order at a time", { "move": "label:Edit order 1048", "ms": 650 }],
-        ["Edit,", { "click": "label:Edit order 1048" }],
-        ["pick Shipped", [{ "zoom": "css:#old-status", "scale": 1.6, "ms": 800 }, { "moveclick": "css:#old-status", "after": 250 }]],
-        ["from the list", { "js": "(document.getElementById('app').contentDocument.getElementById('old-status').value='shipped','ok')" }],
-        ["save,", [{ "unzoom": true, "ms": 600 }, { "moveclick": "Save changes", "after": 350 }]],
+        ["Edit,", { "moveclick": "label:Edit order 1048" }],
+        ["pick Shipped", { "select": ["css:#old-status", "Shipped"] }],
+        ["save,", { "moveclick": "Save changes" }],
         ["looking for the next one", { "move": "label:Edit order 1047", "ms": 600 }]
       ]
     },
@@ -74,11 +73,11 @@
       "cues": [
         ["Pick Ready to ship", { "moveclick": "has:Ready to ship", "ms": 550 }],
         ["tick the box", { "moveclick": "label:Select all", "ms": 600 }],
-        ["the actions appear", { "zoom": "css:#bulk", "scale": 1.5, "ms": 800 }],
+        ["the actions appear", { "highlight": "css:#bulk", "ms": 1800 }],
         ["Mark shipped", { "moveclick": "css:#bulk .go", "ms": 450 }],
-        ["confirm once", [{ "unzoom": true, "ms": 600 }, { "moveclick": "css:.modal .btn.primary", "after": 400, "ms": 500 }]],
+        ["confirm once", { "moveclick": "css:.modal .btn.primary", "ms": 500 }],
         ["all five go out", { "tag": "20 clicks → 4" }],
-        ["an email to each", { "zoom": "css:#toast", "scale": 1.5, "ms": 700 }]
+        ["an email to each", { "shot": "medium", "on": ["css:#toast", "css:tbody tr:nth-child(3) td:last-child .pill"] }]
       ],
       "tail": 1.2
     },
@@ -95,8 +94,8 @@
       ],
       "cues": [
         ["click its row", { "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)", "ms": 550 }],
-        ["The items", { "zoom": "css:#panel .items", "scale": 1.4, "ms": 900 }],
-        ["the list stays", [{ "unzoom": true, "ms": 700 }, { "move": "css:tbody tr:nth-child(5) td:nth-child(3)", "after": 300, "ms": 600 }]]
+        ["The items", { "highlight": "css:#panel .items", "ms": 1800 }],
+        ["the list stays", { "move": "css:tbody tr:nth-child(5) td:nth-child(3)", "ms": 600 }]
       ]
     },
     {

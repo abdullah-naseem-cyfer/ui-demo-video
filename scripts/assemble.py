@@ -15,7 +15,7 @@ How the join works (v3):
      true peak <= -1.5 dBTP measured on the encoded file.
   4. Encode once: CRF 16, preset slow, tune animation, BT.709 tagged, faststart. Other formats derive from it.
 """
-import json, os, re, subprocess
+import hashlib, html, json, os, re, subprocess
 import tts
 from safepath import asset_path
 
@@ -29,12 +29,7 @@ ALLOWED = set(XFADE.values()) | {"cut", "fadegrays", "fadefast", "fadeslow", "wi
 FLOW_KINDS = {"cut", "fade", "dissolve", "fadefast"}  # transitions that do not, by themselves, mark a section change
 SIZES = {"16:9": (1920, 1080), "9:16": (1080, 1920), "1:1": (1080, 1080)}
 SCALE = {"1080p": 1, "1440p": 4 / 3, "4k": 2}
-FONTS = {"light": ["segoeuil.ttf", "HelveticaNeue-Light.otf", "Inter-Light.ttf", "DejaVuSans-ExtraLight.ttf", "DejaVuSans.ttf", "arial.ttf"],
-         "regular": ["segoeui.ttf", "HelveticaNeue.ttc", "Inter-Regular.ttf", "DejaVuSans.ttf", "arial.ttf"]}
-FONT_DIRS = ["C:/Windows/Fonts", "/System/Library/Fonts", "/Library/Fonts", "/usr/share/fonts/truetype/dejavu",
-             "/usr/share/fonts/TTF", os.path.expanduser("~/.fonts")]
 BT709 = ["-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
-TO709 = "scale=in_color_matrix=auto:out_color_matrix=bt709:out_range=tv"
 TAG709 = "setparams=colorspace=bt709:color_primaries=bt709:color_trc=bt709:range=tv"  # x264 takes frame tags over -color_*
 # Voice bus timing (seconds). PRE/POST keep the breath before the first word and the decay after the last.
 PRE, POST, MIN_GAP, HOLD = 0.08, 0.15, 0.3, 0.5
@@ -91,70 +86,35 @@ def out_size(fmt, res):
     return int(w * SCALE[res]) // 2 * 2, int(h * SCALE[res]) // 2 * 2
 
 
-def hexrgb(c, default):
-    m = re.fullmatch(r"#?([0-9a-fA-F]{6})", str(c or "").strip())
-    return tuple(int(m.group(1)[i:i + 2], 16) for i in (0, 2, 4)) if m else default
-
-
-def font(kind, size):
-    from PIL import ImageFont
-    for d in FONT_DIRS:
-        for f in FONTS[kind]:
-            if os.path.exists(os.path.join(d, f)):
-                return ImageFont.truetype(os.path.join(d, f), size)
-    return ImageFont.load_default(size)
-
-
-def wrap(draw, text, fnt, maxw):
-    lines, cur = [], ""
-    for w in str(text).split():
-        t = (cur + " " + w).strip()
-        if cur and draw.textlength(t, font=fnt) > maxw:
-            lines.append(cur); cur = w
+def card_clip(cfg, card, path):
+    """Intro/outro card, drawn by the stage like every other card (same theme, font, background, title style) and
+    frame-stepped by demo.py: lossless, whole frames. The app is not loaded, so no login or dev server is needed."""
+    import demo
+    from playwright.sync_api import sync_playwright
+    c = {k: html.escape(str(card[k])) for k in ("title", "subtitle") if card.get(k)}  # plain text here, unlike scene cards
+    if card.get("logo"):
+        if os.path.exists(asset_path(cfg, card["logo"])):
+            c["logo"] = card["logo"]
         else:
-            cur = t
-    return lines + ([cur] if cur else [])
-
-
-def card_png(cfg, card, path):
-    """Branded still: theme gradient, thin accent rule (or logo), large light title, softer subtitle."""
-    from PIL import Image, ImageDraw
-    th = cfg.get("theme", {})
-    W, H = SIZES["16:9"]
-    c1, c2 = hexrgb(th.get("bg1"), (12, 24, 46)), hexrgb(th.get("bg2"), (26, 46, 86))
-    accent = hexrgb(th.get("accent"), (94, 160, 255))
-    lin = Image.linear_gradient("L")  # diagonal gradient + faint noise so it never bands
-    mask = Image.blend(lin.rotate(90).resize((W, H)), lin.resize((W, H)), 0.4)
-    mask = Image.blend(mask, Image.effect_noise((W, H), 64), 0.03)
-    im = Image.composite(Image.new("RGB", (W, H), c2), Image.new("RGB", (W, H), c1), mask)
-    d = ImageDraw.Draw(im)
-    M = 160
-    ft, fs = font("light", 96), font("regular", 40)
-    title = wrap(d, card.get("title", ""), ft, W - 2 * M)
-    sub = wrap(d, card.get("subtitle", ""), fs, W - 2 * M)
-    y = (H - (len(title) * 112 + (28 + len(sub) * 56 if sub else 0))) // 2 + 20
-    lp = asset_path(cfg, card["logo"]) if card.get("logo") else None
-    if lp and os.path.exists(lp):
-        lg = Image.open(lp).convert("RGBA"); lg.thumbnail((360, 96))
-        im.paste(lg, (M, y - 60 - lg.height), lg)
-    else:
-        if lp:
-            print(f"  warning: logo not found: {lp}")
-        d.rounded_rectangle((M, y - 44, M + 72, y - 38), 3, fill=accent)
-    for ln in title:
-        d.text((M - 4, y), ln, font=ft, fill=(246, 248, 252)); y += 112
-    y += 28 if sub else 0
-    for ln in sub:
-        d.text((M, y), ln, font=fs, fill=(190, 202, 222)); y += 56
-    im.save(path)
-
-
-def card_clip(FF, cfg, card, path):
-    """Card intermediate, lossless (the join encodes once)."""
-    card_png(cfg, card, path[:-4] + ".png")
-    subprocess.run([FF, "-y", "-loglevel", "error", "-loop", "1", "-framerate", f"{fps(cfg):g}", "-i", path[:-4] + ".png",
-                    "-t", f"{float(card.get('seconds', 3)):.3f}", "-vf", f"{TO709},format=yuv420p,{TAG709}",
-                    "-c:v", "libx264", "-qp", "0", "-preset", "ultrafast"] + BT709 + [path], check=True)
+            print(f"  warning: logo not found: {card['logo']}")
+    blank = os.path.join(cfg["_work"], "card.html")
+    with open(blank, "w", encoding="utf-8") as f:
+        f.write("<!doctype html><title>card</title><body></body>")
+    show = {"card": c}
+    # Shown once in setup so fonts and the logo are loaded, then again on frame 0 so its entrance is recorded.
+    sid = os.path.basename(path)[:-4]
+    sc, js, secs = {"id": sid, "setup": [show], "camera": "off"}, demo.js_for(show, cfg), float(card.get("seconds", 3))
+    logo = open(asset_path(cfg, c["logo"]), "rb").read() if c.get("logo") else b""
+    key = hashlib.sha256(repr((demo.stage_html(cfg, ""), js, secs, fps(cfg), cfg.get("scale"))).encode() + logo).hexdigest()
+    kf = path + ".key"  # about 30 s to render, so an unchanged card is kept between joins
+    if os.path.exists(path) and os.path.exists(kf) and open(kf).read() == key:
+        return path
+    if os.path.exists(kf):  # an interrupted render must not pass for the old card
+        os.remove(kf)
+    with sync_playwright() as p:
+        demo.record_stepped(p, {**cfg, "target": {"file": blank}, "scenes": [sc]}, sc, sid, secs, [(0.0, js)], True, path, False, [])
+    with open(kf, "w") as f:
+        f.write(key)
     return path
 
 
@@ -216,11 +176,11 @@ def clips_of(cfg, scene, FF, segs):
     F, dflt, dms = fps(cfg), cfg.get("transition", "fade"), cfg.get("transition_ms", 450)
     raw = []
     if cfg.get("intro"):
-        raw.append((card_clip(FF, cfg, cfg["intro"], os.path.join(segs, "_intro.mp4")), cfg["intro"].get("title", "Intro"), None, cfg["intro"], "_intro"))
+        raw.append((card_clip(cfg, cfg["intro"], os.path.join(segs, "_intro.mp4")), cfg["intro"].get("title", "Intro"), None, cfg["intro"], "_intro"))
     for s in cfg["scenes"]:
         raw.append((os.path.join(segs, s["id"] + ".mp4"), scene(cfg, s["id"]).get("title", s["id"]), s["id"], s, s["id"]))
     if cfg.get("outro"):
-        raw.append((card_clip(FF, cfg, cfg["outro"], os.path.join(segs, "_outro.mp4")), cfg["outro"].get("title", "Outro"), None, cfg["outro"], "_outro"))
+        raw.append((card_clip(cfg, cfg["outro"], os.path.join(segs, "_outro.mp4")), cfg["outro"].get("title", "Outro"), None, cfg["outro"], "_outro"))
     if cfg.get("credits"):  # optional "Developed by ..." end card (scripts/credits.py)
         import credits
         cr = cfg["credits"]
@@ -229,7 +189,7 @@ def clips_of(cfg, scene, FF, segs):
     out = []
     for i, (p, title, sid, src, cid) in enumerate(raw):
         d = round(tts.duration(FF, p) * F) / F  # whole frames, so xfade offsets and audio share one grid
-        kind = src.get("transition", dflt) if i else "cut"
+        kind = src.get("transition", dflt) if i and not src.get("continue") else "cut"
         if kind not in XFADE and kind not in ALLOWED:
             raise SystemExit(f"Unknown transition {kind!r}. Use one of: {', '.join(sorted(set(XFADE) | ALLOWED))}")
         sec = 0.0 if kind == "cut" else int(min(src.get("transition_ms", dms) / 1000, 0.45 * d, 0.45 * out[-1]["d"]) * F) / F
@@ -256,6 +216,8 @@ def layout(cfg, clips, sp, events, grid=None):
     the picture change (transition midpoint) by `audio_lead` (0.3 s in a flow, 0 at a section change or the hero;
     after an `l_cut` the voice trails instead). The head trim keeps each scene's voice locked to its own picture
     (dv = 0) unless that would cut its first click; then the voice runs early instead, never late.
+    A "continue" scene starts on the exact end state of the one before it, so that seam is a hard cut with neither side
+    trimmed and the voice locked to its picture: the gap is the outgoing tail plus the lead-in, as recorded.
     grid: film-time downbeats; section seams snap to the nearest one within MAX_LATE by nudging the outgoing tail."""
     F, bpm = fps(cfg), (cfg.get("music") or {}).get("bpm")
     P = pace(cfg)
@@ -267,10 +229,14 @@ def layout(cfg, clips, sp, events, grid=None):
         lc = float(prev["src"].get("l_cut", 0) or 0) if prev and sp.get(prev["sid"]) else 0.0
         c["lead"] = -(lc + c["gap"]) if lc else float(c["src"].get("audio_lead", 0.0 if c["section"] else cfg.get("audio_lead", AUDIO_LEAD)))
         c["h"], c["e"], c["dv"], c["snap"] = 0.0, c["d"], 0.0, 0.0
+        if c["src"].get("continue"):
+            c["section"] = False
         r = sp.get(c["sid"])
         ev = [e["t"] for e in events.get(c["sid"], []) if e.get("type") in ("click", "key", "type")]
         c["last_ev"] = max(ev) if ev else 0.0
-        if r and j:
+        if c["src"].get("continue"):
+            pass
+        elif r and j:
             w0, half = r[0][0], c["sec"] / 2
             h = min(w0 + c["lead"] - half, (min(ev) - 0.15) if ev else 1e9, c["d"] - 1.0)
             c["h"] = max(0.0, int(h * F) / F)
@@ -279,6 +245,9 @@ def layout(cfg, clips, sp, events, grid=None):
             c["e"] = min(c["d"], float(c["src"]["beats"]) * 60 / float(bpm))
     for j in range(1, len(clips)):  # tails: the outgoing picture holds just long enough for the seam
         i, c = clips[j - 1], clips[j]
+        if c["src"].get("continue"):
+            i["e"] = i["d"]
+            continue
         r = sp.get(i["sid"])
         if not r:
             continue
@@ -321,7 +290,8 @@ def beat_grid(cfg, D, mlen):
         beats = json.load(open(bj, encoding="utf-8")).get("downbeats")
     elif mus.get("bpm"):
         bar = 4 * 60 / float(mus["bpm"])
-        beats = [float(mus.get("offset", 0)) + k * bar for k in range(int(mlen / bar) + 1)]
+        off = float(mus.get("offset", 0))
+        beats = [off + k * bar for k in range(max(1, int((mlen - off) / bar + 1e-6)))]  # only bars that fit: a downbeat on the file's end is silence
     return beats, (mlen - D if mlen > D else 0.0)
 
 
@@ -340,6 +310,9 @@ def manifest(cfg):
             if os.path.exists(f):
                 out.setdefault(e["role"], []).append({**e, "file": f})
     return out
+
+
+SILENT = {"watch", "counter", "shot", "clip", "orphan", "focus"}  # evidence for review.py, not sounds
 
 
 def sound_events(cfg, clips, events):
@@ -370,7 +343,7 @@ def sound_events(cfg, clips, events):
             elif kind == "type":  # a burst of soft ticks for the typing duration
                 n = max(1, int(float(e.get("dur", 0.6)) / 0.085))
                 ev += [("key", t + k * 0.085 + (0.012 if k % 3 == 1 else 0), pan) for k in range(n)]
-            elif kind:
+            elif kind not in SILENT and kind:
                 ev.append((kind, t, pan))
     ev.sort(key=lambda x: x[1])
     kept = []
@@ -467,7 +440,7 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     report, tl = [], []
     for j, c in enumerate(clips):
         off = c["start"] - c["h"] + c["dv"]
-        tl.append({"id": c["id"], "start": round(c["start"], 3), "dur": round(c["e"] - c["h"], 3), "section": c["section"],
+        tl.append({"id": c["id"], "start": round(c["start"], 3), "dur": round(c["e"] - c["h"], 3), "section": c["section"], "head": round(c["h"], 3),
                    "voice": [[round(off + a, 3), round(off + b, 3)] for a, b in sp.get(c["sid"]) or []]})
         if not j:
             continue
@@ -478,7 +451,10 @@ def join(cfg, FF, LEAD, scene, timings, captions):
             line += f", voice leads picture by {(cut - v0) * 1000:.0f} ms"
             pv = [v for v in tl[:-1] if v["voice"]]
             if pv:
-                line += f", voice gap {(v0 - pv[-1]['voice'][-1][1]) * 1000:.0f} ms"
+                gap = v0 - pv[-1]["voice"][-1][1]
+                line += f", voice gap {gap * 1000:.0f} ms"
+                if c["src"].get("continue") and gap > PACES["calm"]["gap_section"] + 0.3:
+                    line += f"  LONG: set \"tail\": 0.5 on {p['id']!r} and record it again (join never trims a continued scene)"
         line += f", voice {'early' if c['dv'] < 0 else 'late'} by {abs(c['dv']) * 1000:.0f} ms on its own picture" if abs(c["dv"]) > 0.005 else ""
         line += (f", head -{c['h']:.2f}s" if c["h"] else "") + (f", tail -{p['d'] - p['e']:.2f}s" if p["e"] < p["d"] else "")
         report.append(line)
@@ -518,7 +494,7 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     if mf:
         k = inputs.count("-i")
         pre = ""
-        if ss >= 0 and mlen - ss >= D:
+        if ss > 0 or mlen >= D:  # end_on may leave less track than film: it rings out into silence, never restarts
             inputs += ["-ss", f"{ss:.3f}", "-i", mf]
         elif ss < 0:  # end_on outro with a short track: start it late
             inputs += ["-i", mf]; pre = f"adelay={int(-ss * 1000)}:all=1,"
@@ -632,3 +608,16 @@ def join(cfg, FF, LEAD, scene, timings, captions):
     print(f"{out}  {int(D // 60)}:{D % 60:04.1f}  {W}x{H}  {os.path.getsize(out) / 1048576:.1f} MB  "
           f"({len(clips)} chapters, transitions: {', '.join(kinds) or 'none'}{', music' if mf else ''}"
           f"{f', {len(ev)} sounds' if ev else ''})" + (f"  + {', '.join(extras)}" if extras else ""))
+
+
+if __name__ == "__main__":  # self-check: a "continue" seam neither skips nor repeats a frame
+    def clip(sid, **src):
+        return {"sid": sid, "d": 6.0, "kind": "cut", "sec": 0.0, "src": src}
+    for mus in ({}, {"bpm": 100}):
+        for extra in ({}, {"hero": "b"}, {"pace": "brisk"}):
+            cl = [clip("a", l_cut=0.4), clip("b", **{"continue": True, "section": True, "audio_lead": 0.3}), clip("c")]
+            layout({"fps": 60, "music": mus, **extra}, cl, {k: [(0.5, 4.0)] for k in "abc"}, {"b": [{"t": 1.0, "type": "click"}]}, [k * 0.1 for k in range(200)])
+            a, b, c = cl
+            assert a["e"] == a["d"] and b["h"] == 0 and b["dv"] == 0 and b["start"] == a["start"] + a["d"] - a["h"], cl
+            assert b["e"] < b["d"] and c["h"] > 0, cl  # an ordinary seam is still trimmed
+    print("ok")

@@ -27,6 +27,57 @@ def probe(path):
     return d, bool(re.search(r"Stream #.*Video: h264", err)), bool(re.search(r"Stream #.*Audio: aac", err))
 
 
+def directed(tmp, ok):
+    """Shots, honest clicks, dying annotations and "continue", on the bundled app."""
+    sys.path.insert(0, HERE)
+    import demo
+    from playwright.sync_api import sync_playwright
+    d = os.path.join(tmp, "directed")
+    shutil.copytree(os.path.join(ROOT, "examples", "acme-orders", "app"), os.path.join(d, "app"))
+    sb = os.path.join(d, "storyboard.json")
+    json.dump({"title": "t", "fps": 15, "voices": {"narrator": {"voice": "x"}},
+               "target": {"file": "app/index.html", "start": "#/old", "ready": "document.body.dataset.loaded === '1'"},
+               "scenes": [
+        {"id": "old", "say": "Click edit, then set the status to shipped, and save it. Next one.", "setup": [{"counter": "Clicks"}, {"cursor": [900, 300]}],
+         "cues": [["edit", {"moveclick": "label:Edit order 1048"}], ["set", {"shot": "medium", "on": "css:.form"}], ["status", {"select": ["css:#old-status", "Shipped"]}],
+                  ["shipped", {"circle": "css:#old-status"}], ["save", {"moveclick": "Save changes"}], ["Next", {"shot": "wide"}]]},
+        {"id": "new", "say": "Select them all and press mark shipped.", "setup": [{"go": "#/new"}, {"counter": "Clicks"}],
+         "cues": [["all", {"moveclick": "label:Select all"}], ["mark", {"moveclick": "css:#bulk .go"}], ["shipped", {"box": "css:.modal h2"}]]},
+        {"id": "confirm", "say": "Confirm.", "continue": True, "cues": [["Confirm", {"moveclick": "css:.modal .btn.primary"}]]}]}, open(sb, "w"))
+    cfg = demo.load(sb)
+    demo.cmd_record(cfg, ["old"], draft=True)
+    ev = json.load(open(os.path.join(cfg["_work"], "events", "old.json")))
+    of = lambda k: [e for e in ev if e["type"] == k]
+    ok("one order is honestly 4 clicks", len(of("click")) == 4 and [e["n"] for e in of("counter")] == [1, 2, 3, 4], str(ev)[:160])
+    ok("clicks fall on their predicted frames", all(abs(a["t"] - b["t"]) < 0.25 for a, b in zip(of("click"), of("counter"))))
+    ok("shots settle, nothing orphaned", [e["size"] for e in of("shot")] == ["medium", "wide"] and not of("orphan"))
+    with sync_playwright() as p:
+        b, pg = demo.open_stage(p, cfg, stepped=True)
+        st = demo.Stepper(pg, cfg["fps"]); demo.open_scene(pg, cfg, "confirm", True, st)
+        got = pg.evaluate("[!!findEl('css:.modal'), document.getElementById('tag').textContent, document.getElementById('fx').children.length, document.getElementById('cap').classList.contains('on')]")
+        ok("continue: dialog and counter carried, box and caption not", got == [True, "Clicks: 2", 0, False], str(got))
+        st.ev("D.click('css:.modal .btn.primary')"); st.wait(8000)
+        # A crop wherever it lands must leave no text cut; a full-width target has no crop worth making.
+        cut = {}
+        for size, on in [("medium", "css:.search"), ("close", "css:tbody tr:nth-child(2) .pill"), ("close", "css:.head h1"), ("medium", "css:tbody tr:nth-child(4) .cust"), ("close", "css:.nav-foot")]:
+            r = st.ev(f"D.shot('{size}',{{on:{json.dumps(on)},cut:true}})"); pg.evaluate("D.sample(false)")
+            cut[on] = [r, pg.evaluate("cam.s"), [e["texts"] for e in pg.evaluate("D.sample(true)") if e["type"] == "clip"][0]]
+        ok("shots: zoomed, no text sliced", all(r == "ok" and s >= 1.25 and not t for r, s, t in cut.values()), str(cut))
+        ok("clip probe sees a bad crop", pg.evaluate("D.zoomAt(700,450,1.7,0),camFrame(performance.now()),1") and st.wait(3000) is None
+           and any(e.get("texts") for e in pg.evaluate("D.sample(true)")))
+        r = st.ev("D.shot('close',{on:'css:tbody tr',cut:true})")
+        ok("shots: under 1.25x stays wide", r.startswith("ok:") and pg.evaluate("cam.s") == 1, r)
+        st.ev("D.box('css:.search')"); st.wait(300); pg.evaluate("D.annotate(null)"); st.wait(1100)  # fading out when the page changes
+        up = pg.evaluate("document.getElementById('fx').children.length"); pg.evaluate("win().location.hash='#/old'"); pg.evaluate("D.sample(false)")
+        ok("annotation dies with its target, mid-fade too", up == 1 and pg.evaluate("document.getElementById('fx').children.length") == 0, f"up={up}")
+        b.close()
+    try:
+        json.dump({"target": {}, "scenes": [{"id": "a", "continue": True}]}, open(sb, "w")); demo.load(sb); msg = ""
+    except SystemExit as e:
+        msg = str(e)
+    ok("continue on the first scene is refused", "first scene" in msg, msg)
+
+
 def main(argv):
     keep = "--keep" in argv
     args = [a for a in argv[1:] if not a.startswith("--")]
@@ -69,6 +120,8 @@ def main(argv):
     d, v, a = probe(final) if os.path.exists(final) else (0, False, False)
     ok("join: final MP4 exists", rc == 0 and os.path.exists(final), f"{d:.1f}s")
     ok("final: h264 video + aac audio", v and a, f"video={v} audio={a}")
+
+    directed(tmp, ok)
 
     w = max(len(r[0]) for r in rows)
     print(f"\n{'CHECK'.ljust(w)}  RESULT  DETAIL")

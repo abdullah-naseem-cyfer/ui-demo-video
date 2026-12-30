@@ -12,7 +12,6 @@ viewer can't pause on a slide, the narrator sets the pace, and the slide must cu
 - Layout and type
 - Motion
 - Custom slides with `html_file`
-- Checklist
 
 ## When a video needs slides
 
@@ -119,22 +118,8 @@ The slide lives in the 1536×960 window. Sizes follow `design-system.md`.
 
 ## Motion
 
-Pick the motion from the preset's `motion` value and use it for every slide in the video.
-
-| `motion` | Entrance | Stagger | Exit into the app |
-|---|---|---|---|
-| `snap` | 240 ms, rise 24px, no fade-in delay | 60 ms | Hard cut or 200 ms push |
-| `crisp` | 320 ms, rise 16px | 80 ms | 300 ms push in the video's direction |
-| `calm` | 480 ms, rise 12px | 120 ms | 400 ms cross-fade |
-| `slow` | 800 ms, fade with scale 0.96 → 1 | 160 ms | 600 ms cross-fade |
-
-- Ease out for every entrance: `cubic-bezier(.2,.8,.2,1)`. No bounce and no spring.
-- The motif enters first and then stays still. Only text and numbers move after that.
-- At most two things enter at once. Reveal list items on the spoken noun.
-- The slide must be complete and readable as a still at its last frame: that frame may be the thumbnail.
-- A section slide enters with one sound and leaves with none.
-- Carry one element across the cut where possible: the accent block becomes the app window's edge, or the section
-  title becomes the first chip. One carrier per cut.
+One entrance for every slide in the film: 320–480 ms, rise 12–16 px, ease out, 80 ms stagger. The motif enters first
+and then stays still. Reveal list items on the spoken noun. The last frame must work as a still. See `craft.md`.
 
 ## Custom slides with `html_file`
 
@@ -156,13 +141,3 @@ Rules for the fragment:
 
 A whole "slide segment" of several slides is just several scenes, each with one card and its own narration. That is
 all a slide deck inside a video needs; don't import a deck runtime.
-
-## Checklist
-
-- [ ] Three stills shown and one chosen, or a saved theme reused
-- [ ] No internal labels on any slide
-- [ ] One preset, one accent, one motif, one alignment
-- [ ] Every slide passes the contrast check and reads at 50% size
-- [ ] Slides are under 20% of the running time
-- [ ] Each reveal lands on its spoken word
-- [ ] The last frame of every slide works as a still

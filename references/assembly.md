@@ -78,13 +78,18 @@ click (the voice then runs a little early on that scene instead, never late) or 
 key, and never extends a recording. Two voices never overlap (asserted). The boundary report prints, per seam:
 transition, flow or section, `voice leads picture by X ms`, the voice gap, any early/late voice and the trims.
 
+**`"continue": true`** scenes start on the exact end state of the scene before them, so that seam is always a hard cut,
+neither side is trimmed (`transition`, `gap`, `audio_lead`, `l_cut` and `section` do not apply) and the voice stays locked
+to its picture. The voice gap is therefore what was recorded: the outgoing scene's `tail` plus the 0.5 s lead-in. Set
+`"tail": 0.5` on a scene that is continued (the default 1.6 leaves about 2 s of silence; the report marks it `LONG`).
+
 Narration files are tight to begin with: `voice` trims leading and trailing TTS silence (ElevenLabs hangs ~0.6 s on
 the final full stop) and shortens the model's own pauses to 0.3 s between sentences and 0.22 s at commas, leaving
 `[pause]` and line gaps alone (`"tighten": false` to keep the raw takes). Punctuation counts as zero-length speech.
 
 `join` writes `.demo-work/<name>/timeline.json`, read by other tools (music generation, review):
-`[{"id": "open", "start": 0.0, "dur": 7.0, "section": true, "voice": [[0.5, 3.41], [3.89, 6.15]]}, ...]` (seconds on
-the final film; cards are `_intro`, `_outro`, `_credits`). SRT cues and chapters come from the same timeline, and a
+`[{"id": "open", "start": 0.0, "dur": 7.0, "section": true, "head": 0.0, "voice": [[0.5, 3.41], [3.89, 6.15]]}, ...]` (seconds on
+the final film; `head` is what was trimmed off the front of the recording; cards are `_intro`, `_outro`, `_credits`). SRT cues and chapters come from the same timeline, and a
 cue never overlaps the next one.
 
 **A/V length check.** `record` and `join` fail if a file's audio and video streams differ by more than 30 ms plus one
@@ -96,10 +101,13 @@ frame, the symptom of drift.
 "intro": {"title": "Pipeline redesign", "subtitle": "Review for Acme, December", "logo": "media/logo.png", "seconds": 3}
 ```
 
-A branded still, rendered with Pillow: the theme background gradient (`theme.bg1` to `theme.bg2`, navy if unset),
-large light-weight title, softer subtitle, generous left margin. A thin `theme.accent` rule sits above the title, or
-the logo (max 360x96, PNG with transparency is best) when `logo` is given. `seconds` defaults to 3. The card is a
-chapter of its own (named after its title) and carries no voice; the riser into it, or the music, carries it.
+Drawn by the recording stage as a `title` card, so it has the same theme, font, background, margins and title weight as
+every other card in the film, and recorded frame by frame with one staggered rise. `title` and `subtitle` are plain text;
+`logo` (from the storyboard folder, max 360x96, SVG or transparent PNG) sits above the title. `seconds` defaults to 3,
+rounded to whole frames. With no `theme` it uses `midnight`. The app is not loaded, so no login is needed.
+
+A card takes about 30 s to render (3 s at 60 fps) and is kept until its text, logo, theme, `fps` or the stage changes. It
+is a chapter of its own (named after its title) and carries no voice.
 
 Keep titles to a few words. For anything richer (stats, steps, diagrams) use a `card` scene instead.
 
@@ -118,7 +126,8 @@ words, from the narration timeline (0.35 s ahead of a word, 0.6 s release). `poc
 bed never pumps. `duck: false` turns the envelope off.
 
 A track longer than the film is **back-timed** (it starts late so its ending lands on the film's end); `end_on:
-"outro"` instead lands its last downbeat on the outro's first frame. A shorter track loops. With a beat grid,
+"outro"` instead lands its last downbeat on the outro's first frame and lets the
+track ring out from there. Without `end_on`, a shorter track loops. With a beat grid,
 section seams snap to the nearest downbeat when it is within 150 ms (the outgoing tail is nudged; printed as `beat
 snap:`), and a voice-less scene with `"beats": n` lasts exactly n beats. The grid comes from `music.beats` (a
 `beats.json`: `{"bpm", "offset", "downbeats": [s, ...], "end"}`), else `.demo-work/<name>/beats.json`, else
@@ -204,7 +213,7 @@ out/demo.mp4  2:41.3  1920x1080  38.2 MB  (12 chapters, transitions: cut, dip, f
 
 ## Sync between picture and voice
 
-The picture should lead the word by 100 to 200 ms (see visual-language.md). `record` handles this per action:
+The picture should lead the word by 100 to 200 ms (see craft.md). `record` handles this per action:
 
 ```json
 "sync_lead_ms": 150,
@@ -226,3 +235,18 @@ The picture should lead the word by 100 to 200 ms (see visual-language.md). `rec
 far the picture leads. `python -I scripts/synctest.py` measures the real offset end to end: a cue flashes the frame
 white on a word whose onset is a tone, and it reports flash minus tone in each segment and after `join`. Run it after
 touching the recorder or the assembly graph.
+
+## End credits (`credits`)
+
+An optional "Developed by" card after the last scene or outro, rendered by `scripts/credits.py` and joined with a dip.
+
+```json
+"credits": {"preset": "piecyfer", "style": "3d", "line": "Developed by", "seconds": 5}
+"credits": {"preset": "piecyfer", "style": "minimal"}
+"credits": {"name": "Acme Studio", "logo": "media/logo.svg", "url": "acme.studio", "tagline": "Product design",
+            "line": "Designed by", "colors": {"bg": "#0b0f17", "accent": "#e11d48"}, "theme": "dark"}
+```
+
+- `style`: `minimal` (the vector mark animates in: pieces swing into place, the dot pops), `3d` (a Blender-rendered logo animation with alpha, cached as `assets/credits/<kit>/logo3d.webm`; re-render with `blender -b -P assets/credits/<kit>/blender_logo.py -- <dir>`), or `wordmark` (text only).
+- The PieCyfer kit (`assets/credits/piecyfer/`) holds the exact vector mark (`mark.py` → `mark.svg`, `mark-white.svg`), the site logos, and the Blender script. New kits follow the same shape and are registered in `PRESETS` in `credits.py`.
+- Credits are for the maker of the video. Leave them off a client's own release video unless they asked for them.

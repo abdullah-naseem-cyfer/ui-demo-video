@@ -103,11 +103,17 @@ function askShip() {
 }
 function closeModal() { $('#modal-wrap').classList.remove('on'); }
 
+let shippedIds = [];
 function ship() {
-  const n = selected.size;
+  const n = selected.size; shippedIds = [...selected];
   ORDERS.forEach(o => selected.has(o.id) && (o.status = 'shipped'));
   closeModal(); selected.clear(); filter = 'all'; renderNew(); renderBulk();
   toast(`${n} orders marked shipped. Customers notified.`, true);
+}
+
+function undoShip() {
+  ORDERS.forEach(o => shippedIds.includes(o.id) && (o.status = 'ready'));
+  renderNew(); toast(`${shippedIds.length} orders back to Ready to ship.`);
 }
 
 function openPanel(id) {
@@ -126,7 +132,7 @@ function closePanel() { const p = $('#panel'); p.classList.remove('on'); p.setAt
 let toastTimer;
 function toast(msg, undo) {
   const t = $('#toast');
-  t.innerHTML = `<span>${msg}</span>${undo ? '<button>Undo</button>' : ''}`;
+  t.innerHTML = `<span>${msg}</span>${undo ? '<button onclick="undoShip()">Undo</button>' : ''}`;
   t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 6500);
 }
 

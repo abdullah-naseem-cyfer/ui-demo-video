@@ -1,6 +1,6 @@
 // Effects plug-in: spotlight, highlight, callout, privacy blur, and annotations (box, circle, arrow, underline).
 // Everything lives in #fx inside #zoom, in app coordinates, and is re-placed every frame from the live element,
-// so it follows scrolling, re-layout and the camera. Strokes are vector and drawn on by the rAF clock (crisp at scale 2).
+// so it follows scrolling, re-layout and the camera, and is removed the moment its target is gone. Strokes are vector and drawn on by the rAF clock (crisp at scale 2).
 // One emphasis at a time: a new annotation fades out the previous ones unless it has "keep": true.
 (() => {
   const NS = 'http://www.w3.org/2000/svg', Zm = document.getElementById('zoom');
@@ -14,28 +14,48 @@
   const easeIO = k => { k = Math.min(1, Math.max(0, k)); return k < .5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2; };
   const DRAW = 450;  // stroke draw-on, ms
 
+  const here = () => { try { const l = win().location; return l.pathname + l.hash; } catch (_) { return ''; } };
+  // The target's rect, or null once it is gone: another page, removed, hidden or faded out.
   const rectOf = (it, i) => {
     let e = it.els[i];
-    if (!e || !e.isConnected || !vis(e)) { e = D.find(it.qs[i]); if (e) it.els[i] = e; }
-    return e && e.isConnected ? e.getBoundingClientRect() : null;
+    if (it.at !== here() || e.ownerDocument !== doc()) return null;
+    if (!e.isConnected) {  // a re-render swapped the node: the same query in the same place is the same thing to a viewer
+      const n = D.find(it.qs[i]), o = it.rs && it.rs[i], r = n && n.getBoundingClientRect();
+      if (!r || !o || r.left >= o.right || r.right <= o.left || r.top >= o.bottom || r.bottom <= o.top) return null;
+      e = it.els[i] = n;
+    }
+    if (!vis(e)) return null;
+    if (e.checkVisibility({checkOpacity: true})) it.seen = true; else if (it.seen) return null;  // may still be fading in, or be a transparent input under a styled one
+    return e.getBoundingClientRect();
+  };
+  const rects = it => { const rs = it.qs.map((_, i) => rectOf(it, i)); return rs.every(Boolean) ? (it.rs = rs) : null; };
+  function kill(it) { items.delete(it); if (spot && spot.node === it.node) spot = null; it.node.remove(); }
+  // No fade: the picture under the annotation has already changed. The recorder also runs this before every frame (D.sample).
+  D.sweep = () => { for (const it of [...items]) if (!rects(it)) kill(it); };
+  D.orphan = () => [...fx.children].some(n => (!n._it || !rects(n._it)) && +getComputedStyle(n).opacity > 0);
+  // A "continue" scene starts here: the previous scene's caption and annotations go at once, everything else stays.
+  D.wipe = () => {
+    for (const it of [...items]) kill(it);
+    const c = $('cap'); c.style.transition = 'none'; D.cap(''); c.classList.remove('top'); CAPS.top = false; void c.offsetWidth; c.style.transition = '';
+    return 'ok';
   };
   (function loop(now) {
     const px = (1 / (BASE * (cam.se || 1))).toFixed(4);  // strokes are 3px on screen at any zoom
     if (fx._px !== px) { fx.style.setProperty('--px', px); fx._px = px; }
     for (const it of items) {
-      const rs = it.qs.map((_, i) => rectOf(it, i));
-      if (rs.some(r => !r)) { it.node.style.visibility = 'hidden'; continue; }
-      it.node.style.visibility = ''; it.place(rs, now - it.t0);
+      const rs = rects(it); if (rs) it.place(rs, now - it.t0); else kill(it);
     }
     requestAnimationFrame(loop);
   })(performance.now());
 
+  // What annotations point at right now (app px): the caption keeps clear of it.
+  window.FX_TARGETS = () => [...items].filter(it => !it.out && it.els.every(e => e.isConnected)).flatMap(it => it.els.map(e => e.getBoundingClientRect()));
   const EMPH = ['box', 'circle', 'arrow', 'underline', 'highlight', 'callout', 'spotlight'];
   function add(kind, qs, node, place, o = {}) {
     return Promise.all(qs.map(q => D.withEl(q, e => e))).then(els => {
       const miss = els.findIndex(e => typeof e === 'string'); if (miss >= 0) return els[miss];
       if (!o.keep) for (const x of [...items]) if (EMPH.includes(x.kind)) drop(x, true);
-      const it = {kind, qs, els, node, place, t0: performance.now()}; node._it = it; items.add(it); fx.appendChild(node);
+      const it = {kind, qs, els, node, place, t0: performance.now(), at: here()}; node._it = it; items.add(it); fx.appendChild(node);
       it.place(els.map(e => e.getBoundingClientRect()), 0);
       requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('in')));
       if (o.ms) setTimeout(() => drop(it), o.ms);
@@ -46,12 +66,11 @@
   // Only replacement by a new annotation (add) drops it sooner; a clear or a timer waits out the dwell.
   const MIN_DWELL = +((window.DEMO || {}).min_dwell_ms ?? 1200);
   function drop(it, now) {
-    if (!items.has(it)) return;
+    if (!items.has(it) || it.out) return;
     const left = MIN_DWELL - (performance.now() - it.t0);
     if (!now && left > 0) { setTimeout(() => drop(it, true), left); return; }
-    items.delete(it);
-    if (spot && spot.node === it.node) spot = null;
-    it.node.classList.remove('in'); it.node.classList.add('out'); setTimeout(() => it.node.remove(), 320);
+    it.out = true; if (spot && spot.node === it.node) spot = null;  // still tracked while it fades
+    it.node.classList.remove('in'); it.node.classList.add('out'); setTimeout(() => kill(it), 320);
   }
   const clear = kinds => { for (const it of [...items]) if (kinds.includes(it.kind)) drop(it); return 'ok'; };
   const place = (n, r, pad) => Object.assign(n.style, {left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + 2 * pad + 'px', height: r.height + 2 * pad + 'px'});
@@ -94,7 +113,7 @@
   D.spotlight = (q, o = {}) => {
     if (!q) { if (spot) { spot.node._it ? drop(spot.node._it) : spot.node.remove(); spot = null; } return 'ok'; }
     const pad = o.pad ?? 12;
-    if (spot && spot.node._it) return D.withEl(q, e => { Object.assign(spot.node._it, {qs: [q], els: [e]}); spot.pad = pad; return 'ok'; });
+    if (spot && spot.node._it) return D.withEl(q, e => { Object.assign(spot.node._it, {qs: [q], els: [e], at: here(), seen: false}); spot.pad = pad; return 'ok'; });
     const n = html('fx-spot'), st = {pad, node: n}, cur = {};
     n.style.borderRadius = (o.radius ?? 14) + 'px'; if (o.dim != null) n.style.setProperty('--dim', o.dim);
     let last = 0;

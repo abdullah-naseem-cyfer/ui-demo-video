@@ -4,6 +4,18 @@ All notable changes to this skill. Versions follow [Semantic Versioning](https:/
 
 ## Unreleased
 
+### Changed
+- **Directed shots replace the reactive camera.** `shot: wide | medium | close` is the default; the camera moves only when cued and never rests on sliced text. `camera: "auto"` is now opt-in.
+- Intro and outro cards are drawn by the stage in the film's own theme (the system-font path is gone). Card layouts share one left edge, weights and contrast.
+- `review.py` judges the picture: sliced text, orphan annotations, hidden `js` clicks, false click counts, short scenes, restless camera. An independent critic is required (exit 0 passed, 1 failed, 2 critic pending).
+- `polish.md`, `visual-language.md` and `production-craft.md` are merged into `references/craft.md`.
+- Showcase recut on cached narration: visible confirm step, one continuous take after it, real Undo in the example app.
+
+### Added
+- `"continue": true` (start from the exact end state of the previous scene), `counter` (counts real clicks), `select` (visible native dropdown).
+- `assets/music/first-snow.mp3` (HoliznaCC0, CC0 1.0).
+- Captions move away from whatever an annotation points at.
+
 ### Added
 - Scene transitions, background music with ducking under the voice, and a vertical (9:16) export in final assembly.
 - Theme presets and new deck card layouts for title, section, comparison and stats cards.

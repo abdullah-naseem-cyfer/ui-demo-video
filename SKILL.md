@@ -1,6 +1,6 @@
 ---
 name: ui-demo-video
-description: Turn any web UI (a prototype, local HTML build, dev server, or staging site behind a login) into a polished, narrated, captioned demo video with an AI voice, a smooth cursor, auto-zoom camera, title cards, animated diagrams, scene transitions, music and brand theming, exported as MP4 with chapters plus SRT, and optionally a vertical 9:16 or square social cut or a GIF. Use this skill whenever the user asks for a demo video, product tour, walkthrough, explainer, tutorial or how-to video, feature launch or release video, onboarding video, screen recording with voiceover, before/after or redesign comparison video, a client presentation or pitch video of a UI, "record the prototype", "make a video for the client", "show them how it works on video", or a social cut / reel / short of a feature. Also use it when they mention ElevenLabs, OpenRouter, Deepgram or OpenAI text-to-speech narration over a UI, multiple voices or accents in a product video, or want an existing demo re-voiced, translated, re-themed or re-cut. Use it even if they never say "skill" or name a tool. Not for editing existing footage, slide decks, live screen capture with OBS or Loom, or generative AI video.
+description: Turn any web UI (a prototype, local HTML build, dev server, or staging site behind a login) into a polished, narrated, captioned demo video with an AI voice, a smooth cursor, planned camera shots, title cards, animated diagrams, scene transitions, music and brand theming, exported as MP4 with chapters plus SRT, and optionally a vertical 9:16 or square social cut or a GIF. Use this skill whenever the user asks for a demo video, product tour, walkthrough, explainer, tutorial or how-to video, feature launch or release video, onboarding video, screen recording with voiceover, before/after or redesign comparison video, a client presentation or pitch video of a UI, "record the prototype", "make a video for the client", "show them how it works on video", or a social cut / reel / short of a feature. Also use it when they mention ElevenLabs, OpenRouter, Deepgram or OpenAI text-to-speech narration over a UI, multiple voices or accents in a product video, or want an existing demo re-voiced, translated, re-themed or re-cut. Use it even if they never say "skill" or name a tool. Not for editing existing footage, slide decks, live screen capture with OBS or Loom, or generative AI video.
 ---
 
 # UI demo video
@@ -91,53 +91,40 @@ Read `references/storyboard.md` before writing cues; it is the format and every 
 - `scenes[].cues`: `[phrase, action]` pairs. The action fires as the voice starts saying the phrase, so cues survive a change of voice or speed.
 - Targets are written the way a person points: `"Save"`, `"has:Left message"`, `"label:Search"`, `"css:tbody tr:nth-child(2) input"`. The first visible match wins, so use `css:` or `label:` whenever a word appears more than once on screen.
 
-Read the other references only for the features this video uses:
+### Direct it, don't decorate it
+
+A client judges a demo by whether they could follow it. What makes it look professionally made is direction, and these are the defaults:
+
+- **Shots.** The camera rests on the whole app and moves only when you cue one: `{"shot": "medium", "on": "css:.panel"}`, then `{"shot": "wide"}`. It never slices text. Most scenes need no move at all; push in once, on the result.
+- **Time runs forward.** `"continue": true` starts a scene from the exact end state of the one before (open dialog, cursor, counter). Use it for every step of the same task. Never rebuild the state by hand and never let the app appear to jump back.
+- **Every action is a visible click.** `moveclick`, `select` (native dropdowns) and `type`. No clicking through `js` in a cue; the gate fails it. `{"counter": "Clicks"}` counts real clicks, so a claim like "twenty clicks, now four" can be checked on screen.
+- **One hero moment.** Mark it with `"hero"`. It gets the closest shot, a beat of stillness before and the longest hold after.
+- **Shown, not told.** Whatever the voice names is fully on screen and held a second after it settles. One action per clause, no app scene under three seconds, `"pace": "calm"`.
+- **One look.** One theme, one accent and one transition style; title, stats, diagrams and end card match. `lift`, `tilt`, kinetic `type`, `pulse` and stings are limited to two per film.
+- **Quiet sound.** Soft clicks on clicks. Music is optional and subtle.
+
+`references/craft.md` has the judgement behind each of these. Read it for any client-facing film.
+
+### Features
+
+Read a reference only when this video uses it:
 
 | You want | Use | Read |
 |---|---|---|
-| Camera that zooms to each action by itself, or follows the cursor | `camera: "auto"`, `follow` | `references/camera.md` |
-| The app inside a browser, Mac window or phone frame | `target.frame` | `references/camera.md` |
-| Point at one thing: dim the rest, outline it, label it | `spotlight`, `highlight`, `callout` | `references/camera.md` |
-| Hide sensitive data that has to stay on screen | `blur` | `references/camera.md` |
-| Crisp text on zoom, smoother motion | `scale: 2`, `fps: 60` | `references/camera.md` |
-| Brand colours, logo watermark, fonts | `theme` with a `preset` | `references/themes.md` |
-| Title, section, agenda, checklist, timeline, quote cards | `card` layouts | `references/themes.md` |
-| The headline number, stats that count up, a side-by-side comparison | big number, stats and compare cards | `references/themes.md` |
-| Name and role of a speaker on screen | `{"lower": "Name", "role": "…"}` | `references/themes.md` |
-| A flow, architecture or "six steps → two" diagram that builds as the voice explains | `diagram`, `dreveal`, `dhighlight`, `dflow`, `dstrike`, `dlabel` | `references/diagrams.md` |
-| Draw a box, hand-drawn circle, arrow or underline on the real UI | `box`, `circle`, `arrow`, `underline`, `annotate: null` | `references/camera.md` |
-| Connect a diagram step to the real button, or fly from a diagram into the live screen | `dlink`, `dzoom` | `references/diagrams.md` |
-| A ready-made palette, or a client's brand colours turned into a theme | `assets/palettes/*.json` as `theme`, `brand` preset | `references/design-system.md` |
-| Ready-made diagrams (before/after flow, journey, architecture, funnel) | `assets/diagram-templates/` | `references/design-system.md` |
-| Data blurred from the very first frame | `target.blur` (CSS selectors) | `references/camera.md` |
+| Framing, device frame, cursor, crisp zoom, fps | `shot`, `target.frame`, `scale: 2`, `fps: 60` | `references/camera.md` |
+| Camera that follows every click by itself (quick internal cuts) | `camera: "auto"`, `follow` | `references/camera.md` |
+| Point at one thing, or hide private data | `highlight`, `spotlight`, `callout`, `box`, `underline`; `blur`, `target.blur` | `references/camera.md` |
+| Brand colours, logo, fonts, cards, lower thirds | `theme`, `card` layouts, `lower` | `references/themes.md` |
+| Type scale, colour rules, palettes, chart style | `assets/palettes/` | `references/design-system.md` |
+| Three looks to choose from before recording | `assets/style-presets/` | `references/slides-and-style-presets.md` |
+| An animated diagram, icons, brand logos, or a link from a diagram to the live button | `diagram`, `dreveal`, `dlink`, `assets/diagram-templates/` | `references/diagrams.md` |
 | A screenshot or recording of today's app | `image`, `pan`, `clip`, `chip` | `references/storyboard.md` |
-| Transitions between scenes | `transition`: fade, dip, slide, wipe, zoom, cut | `references/assembly.md` |
-| Opening and closing cards, background music under the voice, sound effects | `intro`, `outro`, `music`, `sfx` | `references/assembly.md` |
-| Vertical, square, 4K, or a GIF as well | `format`, `resolution`, `also_export` | `references/assembly.md` |
-| A different voice provider, or a provider that returns no word timings | `provider`, `align` | `references/voices.md` |
-| Several voices, accents, another language | `voices`, `lines`, `language` | `references/voices.md` |
-| A name the voice says wrong, a beat of silence | `pronounce`, `[pause 0.5]` | `references/voices.md` |
-| Motion and pacing judgement: when to zoom, how long to hold | | `references/visual-language.md` |
+| Transitions, end card, credits, music, 9:16, 4K, GIF | `transition`, `outro`, `credits`, `music`, `also_export` | `references/assembly.md` |
+| Voices, accents, languages, pronunciation, pauses | `voices`, `lines`, `pronounce`, `[pause 0.5]` | `references/voices.md` |
+| Click sounds and stings | `sfx`, `sting` | `references/sound-kit.md` |
+| One of the two budgeted effects, or captions as a switchable track | `lift`, `tilt`, `type`, `pulse`, `"captions": "soft"` | `references/motion-v3.md` |
 
-| Icon diagrams, real brand logos (LinkedIn, AWS, Stripe…), integration hubs, loops, tallies | `diagram` layouts `tally`, `loop`, `track`, `hub`, `integrations`, `compare`, `scene` | `references/diagrams.md` |
-| A "Developed by" end card (PieCyfer kit with a 3D logo, or your own company) | `credits` | `references/production-craft.md` |
-| Three candidate looks to pick from before recording | style preview step, `assets/style-presets/` | `references/slides-and-style-presets.md` |
-
-| Lift a piece of UI out of the page (the hero shot), tilt the window in 3D, kinetic type beats, pulse a state change | `lift`, `tilt`, `type` (`stack` / `swap`), `pulse` | `references/motion-v3.md` |
-| Optional camera drift, captions as a switchable track instead of burned in, cursor that hides when idle | `camera.drift`, `"captions": "soft"` (keep the default burned captions for client demos), `cursor_idle` | `references/motion-v3.md` |
-| Voice that leads the cut (J-cut), section pauses, a hero hit after a beat of silence, stings | `audio_lead`, `section`, `gap`, `hero`, `sting` | `references/assembly.md`, `references/sound-kit.md` |
-
-### Restraint is the default
-
-A client judges a demo by whether they could follow it, not by how many tricks it used. The defaults are calm on purpose: the camera rests on the whole app and zooms gently only when the subject is small, there is no drift, the only sounds are soft UI clicks, and scenes join with plain cuts. Keep it that way unless the brief asks for more.
-
-- **Shown, not told.** Every sentence the voice says is about something fully on screen: flat, unobstructed, not cropped by a zoom or a frame, and held at least a second after it settles. If the line says "it opens beside the list", the viewer must be able to read what opened. Pace each beat by what has to be read, not by the length of the words.
-- **Give it room.** Smooth beats fast. Each step needs about a second and a half for the eye to find it, see it happen and read the result. Write one action per clause with a short pause (`script-writing.md`, "Give each step room"), and keep the default `"pace": "calm"`; the joiner then holds every scene after its last click and keeps annotations up long enough to be seen.
-- **One angle.** The app is filmed straight on. `tilt`, `lift`, kinetic `type`, `pulse` and stings are for one hero moment in a film, two at most (the review gate fails more). Never use one on a scene whose point depends on reading the UI.
-- **Sound only when it means something.** A click on a click. No whooshes on transitions, no hits on numbers, no logo sting unless the brand asks for one. Silence under the voice is fine.
-- **One transition style, one accent colour, a diagram only where a screen can't make the point.** If a feature doesn't help the viewer understand faster, leave it out.
-
-For a chart with real data, or a diagram beyond what `diagrams.md` covers, the `dataviz` and `diagram-design` skills (if installed) can produce an SVG to show on a card.
+For a denser diagram, a real chart, brand extraction or polishing the app first, see `references/skill-bridges.md`.
 
 ## Phase 5: Check, draft, voice, record
 
@@ -164,7 +151,7 @@ Then `record` and `sheet`.
 
 ## Phase 6: Review, fix, re-record
 
-Read every scene's contact sheet yourself (`.demo-work/<name>/sheets/<scene>.png`) against the checklist in `references/polish.md` and the motion rules in `references/visual-language.md`. The questions that matter most:
+Read every scene's contact sheet yourself (`.demo-work/<name>/sheets/<scene>.png`) against the checklist in `references/craft.md`. The questions that matter most:
 
 - Is the thing the voice is talking about on screen and in focus at that moment?
 - Did every click land on the intended control, and did the expected thing open?
@@ -175,7 +162,7 @@ Read every scene's contact sheet yourself (`.demo-work/<name>/sheets/<scene>.png
 
 Fix the storyboard and re-record only the scenes that changed: `demo.py record storyboard.json s3 s5`. If you changed narration, run `voice` for those scenes first; `record` refuses stale audio. Repeat until every sheet passes. A scene you haven't looked at isn't done, however clean the log was.
 
-**Gate 4: `python scripts/review.py storyboard.json` passes** after `join`. It fails on 2-second seam holes, a voice that lands late after a cut, frozen picture, loudness or true peak out of range, missing BT.709 tags and overlay clutter, and writes a contact-sheet pack plus `rubric.md` for an independent critic subagent. Fix what it names; see `references/qc.md`.
+**Gate 4: `python scripts/review.py storyboard.json` passes** after `join`. It measures the film (loudness, seams, colour) and judges the picture: sliced text, stray annotations, hidden clicks, false click counts and scenes too short to read. It stays **pending** until an independent critic has scored it: give the `qc/` folder and its `rubric.md` to a fresh subagent that has not seen the storyboard, and save its reply as `qc/critic.json`. Exit code 0 means passed, 1 failed, 2 critic pending. Fix what either names and run both again. See `references/qc.md`.
 
 ## Phase 7: Join, export, deliver
 
@@ -185,7 +172,8 @@ Report to the user:
 
 - Paths to the MP4, the SRT and each extra export, as `file://` links.
 - Length, format, and the chapter list with timestamps.
-- Voice provider and characters spent.
+- Voice provider and characters spent; source and licence of any music.
+- **That nobody has listened to it**, unless someone has. Name the moments worth a human ear.
 - **What isn't shown and why**: flows that weren't built, states you couldn't reach, data you hid. The user needs this before the client asks.
 - One or two useful next steps: a 45-second vertical cut, another language or accent, the user's own cloned voice, a GIF for the email.
 
@@ -209,35 +197,13 @@ Report to the user:
 | Provider error about timestamps, or cues drift | The model returned no character timings. Pick a model that does, or set `align` so timings are recovered another way (`voices.md`). |
 | Key not found | The variable isn't visible to this shell. On Windows, `setx` needs a new terminal. Don't paste the key into the storyboard as a workaround; storyboards get shared. |
 | Voice mispronounces a name or number | Spell it as spoken in `say` and restore it with `display`, or use `pronounce` (`voices.md`). Only that scene is re-voiced. |
-| Text looks soft when zoomed | Set `scale: 2`, or zoom less (`camera.md`). |
-| Captions cover the control being discussed | Zoom so the target sits higher, or scroll it up. |
+| Text looks soft in a close shot | Set `scale: 2` (`camera.md`). |
+| `stays wide` in check | The target is too big for a clean closer crop. Frame a smaller part of it, or keep the wide shot. |
+| Captions cover the control being discussed | Scroll it up, or cue a `shot` on it: shots keep clear of the caption band. |
 | Music fights the voice | Lower the music level or deepen the ducking (`assembly.md`). If in doubt, no music. |
 | A toast, tooltip or menu is gone by the time the voice mentions it | It was triggered in `setup`, which runs before recording starts, so its timer ran out. Trigger anything transient in a cue (`[0, {...}]`), then point at it. |
 | Vertical export crops the subject | Re-frame with zoom or `follow` for that scene, or use a phone `frame` (`camera.md`, `assembly.md`). |
 
-## Reference files
+## Also in this skill
 
-| File | Read it when |
-|---|---|
-| `references/storytelling.md` | Phase 3, choosing the narrative framework for the demo type. |
-| `references/script-writing.md` | Phase 3, before writing any narration. |
-| `assets/plan-template.md` | Phase 3, the planning document the user approves. |
-| `references/storyboard.md` | Phase 4, before writing cues: format, actions, targets, timing, login. |
-| `references/camera.md` | Phase 4, for frames, auto camera, spotlight, highlight, callout, blur, cursor, fps and scale. |
-| `references/themes.md` | Phases 3–4, for presets, brand theming, logo, lower thirds and card layouts. |
-| `references/diagrams.md` | Phase 4, when a scene needs an animated diagram or a before/after flow. |
-| `references/assembly.md` | Phases 4 and 7, for transitions, intro/outro, music, formats and extra exports. |
-| `references/voices.md` | Phases 0, 1 and 3, for providers, keys, voices, accents, languages, pronunciation, alignment. |
-| `references/visual-language.md` | Phases 4 and 6, for motion and visual judgement. |
-| `references/polish.md` | Phase 6, the review checklist. |
-| `references/design-system.md` | Phases 3–4, for type scale, colour rules, highlight and diagram style, anti-slop visual rules. |
-| `references/skill-bridges.md` | When a diagram, chart, brand theme or app polish is beyond this skill: hand off to `diagram-design`, `dataviz`, `brandkit`, `impeccable`. |
-| `docs/competitive-research.md`, `docs/backlog.md` | Only when improving this skill itself: what other demo tools do well and badly. |
-| `references/production-craft.md` | Phases 3–7: editing grammar, sound design, voice direction, title and end cards, the production checklist. Read it for any client-facing video. |
-| `references/slides-and-style-presets.md` | Phase 3: slide segments, style presets and the three-look preview step. |
-| `references/motion-v3.md` | Phase 4, for lift, tilt, kinetic type, drift and pulse. |
-| `references/sound-kit.md` | Phase 4, for stings and the recorded effects kit. |
-| `references/qc.md` | Phase 6, what the review gate checks and how to fix each failure. |
-| `docs/research-v3/` | Only when improving the skill: research and the v3 roadmap. |
-| `examples/showcase/` | A complete production-grade storyboard using every feature, with PieCyfer credits. |
-| `examples/acme-orders/` | Any time you want a complete working storyboard to copy from. |
+`references/storytelling.md` and `references/script-writing.md` (Phase 3), `assets/plan-template.md` (the plan the user approves), `examples/showcase/` (a finished film's storyboard to copy from), `examples/acme-orders/` (a small working one). `docs/` holds research and is only for improving the skill itself.

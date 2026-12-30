@@ -1,6 +1,6 @@
 # Demo video plan: <working title>
 
-Fill this in before writing any storyboard JSON, and show it to the user for approval. Keep it to one or two screens. Guidance: `references/storytelling.md` (frameworks, evidence), `references/script-writing.md` (words), `references/visual-language.md` (look and motion).
+Fill this in before writing any storyboard JSON, and show it to the user for approval. Keep it to one or two screens. Guidance: `references/storytelling.md` (frameworks, evidence), `references/script-writing.md` (words), `references/craft.md` (shots, look and motion).
 
 ## 1. Brief
 

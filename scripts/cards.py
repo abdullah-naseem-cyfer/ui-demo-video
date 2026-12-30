@@ -116,7 +116,8 @@ def card_html(c, cfg):
         return f"<div class='cd cd-big'>{head()}<div {rv('bn')} id=big><b>{num(c.get('value', ''))}</b>{lab}</div></div>"
 
     # title (default): the original keys, all still supported
-    h = f"<div class='cd cd-title'>{head()}"
+    mark = f"<img class='mark rise'{rise()} src='{media(c['logo'])}' alt=''>" if c.get("logo") else ""
+    h = f"<div class='cd cd-title'>{mark}{head()}"
     if c.get("steps"):
         h += "<ol>" + "".join(f"<li {rv('st')} id=s{i}><b>{i + 1}</b><span>{t}</span></li>" for i, t in enumerate(c["steps"])) + "</ol>"
     if c.get("stats"):
@@ -137,6 +138,7 @@ if __name__ == "__main__":
     assert "data-count='$1.2M'" in num("$1.2M")
     t = card_html({"title": "T", "steps": ["a"], "stats": [["3", "x"]], "big": "9"}, {})
     assert "id=s0" in t and "id=t0" in t and "id=big" in t and " rv'" in t
+    assert "class='mark rise'" in card_html({"title": "T", "logo": "media/logo.png"}, {})
     assert " rv'" not in card_html({"title": "T", "steps": ["a"], "show_all": True}, {})
     for lay in ("section", "compare", "stats", "checklist", "agenda", "timeline", "quote", "big"):
         assert "cd-" + lay in card_html({"layout": lay}, {}), lay
