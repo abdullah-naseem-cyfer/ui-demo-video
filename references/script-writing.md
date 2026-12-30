@@ -44,6 +44,17 @@ The script decides whether the video persuades or gets skipped. These rules come
 
 Leave about 15% of each scene unspoken. Clicks, reveals and results need air, and the voice speed setting (`voices.md`) shifts the real pace. After `voice`, check the real duration of each scene and trim text where a scene runs long.
 
+### Give each step room
+
+People are watching, not racing. Every action the voice names needs time for the eye to find it, see it happen and see the result, roughly a second and a half before the next one. Write for that:
+
+- **One action per clause, with a breath between.** "You click Edit, [pause 0.5] set the status to Shipped, [pause 0.5] and save." not "Edit. Shipped. Save." Rapid-fire fragments make every cue fire 0.4 s apart and the picture looks like a machine running a script.
+- **Say the result, not only the action.** "and the panel opens beside the list" gives the panel time on screen; "Click the row." cuts away the moment it opens.
+- **Pause after the point lands.** A `[pause 0.6]` after the line that delivers the result lets the viewer take it in before the next scene.
+- **Fewer steps, shown properly, beat every step rushed.** If a flow has eight clicks, narrate the three that matter and let the rest happen silently with time.
+
+The joiner helps: the default `"pace": "calm"` keeps sentence pauses near 0.55 s, holds each scene 1.2 s after its last click and 0.7 s after its last word, and leaves 0.6 s between scenes. Annotations stay up at least 1.2 s (`min_dwell_ms`). Use `"pace": "brisk"` only for a short social cut.
+
 ## Sentences and verbs
 
 - **Subject, verb, object.** "Select two rows. The bar appears."

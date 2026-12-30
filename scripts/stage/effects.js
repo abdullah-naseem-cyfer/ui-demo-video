@@ -34,7 +34,7 @@
   function add(kind, qs, node, place, o = {}) {
     return Promise.all(qs.map(q => D.withEl(q, e => e))).then(els => {
       const miss = els.findIndex(e => typeof e === 'string'); if (miss >= 0) return els[miss];
-      if (!o.keep) clear(EMPH);
+      if (!o.keep) for (const x of [...items]) if (EMPH.includes(x.kind)) drop(x, true);
       const it = {kind, qs, els, node, place, t0: performance.now()}; node._it = it; items.add(it); fx.appendChild(node);
       it.place(els.map(e => e.getBoundingClientRect()), 0);
       requestAnimationFrame(() => requestAnimationFrame(() => node.classList.add('in')));
@@ -42,8 +42,14 @@
       return 'ok';
     });
   }
-  function drop(it) {
-    if (!items.has(it)) return; items.delete(it);
+  // An annotation stays up at least MIN_DWELL ms, so a circle is never a flicker the viewer has to rewind for.
+  // Only replacement by a new annotation (add) drops it sooner; a clear or a timer waits out the dwell.
+  const MIN_DWELL = +((window.DEMO || {}).min_dwell_ms ?? 1200);
+  function drop(it, now) {
+    if (!items.has(it)) return;
+    const left = MIN_DWELL - (performance.now() - it.t0);
+    if (!now && left > 0) { setTimeout(() => drop(it, true), left); return; }
+    items.delete(it);
     if (spot && spot.node === it.node) spot = null;
     it.node.classList.remove('in'); it.node.classList.add('out'); setTimeout(() => it.node.remove(), 320);
   }

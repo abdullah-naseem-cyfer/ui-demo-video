@@ -1,7 +1,7 @@
 # Final assembly (`demo.py join`)
 
-`join` turns the recorded scene clips into the deliverable: intro/outro cards, transitions, music bed, sound effects,
-loudness, chapters, SRT, and any extra formats. All keys below are optional; a storyboard with none of them gives a
+`join` turns the recorded scene clips into the deliverable: intro/outro cards, transitions, the voice timeline (J-cuts),
+stings and UI sounds, optional music, loudness, one final encode, chapters, SRT, `timeline.json` and any extra formats. All keys below are optional; a storyboard with none of them gives a
 16:9 1080p MP4 with short fades between scenes.
 
 Everything is driven by `scripts/assemble.py`. Re-running `join` is cheap (no voice or recording cost), so iterate here.
@@ -15,8 +15,9 @@ Everything is driven by `scripts/assemble.py`. Re-running `join` is cheap (no vo
   "transition_ms": 450,
   "intro": {"title": "The pipeline, redesigned", "subtitle": "Three changes, fewer clicks", "logo": "media/logo.png", "seconds": 3},
   "outro": {"title": "Thank you", "subtitle": "Questions welcome: team@example.com", "seconds": 3, "transition": "dip"},
-  "music": {"file": "media/bed.mp3", "volume": 0.12, "duck": true},
-  "sfx": {"click": true, "transitions": true, "volume": 0.35},
+  "audio_lead": 0.3,
+  "hero": "ship",
+  "sfx": {"click": true, "transitions": true, "logo": true},
   "format": "16:9",
   "resolution": "1080p",
   "also_export": ["9:16", "gif"],
@@ -24,7 +25,8 @@ Everything is driven by `scripts/assemble.py`. Re-running `join` is cheap (no vo
   "scenes": [
     {"id": "intro", "...": "..."},
     {"id": "select", "transition": "cut"},
-    {"id": "reports", "transition": "dip", "transition_ms": 600}
+    {"id": "ship", "audio_lead": -0.6},
+    {"id": "reports", "transition": "dip", "transition_ms": 600, "section": true, "gap": 1.0}
   ]
 }
 ```
@@ -50,18 +52,40 @@ Any other [xfade transition name](https://trac.ffmpeg.org/wiki/Xfade) (`circleop
 Guidance for client demos: one or two kinds per video. `fade` everywhere, `cut` inside a flow, `dip` at section
 breaks is the safe, professional set. 300 to 600 ms reads as smooth; above 800 ms feels slow.
 
-**Timing.** A transition overlaps the end of one clip with the start of the next, so the video gets shorter by the
-transition length each time. Chapters and SRT are computed on the overlapped timeline: clip *i* starts at
-`start(i-1) + duration(i-1) - transition(i)`. The overlap is capped at 45% of either neighbouring clip, and a
-transition shorter than 40 ms becomes a cut.
+**Timing.** A transition overlaps the end of one clip with the start of the next. Clip *j* starts at
+`start(j-1) + length(j-1) - transition(j)`; the overlap is capped at 45% of either neighbouring clip, and a transition
+shorter than 40 ms becomes a cut. The "cut" of a seam, for chapters and voice timing, is the transition's midpoint.
 
-**Transitions never touch a word.** Each overlap is also clamped to the measured silence on both sides (from the
-narration timings): the silence after the outgoing scene's last word and before the incoming scene's first word,
-minus 60 ms. Only the picture crossfades. The voice is never crossfaded: each clip's audio is cut at the middle of the
-overlap, inside that silence, with 40 ms de-click fades. A scene clip starts 0.5 s (`LEAD`) before its first word and
-ends 0.8 s (`tail`, default) after its last, so with the default 450 ms transition there are about 0.85 s of breath
-between one scene's last word and the next scene's first. A long transition (above ~700 ms) is shortened to fit the
-silence unless you raise the scene's `tail`. `join` prints every boundary with its silence before and after, in ms.
+## Seams and the voice timeline
+
+The voice is not cut with the picture. Every scene's narration is placed on **one absolute timeline** and mixed on
+its own bus; the picture is planned against it. For each seam `join` decides:
+
+| | In a flow | At a section change |
+|---|---|---|
+| Voice gap (last word to first word) | 0.35 s | 0.8 s |
+| Voice leads the picture change by (`audio_lead`) | 0.3 s (J-cut: you hear the next scene first) | 0 |
+
+A seam is a **section change** when the incoming scene sets `"section": true`, is the `hero`, uses a transition other
+than `cut`/`fade`/`dissolve`, or either side has no voice (cards, credits, voice-less scenes). Per scene, the seam
+*into* it takes `gap` (seconds of voice silence), `audio_lead` (negative = the voice starts after the cut, for a beat
+of picture or a hit first), and the outgoing scene can set `l_cut` (seconds its voice runs on over the next picture;
+that seam then gets no J-cut).
+
+To get there `join` trims each recording: the **head** loses the dead lead-in (the 0.5 s `LEAD` plus the J-cut lead)
+so the voice stays locked to its own picture, and the **tail** is cut to the gap. It never trims past a scene's first
+click (the voice then runs a little early on that scene instead, never late) or within 0.5 s of its last click or
+key, and never extends a recording. Two voices never overlap (asserted). The boundary report prints, per seam:
+transition, flow or section, `voice leads picture by X ms`, the voice gap, any early/late voice and the trims.
+
+Narration files are tight to begin with: `voice` trims leading and trailing TTS silence (ElevenLabs hangs ~0.6 s on
+the final full stop) and shortens the model's own pauses to 0.3 s between sentences and 0.22 s at commas, leaving
+`[pause]` and line gaps alone (`"tighten": false` to keep the raw takes). Punctuation counts as zero-length speech.
+
+`join` writes `.demo-work/<name>/timeline.json`, read by other tools (music generation, review):
+`[{"id": "open", "start": 0.0, "dur": 7.0, "section": true, "voice": [[0.5, 3.41], [3.89, 6.15]]}, ...]` (seconds on
+the final film; cards are `_intro`, `_outro`, `_credits`). SRT cues and chapters come from the same timeline, and a
+cue never overlaps the next one.
 
 **A/V length check.** `record` and `join` fail if a file's audio and video streams differ by more than 30 ms plus one
 frame, the symptom of drift.
@@ -75,55 +99,68 @@ frame, the symptom of drift.
 A branded still, rendered with Pillow: the theme background gradient (`theme.bg1` to `theme.bg2`, navy if unset),
 large light-weight title, softer subtitle, generous left margin. A thin `theme.accent` rule sits above the title, or
 the logo (max 360x96, PNG with transparency is best) when `logo` is given. `seconds` defaults to 3. The card is a
-chapter of its own (named after its title) and has silent audio, so music and the whoosh carry it.
+chapter of its own (named after its title) and carries no voice; the riser into it, or the music, carries it.
 
 Keep titles to a few words. For anything richer (stats, steps, diagrams) use a `card` scene instead.
 
-## Background music
+## Music (optional)
+
+The default film has **no music bed**: a short sting or hit does the work, and an empty bed is not filler. When you do
+supply a track you are licensed to use:
 
 ```json
-"music": {"file": "media/bed.mp3", "lufs": -22, "duck": true, "duck_db": 9}
+"music": {"file": "media/bed.mp3", "lufs": -22, "duck_db": 4, "pocket": true, "bpm": 100, "end_on": "outro"}
 ```
 
-The bed is measured and gain-staged to `lufs` (default -22 LUFS) where nobody speaks, such as the intro and outro
-cards, and sits `duck_db` lower (default 9 dB, so about -31 LUFS) under the -16 LUFS voice. Ducking is computed from
-the narration timings rather than a sidechain compressor: the bed starts easing down 0.35 s before a word and comes
-back up over 0.6 s after it, and pauses shorter than about a second stay ducked. So it breathes with the script and
-never pumps on single syllables. `duck: false` keeps it flat at `lufs`. `volume` (the old linear gain) is still
-accepted but ignored: loudness targets work for any file.
+The bed is gain-staged to `lufs` (default -22 LUFS) where nobody speaks and eased down `duck_db` (default 4 dB) around
+words, from the narration timeline (0.35 s ahead of a word, 0.6 s release). `pocket` (default on) also carves the
+250 Hz-4 kHz speech band out of the bed with a sidechain keyed by the voice, so only the speech band moves and the
+bed never pumps. `duck: false` turns the envelope off.
 
-A track longer than the video is **back-timed**: it starts late so its own ending lands on the outro. A shorter track
-loops. It fades in over 1.5 s and out over 2.5 s. Pick instrumental, low-energy beds; use only music you are licensed
-to use.
+A track longer than the film is **back-timed** (it starts late so its ending lands on the film's end); `end_on:
+"outro"` instead lands its last downbeat on the outro's first frame. A shorter track loops. With a beat grid,
+section seams snap to the nearest downbeat when it is within 150 ms (the outgoing tail is nudged; printed as `beat
+snap:`), and a voice-less scene with `"beats": n` lasts exactly n beats. The grid comes from `music.beats` (a
+`beats.json`: `{"bpm", "offset", "downbeats": [s, ...], "end"}`), else `.demo-work/<name>/beats.json`, else
+`bpm` (+ `offset`). No music file means no snap and no back-timing.
 
-## Sound effects
+## Sounds: stings and UI
 
 ```json
-"sfx": {"click": true, "transitions": true, "volume": 0.35}
+"hero": "ship",
+"sfx": {"click": true, "transitions": true, "logo": true, "gain_db": 0}
 ```
 
-Subtle UI sounds, synthesised with ffmpeg (no audio assets, no licensing):
+Sounds come from `assets/sfx/manifest.json` (`[{"file", "role", "dur", "peak_db", "landmark_s", "licence",
+"source"}]`, or `sfx.manifest`). Each is levelled from its `peak_db` to its role's peak, high-passed at 200 Hz (hits
+and stings at 40 Hz), low-passed at 8 kHz if it repeats, and placed so its `landmark_s` (a whoosh's peak) lands on the
+event. Several files of one role play round-robin. A role missing from the manifest falls back to a synthesised sound
+(click, key, whoosh/riser, hit, sting).
 
-- **click**: a very soft tick at every click, delayed `click_delay_ms` (default 30) so it lands with the ripple,
-  which paints a frame after the click.
-- **key**: soft keyboard ticks. A `type` event becomes a burst of ticks every ~85 ms for its `dur` (default 0.6 s).
-- **whoosh**: a soft filtered-noise swell centred on each non-cut transition.
+| Placement | Role (fallbacks) | When |
+|---|---|---|
+| UI events | `click` (select), `key` (typing) | every click/key/type in `events/<scene>.json`; any other event `type`, or `{"type": "sfx", "role": "pop"}`, plays that role |
+| Section seams | `riser` (whoosh, swish) | on the cut of each section seam, never at in-flow seams (`transitions: false` to drop) |
+| Hero | `hit` (impact) | `"hero": "<scene id>"`: 300 ms of silence on the bed and sounds, then the hit on the hero's first frame |
+| Per scene | any role | `"sting": "hit"` on a scene plays it on that scene's cut |
+| Credits | `sting` (logo, bell, hit) | `credits.sting_at` s (default 0.4) into the credits card; `logo: false` to drop |
 
-`click: false` turns off clicks and typing; `transitions: false` turns off whooshes. `volume` scales the whole effects
-bus (default 0.35; it stays well under the narration). To use your own sounds: `"click_file": "media/click.wav"`,
-`"key_file": ...`, `"whoosh_file": ...`.
+Events carry `t` (seconds into the scene recording) and optionally `x` (cursor x, 0-1 of the frame): the sound is
+panned to it (±0.3). Of two UI sounds within 40 ms the second is dropped. Events in trimmed picture are dropped with
+it. `gain_db` shifts every sound. Without music, a very low pink-noise room tone sits under the voice so gaps are
+never digital silence (`"room_tone": false` to remove).
 
-Click and typing times come from `.demo-work/<name>/events/<scene>.json`, written during recording:
-`[{"t": 3.1, "type": "click"}, {"t": 5.0, "type": "type", "dur": 0.8}]`, with `t` in seconds from the start of the
-scene clip. They are shifted onto the overlapped timeline like captions. No events file means no clicks for that scene.
+## Loudness, encode and fades
 
-## Loudness and fades
+Each scene's voice is brought to -16 LUFS with a measured linear gain, then the voice bus gets an EQ chain (80 Hz
+high-pass, -2.5 dB at 300 Hz, +2 dB at 3.2 kHz, air shelf, de-esser, gentle 2.5:1 compression). The whole mix is
+measured, gained to -16 LUFS integrated and limited at 4x oversampling; then the **encoded** file is measured and the
+audio redone (video copied) until true peak is at most -1.5 dBTP and loudness is within ±0.5 LU. `join` prints both.
 
-Each scene's voice is brought to -16 LUFS with a measured, linear gain in `record` (a dynamic loudnorm rode the first
-syllables). The final mix (voice, music, effects) gets only a true-peak limiter at -1.5 dBTP, not a second loudnorm,
-which would lift the music in every pause. Result: about -16 LUFS integrated, which suits web players, Slack,
-Loom-style sharing and YouTube. The picture fades in from black over 0.5 s and out over 0.8 s; audio fades
-match. Output has chapters (from scene `title`s) and `+faststart` for instant web playback.
+The picture is encoded once, from the scene intermediates: H.264 CRF 16, `preset slow`, `tune animation`, yuv420p,
+BT.709 matrix, primaries and transfer tagged, TV range, `+faststart`, at `fps` (default 30). Intermediates should be
+lossless (`-qp 0`); cards are. Other formats and resolutions are scaled from that master. The picture fades in from
+black over 0.5 s and out over 0.8 s; the audio fades out with it.
 
 ## Format and resolution
 
@@ -156,10 +193,13 @@ Written next to the main file: `demo-9x16.mp4`, `demo-1x1.mp4` (each with chapte
 
 ## Output
 
-`join` prints one line, for example:
+`join` prints the seam report, the measured loudness and one summary line, for example:
 
 ```
-out/demo.mp4  2:41.3  1920x1080  38.2 MB  (12 chapters, transitions: cut, dip, fade, music, 46 sfx, -16 LUFS)  + demo-9x16.mp4, demo.gif
+  boundary 1: 'Twenty clicks' -> "Today's screen"  fade 400 ms  flow, voice leads picture by 300 ms, voice gap 346 ms, head -0.60s, tail -0.77s
+  boundary 3: 'The same job, drawn' -> 'Ship them together'  wipe 600 ms  section, voice leads picture by 0 ms, voice gap 788 ms, head -0.20s, tail -0.43s
+  loudness -16.1 LUFS integrated, true peak -1.8 dBTP (measured on the encoded file)
+out/demo.mp4  2:41.3  1920x1080  38.2 MB  (12 chapters, transitions: cut, dip, fade, 46 sounds)  + demo-9x16.mp4, demo.gif
 ```
 
 ## Sync between picture and voice

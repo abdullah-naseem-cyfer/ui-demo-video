@@ -50,8 +50,8 @@ All zooming runs through one camera, so manual zooms, auto zoom and follow never
 ```
 
 - **One spring.** Every zoom, pan and follow runs through one critically damped spring, in log-zoom space, on the frame clock. A new target mid-move bends the path instead of restarting it, so there's no in-out-in jitter.
-- **Intensity**: `subtle` 1.25×, `moderate` 1.5× (the default), `strong` 1.8×. `scale` overrides it with an exact number.
-- **Resting shot.** Auto opens each app scene at 1.15× (never a dead-flat wide shot), and drifts back there after `idle_ms` without actions. `go` and `unzoom` return to it.
+- **Intensity**: `subtle` 1.25× (the default), `moderate` 1.5×, `strong` 1.8×. `scale` overrides it with an exact number.
+- **Resting shot.** Auto opens each app scene on the whole app (`base`, default 1; 1.1 crops the edges for a tighter look), and returns there after `idle_ms` without actions. `go` and `unzoom` return to it.
 - **Lead and hold.** On `moveclick` the camera settles about 200 ms before the click lands, and holds still for 600 ms after it. A focus request during the hold waits until the hold ends.
 - **Re-measure.** About 620 ms after a click, the camera re-reads the target, because a navigation or re-layout leaves the old framing on stale coordinates. If the target is gone, the camera returns to the resting shot.
 - **Merge.** A target that is already comfortably in view doesn't move the camera. A target near the edge pans the camera without changing the zoom. When the previous target and the new one fit in one view, the camera widens to hold both. Only a far target dips out and back in.
@@ -62,6 +62,11 @@ All zooming runs through one camera, so manual zooms, auto zoom and follow never
 - A manual `zoom` takes over until the next `unzoom`, then auto resumes. Switch auto on or off mid-scene with `{"camera": "auto"}` / `{"camera": "off"}`.
 
 **Follow**: `{"follow": true}` keeps the cursor in view while zoomed (soft dead zone in the middle, no jitter); `{"follow": false}` stops. Use it for a long drag or a cursor tour of a zoomed panel.
+
+Drift (off by default): `camera.drift: true` (0.04 frame widths per second) makes the resting camera pan slowly and
+breathe its zoom, clamped so the focused element stays in view. `zoom` centres on the largest ancestor of
+the target that fits at that scale and re-measures after a navigation. Lift, tilt, kinetic type and pulse: see
+`motion-v3.md`.
 
 ## Cursor
 
@@ -130,11 +135,33 @@ Effects, updated:
 
 | Key | Meaning |
 |---|---|
-| `"scale": 2` (top level) | Renders at device scale 2 (3840×2160) and downsamples to 1080p with lanczos. Noticeably crisper text, especially when zoomed. Slower to record; use for the final take. |
-| `"fps": 60` (top level) | Output frame rate (default 30). 60 makes cursor and camera motion silkier. |
+| `"scale": 2` (top level) | Captures real 3840×2160 frames (CDP `clip.scale: 2`) and downsamples to 1080p with lanczos. Smoother text edges and thin lines; the camera's own zoom is already re-rasterised sharp at 1×. Each frame costs about 4× more to capture; use for the final take. |
+| `"fps": 60` (top level) | Output frame rate (default 60). |
 | `target.retry_ms` | When a target is not on screen yet, actions keep looking for it up to this long (default 1500) and fire the moment it appears, without delaying anything else. |
 
-Navigation in `setup` (and in `check`) waits for the network to go quiet before the next action. In a recording, `go` cues fire on time; give the page a phrase to load before acting on it.
+Navigation in `setup` (and in `check`) waits for the network to go quiet before the next action. In a recording the clock holds while the app has requests in flight (up to 10 s per request), so a `go` or a fetch never shows as a frozen wait.
+
+### How recording works
+
+`record` is **frame-stepped** by default. `scripts/vtshim.js` is installed in the stage and in every same-origin frame
+before any page script runs. Once armed, the page's clock only moves when the recorder says so: `Date`,
+`performance.now`, `setTimeout`/`setInterval`, `requestAnimationFrame`, every CSS animation and transition, Web
+Animations (pseudo-elements and `::view-transition-*` included) and `<video>` playback. Per frame *i*, the recorder
+fires every cue due at `i/fps`, freezes the animations those cues started at their first frame, takes a screenshot
+(JPEG q92, or PNG with `--lossless`), pipes it straight to ffmpeg, and advances the clock by `1/fps`. Frame *i* is
+page time *i/fps* exactly, so the picture lands on the voice by construction (measured: cue-to-flash within 5 ms,
+the MP3 encoder delay, against ±40 ms for the old path), and no frame is ever dropped or doubled under load.
+
+Rendering is CPU-bound: about 45 ms a frame (2.7× real time at 60 fps) on a quiet 12-core box, more when other
+renders run. `scale: 2` costs about 4× that.
+
+What the shim cannot step: web workers, WebSockets, `MessageChannel` timing and cross-origin iframes. `check` names
+any of these it sees. For those apps use **`record --realtime`**, the v2 screencast path (real time, 30–60 fps,
+±40 ms cue jitter).
+
+**Scene segments** (`.demo-work/<storyboard>/segs/<scene>.mp4`) are lossless intermediates: H.264 `-qp 0 -preset
+ultrafast`, yuv420p, BT.709 matrix, primaries and transfer, TV range, 1920×1080 at `fps`, with AAC 192 kb/s, 48 kHz stereo
+narration at −16 LUFS. They are large; `join` encodes the delivery file once from them.
 
 **Typing**: `{"type": ["label:Search", "Liam Chen"], "ms": 70, "human": true}` varies the delay per key, pauses longer after spaces and punctuation, and hesitates now and then. The variation is fixed, so every take is the same.
 

@@ -6,3 +6,7 @@ out/
 .auth/
 *.session.json
 .env
+
+# ElevenLabs-generated stings: each user generates their own (python scripts/sounds.py generate --yes)
+assets/sfx/generated/*.ogg
+assets/sfx/generated/*.mp3

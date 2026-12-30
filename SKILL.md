@@ -19,6 +19,8 @@ record [ids]       record in sync with the voice    sheet [ids]     contact shee
 join               final MP4, SRT, extra exports    login           save a signed-in session
 all                voice + record + join, for re-running an already approved storyboard
 sync [ids]         per cue: word time, when the action fires and lands     icons     cache brand logos (auto before check/record)
+scripts/review.py  QC gate on the joined film (seams, late voice, frozen picture, loudness, colour, overlays) + a critic pack
+scripts/sounds.py  sound kit: CC0 recorded effects, ElevenLabs stings (generate once, cached)
 ```
 
 ## How to work
@@ -121,7 +123,19 @@ Read the other references only for the features this video uses:
 | A "Developed by" end card (PieCyfer kit with a 3D logo, or your own company) | `credits` | `references/production-craft.md` |
 | Three candidate looks to pick from before recording | style preview step, `assets/style-presets/` | `references/slides-and-style-presets.md` |
 
-Restraint reads as professional. One transition style for the whole video, one accent colour, a zoom only when the subject is small, a diagram only where a screen can't make the point. If a feature doesn't help the viewer understand faster, leave it out.
+| Lift a piece of UI out of the page (the hero shot), tilt the window in 3D, kinetic type beats, pulse a state change | `lift`, `tilt`, `type` (`stack` / `swap`), `pulse` | `references/motion-v3.md` |
+| Optional camera drift, captions as a switchable track instead of burned in, cursor that hides when idle | `camera.drift`, `"captions": "soft"` (keep the default burned captions for client demos), `cursor_idle` | `references/motion-v3.md` |
+| Voice that leads the cut (J-cut), section pauses, a hero hit after a beat of silence, stings | `audio_lead`, `section`, `gap`, `hero`, `sting` | `references/assembly.md`, `references/sound-kit.md` |
+
+### Restraint is the default
+
+A client judges a demo by whether they could follow it, not by how many tricks it used. The defaults are calm on purpose: the camera rests on the whole app and zooms gently only when the subject is small, there is no drift, the only sounds are soft UI clicks, and scenes join with plain cuts. Keep it that way unless the brief asks for more.
+
+- **Shown, not told.** Every sentence the voice says is about something fully on screen: flat, unobstructed, not cropped by a zoom or a frame, and held at least a second after it settles. If the line says "it opens beside the list", the viewer must be able to read what opened. Pace each beat by what has to be read, not by the length of the words.
+- **Give it room.** Smooth beats fast. Each step needs about a second and a half for the eye to find it, see it happen and read the result. Write one action per clause with a short pause (`script-writing.md`, "Give each step room"), and keep the default `"pace": "calm"`; the joiner then holds every scene after its last click and keeps annotations up long enough to be seen.
+- **One angle.** The app is filmed straight on. `tilt`, `lift`, kinetic `type`, `pulse` and stings are for one hero moment in a film, two at most (the review gate fails more). Never use one on a scene whose point depends on reading the UI.
+- **Sound only when it means something.** A click on a click. No whooshes on transitions, no hits on numbers, no logo sting unless the brand asks for one. Silence under the voice is fine.
+- **One transition style, one accent colour, a diagram only where a screen can't make the point.** If a feature doesn't help the viewer understand faster, leave it out.
 
 For a chart with real data, or a diagram beyond what `diagrams.md` covers, the `dataviz` and `diagram-design` skills (if installed) can produce an SVG to show on a card.
 
@@ -137,6 +151,8 @@ demo.py sheet  storyboard.json           # one contact sheet per scene
 ```
 
 **Timing.** Actions fire early by their own travel time (a `moveclick` by its move, a zoom by its ease) plus `sync_lead_ms` (default 150), so the result lands just before the word. Override per action with `"lead": ms` (0 = exactly on the word). Captions are never led. `demo.py sync` lists every cue with its lead. Transitions never cover a word: overlaps are clamped to the silence around speech, the voice is cut (never crossfaded) inside that silence, and `join` prints each boundary's silence.
+
+**Recording is frame-stepped by default:** a virtual clock advances exactly one frame (60 fps) per screenshot, so cues land on their frame with no jitter. `check` tells you if an app needs `--realtime` instead (web workers, WebSockets, cross-origin iframes). Rendering takes several times real time; drafts are free.
 
 **Gate 1: `check` reports 0 problems, and you have looked at its screenshots.** Open the end-state images in `.demo-work/<name>/check/`. Zero problems means every target resolved to *something*; the screenshots tell you whether it was the right thing. Catching a wrong element here costs seconds. Catching it after the client has watched it costs the user's credibility.
 
@@ -158,6 +174,8 @@ Read every scene's contact sheet yourself (`.demo-work/<name>/sheets/<scene>.png
 - Do cards and diagrams reveal in time with the voice, at a size readable on a laptop (or a phone, for a social cut)?
 
 Fix the storyboard and re-record only the scenes that changed: `demo.py record storyboard.json s3 s5`. If you changed narration, run `voice` for those scenes first; `record` refuses stale audio. Repeat until every sheet passes. A scene you haven't looked at isn't done, however clean the log was.
+
+**Gate 4: `python scripts/review.py storyboard.json` passes** after `join`. It fails on 2-second seam holes, a voice that lands late after a cut, frozen picture, loudness or true peak out of range, missing BT.709 tags and overlay clutter, and writes a contact-sheet pack plus `rubric.md` for an independent critic subagent. Fix what it names; see `references/qc.md`.
 
 ## Phase 7: Join, export, deliver
 
@@ -194,6 +212,7 @@ Report to the user:
 | Text looks soft when zoomed | Set `scale: 2`, or zoom less (`camera.md`). |
 | Captions cover the control being discussed | Zoom so the target sits higher, or scroll it up. |
 | Music fights the voice | Lower the music level or deepen the ducking (`assembly.md`). If in doubt, no music. |
+| A toast, tooltip or menu is gone by the time the voice mentions it | It was triggered in `setup`, which runs before recording starts, so its timer ran out. Trigger anything transient in a cue (`[0, {...}]`), then point at it. |
 | Vertical export crops the subject | Re-frame with zoom or `follow` for that scene, or use a phone `frame` (`camera.md`, `assembly.md`). |
 
 ## Reference files
@@ -216,5 +235,9 @@ Report to the user:
 | `docs/competitive-research.md`, `docs/backlog.md` | Only when improving this skill itself: what other demo tools do well and badly. |
 | `references/production-craft.md` | Phases 3–7: editing grammar, sound design, voice direction, title and end cards, the production checklist. Read it for any client-facing video. |
 | `references/slides-and-style-presets.md` | Phase 3: slide segments, style presets and the three-look preview step. |
+| `references/motion-v3.md` | Phase 4, for lift, tilt, kinetic type, drift and pulse. |
+| `references/sound-kit.md` | Phase 4, for stings and the recorded effects kit. |
+| `references/qc.md` | Phase 6, what the review gate checks and how to fix each failure. |
+| `docs/research-v3/` | Only when improving the skill: research and the v3 roadmap. |
 | `examples/showcase/` | A complete production-grade storyboard using every feature, with PieCyfer credits. |
 | `examples/acme-orders/` | Any time you want a complete working storyboard to copy from. |

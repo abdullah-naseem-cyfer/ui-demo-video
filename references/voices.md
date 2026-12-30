@@ -48,9 +48,9 @@ So you no longer need to spell numbers or acronyms out in `say`. Keys are case-s
 
 Put `[pause 0.5]` (seconds) or `[pause]` (0.6 s) in `say`, or leave a blank line (`\n\n`, a paragraph break = 0.5 s). The marker is removed from the captions and the cue text; that much silence is inserted and later timings shift. A pause at the very start of a line is ignored.
 
-With ElevenLabs v2 / turbo / flash models (provider `elevenlabs`, or `openrouter` with an `elevenlabs/` model) the whole line stays **one request** and each pause becomes `<break time="0.5s" />`, so the sentence keeps one intonation instead of sounding assembled. The break tag's timings are folded back onto the written text, so cues and captions are unaffected. Pauses over 3 s, `eleven_v3` and other providers still split the line into separate calls; with those, put pauses at sentence boundaries. (Break tags through OpenRouter are passed in the text and assumed to reach ElevenLabs unchanged; verified only on the direct `elevenlabs` provider.)
+With ElevenLabs v2 / turbo / flash models (provider `elevenlabs`, or `openrouter` with an `elevenlabs/` model) the whole line stays **one request** and each pause becomes `<break time="0.5s" />`, so the sentence keeps one intonation instead of sounding assembled. The break tag's timings are folded back onto the written text, so cues and captions are unaffected. Pauses over 3 s, `eleven_v3`/`eleven_v4` (which ignore break tags: a `<break>` measured 0.49 s for 0.8 s and its text came back in the timings) and other providers split the line into separate calls joined with exact silence; with those, put pauses at sentence boundaries. (Break tags through OpenRouter are passed in the text and assumed to reach ElevenLabs unchanged; verified only on the direct `elevenlabs` provider.)
 
-For a natural read: write full stops, not ellipses, between ideas (the model already pauses ~0.4 s there). Use `[pause]` only for a deliberate beat, such as before a reveal.
+For a natural read: write full stops, not ellipses, between ideas. `voice` then shortens the model's own pauses to 0.3 s between sentences and 0.22 s at commas, and trims leading and trailing silence, so seams and timings are tight (`"tighten": false` at the top level keeps the raw takes; scripted `[pause]`s and line gaps are never shortened). Use `[pause]` only for a deliberate beat, such as before a reveal.
 
 ```json
 "say": "Select twenty candidates. [pause 0.8] Now one click updates them all."
@@ -107,15 +107,23 @@ Deepgram Aura-2 accents: American (thalia, andromeda, helena, luna, asteria, apo
 
 - Lines are generated separately, joined with `line_gap` seconds of silence (default 0.35), and loudness-normalised per scene, so different voices sit at the same level.
 - Cue phrases are matched against all lines joined with spaces, so you can cue to any line.
-- Each line passes the neighbouring text to the model (`previous_text` / `next_text`) for natural intonation (not on `eleven_v3`, which rejects them).
+- Each line passes the neighbouring text to the model (`previous_text` / `next_text`) for natural intonation (not on `eleven_v3`, which rejects them; `eleven_v4` accepts them).
 
-### eleven_multilingual_v2 vs eleven_v3
+### eleven_multilingual_v2 vs eleven_v3 / eleven_v4
 
-Both return per-character timings from `/with-timestamps` (checked 2026-12), so either works with cues and captions.
+All return per-character timings from `/with-timestamps` (checked 2026-12), so any works with cues and captions.
 The default stays `eleven_multilingual_v2`: it accepts `previous_text`/`next_text` continuity and `<break>` tags, so
-scenes flow into each other and pauses don't split a sentence. `eleven_v3` (`"model": "eleven_v3"`) is more expressive
-and handles "..." and audio tags like `[excited]`, but has no continuity between requests and no break tags, so scene
-seams can shift in tone. Try it for a short, emotive script; listen to both before switching.
+scenes flow into each other and pauses don't split a sentence. `eleven_v4` (`"model": "eleven_v4"`, or the half-price
+`eleven_v4_turbo`) and `eleven_v3` are more expressive and take **audio tags** in square brackets, but no break tags
+(pauses become separate requests with exact silence), and v3 has no continuity between requests.
+
+- Tags go straight into `say`: `"[confident] Mark shipped. [pleased] All five go out."`. They are spoken only on v3/v4,
+  dropped for every other model, and never appear in captions, cue matching or timings (the returned tag characters
+  are mapped away).
+- One direction per scene: `"direction": "Warm, unhurried product walkthrough"` on the scene is sent as a leading tag
+  with its first request on v3/v4, and ignored elsewhere.
+- v4 measured livelier with shorter pauses, but its pitch sat ~30 Hz higher on the same voice ID: listen before
+  switching a client video, and keep one model per film.
 
 ## Languages and accents
 
@@ -128,9 +136,9 @@ seams can shift in tone. Try it for a short, emotive script; listen to both befo
 | Setting | Default | Effect |
 |---|---|---|
 | `speed` | model default | 1.0 sounds most natural; 0.95 for dense UI, never below 0.85. (Not on v4 models.) |
-| `stability` | 0.4 (v3: 0.5) | 0.35–0.45 keeps intonation alive; 0.5+ reads flat and "announcer-like". `eleven_v3` only accepts 0.0, 0.5 or 1.0. |
+| `stability` | 0.5 | 0.5 keeps sentence pauses short (0.4 drifted to 0.6–0.85 s, measured); drop to 0.4 for a livelier read. `eleven_v3` only accepts 0.0, 0.5 or 1.0; v4 gets the same. |
 | `similarity` | 0.75 | How closely it sticks to the original voice. |
-| `style` | 0.15 | A little warmth. Above 0.3 starts to sound performed. |
+| `style` | 0.1 | A little warmth. Above 0.3 starts to sound performed. |
 | `speaker_boost` | true | ElevenLabs `use_speaker_boost`. |
 | `seed` | 4242 | Same text + seed gives near-identical audio on re-generation. |
 

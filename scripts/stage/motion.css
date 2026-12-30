@@ -1,0 +1,53 @@
+/* motion.css: v3 stage finish. Grain on backgrounds only, depth shading for tilt, pulse wash, lift, kinetic type, soft captions.
+   The grain is static (it dithers banding; animated grain costs bitrate and would sit over the UI). */
+:root{--noise:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256'%3E%3Cfilter id='n' x='0' y='0'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 1 0  0 0 0 1 0  0 0 0 1 0  0 0 0 0 1'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url%28%23n%29'/%3E%3C/svg%3E")}
+#grain{position:absolute;inset:-40px;background:var(--noise);opacity:.09;mix-blend-mode:overlay;pointer-events:none}
+#card{isolation:isolate}
+#card::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--noise);opacity:.08;mix-blend-mode:overlay;pointer-events:none}
+#kt{isolation:isolate;background-image:radial-gradient(80% 70% at 85% 0%,color-mix(in srgb,var(--accent) var(--glow,20%),transparent),transparent 70%);background-size:160% 160%;background-repeat:no-repeat}
+#kt::before{content:"";position:absolute;inset:0;z-index:-1;background:var(--noise);opacity:.08;mix-blend-mode:overlay;pointer-events:none}
+#kt.clear::before{display:none}
+
+/* tilt: far edges (top-left at the house angle) fall into shade; the device frame's shadow deepens with the angle */
+#space::after{content:"";position:absolute;inset:-200px;pointer-events:none;opacity:var(--depth,0);
+  background:linear-gradient(118deg,rgba(4,6,14,.34) 0%,rgba(4,6,14,.12) 38%,transparent 62%)}
+body.tilted #shell,body.tilted #frame{box-shadow:0 60px 140px rgba(0,0,0,.55),0 0 0 1px rgba(255,255,255,.08)}
+
+body.tilted #chip,body.tilted #tag,body.tilted #lower,body.lifted #lower{opacity:0!important;transition:opacity .3s}
+
+/* soft captions: the SRT and muxed track carry them; the master shows none */
+.softcap #cap{display:none!important}
+
+/* pulse: accent wash + hairline ring */
+.pulse{position:absolute;pointer-events:none;z-index:3;background:color-mix(in srgb,var(--accent) 22%,transparent);
+  box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 70%,transparent),0 0 24px 4px color-mix(in srgb,var(--accent) 35%,transparent)}
+
+/* heavier type on cards: display weight for titles and numbers */
+#card .cd h1{font-weight:650!important;letter-spacing:-.03em}
+#card h1{font-weight:650}
+#card .stats b,#card .cd-title .stats b,#card .big{font-weight:700!important;letter-spacing:-.03em}
+
+/* lift */
+#lift{position:absolute;left:0;top:0;z-index:12;transform-origin:0 0;pointer-events:none;will-change:transform}
+#lift .lc{position:absolute;overflow:hidden}
+#lift .lin{position:absolute;inset:0;overflow:hidden}
+#lift .lsh{position:absolute;inset:0;border-radius:inherit}
+
+/* kinetic type */
+#kt{position:absolute;inset:0;z-index:12;display:none;background-color:var(--card);color:var(--card-ink);overflow:hidden;
+  font-family:var(--font-display,var(--font)),var(--font),system-ui,sans-serif;font-weight:750;letter-spacing:-.035em;line-height:1}
+#kt.on{display:flex}
+#kt.clear{background:none!important}
+#kt .kb{margin:auto;display:flex;flex-direction:column;gap:.12em}
+#kt.left .kb{margin:auto auto auto 180px}
+#kt .kick{font-size:30px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--card-hi);margin-bottom:.6em}
+#kt .ln{display:block;overflow:hidden;padding:.06em .02em .22em;margin:-.06em 0 -.22em}
+#kt .ln>span{display:inline-block;transform:translateY(105%);opacity:0}
+#kt .ln.on>span{animation:kt-rise .42s cubic-bezier(.16,1,.3,1) both}
+#kt em{font-style:normal;color:var(--card-hi)}
+#kt .sw{display:flex;align-items:baseline;justify-content:center;gap:.25em;white-space:nowrap}
+#kt .slot{position:relative;display:inline-block;overflow:hidden;padding:.06em .04em .22em;margin:-.06em 0 -.22em;font-variant-numeric:tabular-nums;color:var(--card-hi);text-align:center}
+#kt .slot>span{display:inline-block}
+#kt .rest{color:var(--card-ink)}
+@keyframes kt-rise{0%{transform:translateY(62%);opacity:0;filter:blur(3px)}35%{opacity:1}100%{transform:none;opacity:1;filter:none}}
+@keyframes kt-out{to{transform:translateY(-70%);opacity:0;filter:blur(3px)}}

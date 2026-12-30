@@ -5,7 +5,10 @@
   python demo.py cost   <storyboard.json>        characters to be spoken, per voice
   python demo.py check  <storyboard.json> [ids]  run every action without audio; report targets that don't resolve
   python demo.py voice  <storyboard.json> [ids] [--force]   generate narration (cached by text + voice)
-  python demo.py record <storyboard.json> [ids] [--draft]   record scenes (--draft: no audio, estimated timing)
+  python demo.py record <storyboard.json> [ids] [--draft] [--realtime] [--lossless]
+                                                 record scenes, frame-stepped at cfg fps (default 60): exact A/V sync.
+                                                 --draft: no audio, estimated timing. --realtime: v2 screencast path for
+                                                 apps the clock shim can't step. --lossless: PNG frames (slower)
   python demo.py sheet  <storyboard.json> [ids]  contact sheet PNG per recorded scene, for review
   python demo.py sync   <storyboard.json> [ids]  per cue: word time, action fire and land times, how far the picture leads
   python demo.py join   <storyboard.json>        final MP4 with fades, chapters and an SRT file
@@ -20,7 +23,7 @@ import tts  # noqa: E402
 from safepath import asset_path, contained  # noqa: E402
 
 FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
-LEAD, TAIL, CPS = 0.5, 0.8, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
+LEAD, TAIL, CPS = 0.5, 1.6, 15.0  # seconds before narration, seconds after, draft speaking rate (chars/s)
 PAINT = 0.05  # evaluate -> repaint -> screencast frame latency, measured with scripts/synctest.py
 # LEAD + TAIL - transition (0.45 s) leaves ~0.85 s of breath between scenes, and lets a transition sit in silence.
 
@@ -39,7 +42,7 @@ def load(path):
     if bad:
         raise SystemExit(f"Scene ids may use letters, digits, - and _ only: {bad}")
     try:
-        cfg["fps"] = float(cfg.get("fps", 30)); cfg["scale"] = int(cfg.get("scale", 1))
+        cfg["fps"] = float(cfg.get("fps", 60)); cfg["scale"] = int(cfg.get("scale", 1))
     except (TypeError, ValueError):
         raise SystemExit("fps must be a number and scale must be 1 or 2")
     if not 1 <= cfg["fps"] <= 120 or cfg["scale"] not in (1, 2):
@@ -75,7 +78,8 @@ def stage_html(cfg, start):
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
             "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
             "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"), "url_show_query": bool(t.get("url_show_query")),
-            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "captions": cfg.get("captions", True)}
+            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "min_dwell_ms": cfg.get("min_dwell_ms", 1200), "captions": cfg.get("captions", True),
+            "drift": (cfg.get("camera") or {}).get("drift") if isinstance(cfg.get("camera"), dict) else None}
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
     # Load the open fonts a theme names (e.g. "Geist, sans-serif") from Google Fonts; system fonts simply fall back.
@@ -93,13 +97,22 @@ def stage_html(cfg, start):
     return html.replace("</style>", css + "</style>", 1).replace("</body>", js + "</body>", 1)
 
 
-def open_stage(p, cfg, headless=True):
+def open_stage(p, cfg, headless=True, stepped=False):
+    """Launch the stage. stepped=True installs scripts/vtshim.js in every frame (passthrough until __vt.arm()) and
+    tracks in-flight requests on pg.demo_inflight so the recorder can hold the virtual clock while the app loads."""
     origin, start, root = origin_and_start(cfg)
     stage = stage_html(cfg, start)
-    b = p.chromium.launch(headless=headless, channel=cfg["target"].get("browser_channel"))
+    args = ["--force-color-profile=srgb", "--font-render-hinting=none", "--disable-partial-raster"] if stepped else []
+    b = p.chromium.launch(headless=headless, channel=cfg["target"].get("browser_channel"), args=args)
     ss = cfg["target"].get("storage_state")
     ctx = b.new_context(viewport={"width": 1920, "height": 1080}, device_scale_factor=cfg.get("scale", 1),
                         storage_state=asset_path(cfg, ss) if ss and os.path.exists(asset_path(cfg, ss)) else None)
+    inflight = {}
+    if stepped:
+        ctx.add_init_script(path=os.path.join(HERE, "vtshim.js"))
+        ctx.on("request", lambda r: inflight.__setitem__(r, time.time()))
+        ctx.on("requestfinished", lambda r: inflight.pop(r, None))
+        ctx.on("requestfailed", lambda r: inflight.pop(r, None))
     if cfg["target"].get("blur"):  # privacy blur applied at document start in every frame, before the first paint
         sel = ",".join(cfg["target"]["blur"])
         ctx.add_init_script("(()=>{const add=()=>{if(document.getElementById('demo-preblur'))return;const s=document.createElement('style');s.id='demo-preblur';s.textContent=%s+'{filter:blur(8px)!important}';(document.head||document.documentElement).appendChild(s)};add();document.addEventListener('DOMContentLoaded',add)})()" % json.dumps(sel))
@@ -137,6 +150,7 @@ def open_stage(p, cfg, headless=True):
     pg.goto(origin + "/__demo__/stage.html")
     pg.wait_for_function("() => window.D && D.ready()", timeout=int(cfg["target"].get("ready_timeout", 90)) * 1000)
     pg.wait_for_timeout(1200)
+    pg.demo_inflight = inflight
     return b, pg
 
 
@@ -153,13 +167,14 @@ def js_for(a, cfg):
     if isinstance(a, list):
         return "Promise.all([" + ",".join(js_for(x, cfg) for x in a) + "]).then(rs=>rs.find(r=>r&&/^(nf|err)/.test(String(r)))||'ok')"
     j = json.dumps
-    verb = next((k for k in a if k not in ("after", "lead")), None)  # the verb is the first key; later keys are options
+    verb = next((k for k in a if k not in ("after", "lead", "sting")), None)  # the verb is the first key; later keys are options
     if verb == "go": s = f"D.go({j(a['go'])})"
     elif verb == "moveclick":
         ms = a.get("ms", 450)
         s = f"D.moveclick({j(a['moveclick'])},{ms})"
     elif verb == "move": s = f"D.move({j(a['move'])},{a.get('ms', 600)})"
     elif verb == "click": s = f"D.click({j(a['click'])})"
+    elif verb == "type" and not isinstance(a["type"], list): s = f"D.type({j(a['type'])})"  # kinetic type: a dict, or null to clear
     elif verb == "type": s = f"D.type({j(a['type'][0])},{j(a['type'][1])},{a.get('ms', 70)},{j({'human': bool(a.get('human'))})})"
     elif verb == "press": s = f"D.press({j(a['press'])},{j(a.get('show', True))})"
     elif verb == "zoom":
@@ -196,10 +211,10 @@ def js_for(a, cfg):
     elif verb == "js": s = a["js"]
     elif verb == "wait": s = "'ok'"
     else:  # any other verb is a stage plug-in method: {"verb": arg, ...options} -> D.verb(arg, options)
-        verb = next((k for k in a if k not in ("after", "wait", "lead")), None)
+        verb = next((k for k in a if k not in ("after", "wait", "lead", "sting")), None)
         if not verb or not re.match(r"^[A-Za-z_]\w*$", verb):
             raise SystemExit(f"Unknown action {a}")
-        opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait", "lead")}
+        opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait", "lead", "sting")}
         s = f"(typeof D.{verb}==='function'?D.{verb}({j(a[verb])},{j(opts)}):'err:unknown action {verb}')"
     if a.get("after"):
         s = f"(setTimeout(()=>Promise.resolve({s}).then(r=>{{if(r&&/^(nf|err)/.test(String(r)))console.warn('DEMO',r)}}),{a['after']}),'ok')"
@@ -247,12 +262,16 @@ EVENT_TYPES = {"click": "click", "moveclick": "click", "type": "type", "press": 
 
 def event_type(a):
     if isinstance(a, dict):
-        if a.get("press") and a.get("show") is False:
+        if a.get("press") and a.get("show") is False or ("type" in a and not isinstance(a["type"], list)):  # hidden key, kinetic type: no sound
             return None
         return next((EVENT_TYPES[k] for k in a if k in EVENT_TYPES), None)
 
 
 # ---------- timing, cues and captions ----------
+TRAVEL = {"lift": 550, "tilt": 1200}  # v3 stage verbs that move before their result reads (ms, default durations)
+# pulse and kinetic type read on their first frame, so they get only sync_lead_ms.
+
+
 def action_lead(a, cfg):
     """Seconds to fire an action before its cue word, so its visible result lands with the word.
 
@@ -264,8 +283,9 @@ def action_lead(a, cfg):
         return max((action_lead(x, cfg) for x in a), default=g / 1000)
     if a.get("lead") is not None:
         return a["lead"] / 1000
+    verb = next((k for k in a if k not in ("after", "lead", "wait", "sting")), None)
     travel = (a.get("ms", 450) + 60 if "moveclick" in a else a.get("ms", 600) if "move" in a
-              else a.get("ms", 900) if ("zoom" in a or "unzoom" in a) else 0)
+              else a.get("ms", 900) if ("zoom" in a or "unzoom" in a) else a.get("ms", TRAVEL[verb]) if verb in TRAVEL else 0)
     return (travel + g) / 1000
 
 
@@ -335,8 +355,10 @@ def cmd_check(cfg, ids):
         for sid in ids:
             sc = scene(cfg, sid); text = tts.scene_text(sc, cfg)
             b, pg = open_stage(p, cfg)
-            warns = []
+            warns, unstepped = [], set()
             pg.on("console", lambda m: m.text.startswith("DEMO") and warns.append(m.text))
+            pg.on("worker", lambda w: unstepped.add("a web worker"))
+            pg.on("websocket", lambda w: unstepped.add("a WebSocket"))
             bad = []
             run_setup(pg, cfg, sc, bad.append)
             for r in bad:
@@ -355,101 +377,206 @@ def cmd_check(cfg, ids):
                         print(f"  {sid} cue {at!r}: {r}"); problems += 1
             for w in warns:
                 print(f"  {sid} delayed action: {w}"); problems += 1
-            pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(out, sid + ".png")); b.close()
-            print(sid, "checked")
+            pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(out, sid + ".png"))
+            stage_origin = urllib.parse.urlsplit(pg.url).netloc
+            unstepped |= {"a cross-origin iframe" for f in pg.frames if f.url.startswith("http") and urllib.parse.urlsplit(f.url).netloc != stage_origin}
+            b.close()
+            print(sid, "checked;", f"uses {', '.join(sorted(unstepped))}: its timing isn't stepped, try record --realtime if it looks wrong"
+                  if unstepped else "record path: frame-stepped")
     print(f"{problems} problem(s). End-state screenshots: {out}")
     return problems
 
 
-def cmd_record(cfg, ids, draft=False):
+SEG_V = ["-c:v", "libx264", "-qp", "0", "-preset", "ultrafast", "-pix_fmt", "yuv420p",  # lossless intermediate: B encodes once
+         "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv"]
+SEG_A = ["-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2"]
+LOOP_STATS = {}  # scene -> (frame-loop wall seconds, video seconds), for synctest's speed gate
+HOLD_S = 10.0  # in-flight requests younger than this hold the virtual clock (stepped); older ones (streams, long polls) don't
+
+
+# Evaluated on the stage at an event's frame (stepped path only); results merge into events/<scene>.json.
+PROBE_X = "(()=>{const p=toCanvas({left:cursorXY.x,top:cursorXY.y,right:cursorXY.x,bottom:cursorXY.y});return {x:+Math.min(1,Math.max(0,p.l/1920)).toFixed(3)}})()"
+PROBE_RECT = ("(()=>{const e=findEl(%s);if(!e)return {};const r=toCanvas(e.getBoundingClientRect());"
+              "return {rect:[r.l/1920,r.t/1080,(r.r-r.l)/1920,(r.b-r.t)/1080].map(v=>+v.toFixed(3))}})()")
+
+
+def scene_plan(cfg, sid, draft, stepped):
+    """(total seconds, [(t, js)] sorted, events) for one scene. Cues fire action_lead() before their word."""
+    sc = scene(cfg, sid)
+    text, st, en = timings(cfg, sid, draft)
+    caps = captions(cfg, text, st, en)
+    total = LEAD + en[-1] + sc.get("tail", TAIL)
+    sched, events = [], []
+    for at, act in sc.get("cues", []):
+        for a in act if isinstance(act, list) else [act]:
+            t_ = max(0.0, LEAD + cue_time(text, st, at, sid) - action_lead(a, cfg))
+            sched.append((t_, nowait(js_for(a, cfg))))
+            ev = event_type(a)
+            after = ((a.get("after", 0) or 0) if isinstance(a, dict) else 0) / 1000
+            if ev:  # moveclick clicks when the cursor arrives
+                extra = (a.get("ms", 450) + 60) / 1000 if isinstance(a, dict) and "moveclick" in a else 0
+                e = {"t": round(t_ + after + extra, 3), "type": ev}
+                if ev in ("click", "key", "type"):
+                    e["_probe"] = PROBE_X  # cursor x at that frame (stepped path), for panned SFX
+                events.append(e)
+            if isinstance(a, dict):  # where the result lands: the travel time after firing
+                land = round(t_ + after + max(0.0, action_lead(a, cfg) - cfg.get("sync_lead_ms", 150) / 1000), 3)
+                if a.get("lift") or "pulse" in a:
+                    events.append({"t": land, "type": "sfx", "role": "pop"})
+                q = next((a[k] for k in ("zoom", "lift", "spotlight") if isinstance(a.get(k), str)), None)
+                if q:
+                    events.append({"t": land, "type": "focus", "_probe": PROBE_RECT % json.dumps(q)})
+    if cfg.get("captions", True) and cfg.get("captions") != "soft":  # soft: SRT and the muxed track only, no pill
+        sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
+    if not stepped:  # real time: a call shows up on screen ~PAINT s after it is made. Stepped: same frame, by construction
+        sched = [(max(0.0, t - PAINT), js) for t, js in sched]
+    sched.sort(key=lambda x: x[0])
+    return total, sched, sorted(events, key=lambda e: e["t"])
+
+
+def audio_args(cfg, sid, total, draft, vin="[0:v]", vf="null"):
+    if draft:
+        return ["-f", "lavfi", "-t", f"{total:.6f}", "-i", "anullsrc=r=48000:cl=stereo"], f"{vin}{vf}[v];[1:a]anull[a]"
+    mp3 = os.path.join(cfg["_work"], "audio", sid + ".mp3")
+    # adelay writes real silence; -itsoffset only shifted timestamps, which loudnorm then discarded (voice early by LEAD).
+    # Linear gain to -16 LUFS (measured), not a dynamic loudnorm that rides the first syllables.
+    return ["-i", mp3], (f"{vin}{vf}[v];[1:a]aresample=48000,adelay={int(LEAD * 1000)}:all=1,apad,atrim=0:{total:.6f},"
+                         f"volume={-16 - tts.lufs(FF, mp3):.2f}dB,alimiter=limit=0.84:level=disabled,asetpts=PTS-STARTPTS[a]")
+
+
+def check_seg(outp, sid, fps):
+    dv, da = tts.stream_duration(FF, outp, "v") + 1 / fps, tts.stream_duration(FF, outp, "a")  # last packet start -> end
+    if abs(dv - da) > 0.03 + 1 / fps:
+        raise SystemExit(f"{sid}: A/V length mismatch, video {dv:.3f}s audio {da:.3f}s")
+
+
+def cmd_record(cfg, ids, draft=False, realtime=False, lossless=False):
+    """Default: frame-stepped. Frame i is page time i/fps exactly (vtshim.js), so audio alignment is exact by construction.
+    --realtime: the v2 screencast path, for apps the shim can't step (workers, WebSockets, cross-origin iframes)."""
     from playwright.sync_api import sync_playwright
     segs = os.path.join(cfg["_work"], "segs"); os.makedirs(segs, exist_ok=True)
+    edir = os.path.join(cfg["_work"], "events"); os.makedirs(edir, exist_ok=True)
     with sync_playwright() as p:
         for sid in ids:
             sc = scene(cfg, sid)
-            text, st, en = timings(cfg, sid, draft)
-            caps = captions(cfg, text, st, en)
-            total = LEAD + en[-1] + sc.get("tail", TAIL)
-            sched, events = [], []
-            for at, act in sc.get("cues", []):
-                for a in act if isinstance(act, list) else [act]:
-                    t_ = max(0.0, LEAD + cue_time(text, st, at, sid) - action_lead(a, cfg))
-                    sched.append((t_, nowait(js_for(a, cfg))))
-                    ev = event_type(a)
-                    if ev:  # moveclick clicks when the cursor arrives
-                        extra = (a.get("ms", 450) + 60) / 1000 if isinstance(a, dict) and "moveclick" in a else 0
-                        events.append({"t": round(t_ + ((a.get("after", 0) or 0) if isinstance(a, dict) else 0) / 1000 + extra, 3), "type": ev})
-            edir = os.path.join(cfg["_work"], "events"); os.makedirs(edir, exist_ok=True)
-            json.dump(sorted(events, key=lambda e: e["t"]), open(os.path.join(edir, sid + ".json"), "w"), indent=0)
-            if cfg.get("captions", True):
-                sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
-            sched = [(max(0.0, t - PAINT), js) for t, js in sched]  # a call shows up on screen ~PAINT s after it is made
-            sched.sort(key=lambda x: x[0])
-            fdir = os.path.join(cfg["_work"], "frames", sid)
-            assert os.path.commonpath([os.path.realpath(cfg["_work"]), os.path.realpath(fdir)]) == os.path.realpath(cfg["_work"])
-            shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
-            b, pg = open_stage(p, cfg)
-            pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
-            run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
-            pg.wait_for_timeout(800)
-            frames, cdp = [], pg.context.new_cdp_session(pg)
-
-            def on_frame(e):
-                frames.append((e["metadata"]["timestamp"], e["data"]))
-                try:
-                    cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
-                except Exception:  # a late frame after the browser closed
-                    pass
-            cdp.on("Page.screencastFrame", on_frame)
-            cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920 * cfg.get("scale", 1), "maxHeight": 1080 * cfg.get("scale", 1), "everyNthFrame": 1})
-            pg.wait_for_timeout(300); t0 = time.time(); k = 0
-            while True:
-                now = time.time() - t0
-                while k < len(sched) and sched[k][0] <= now:
-                    r = pg.evaluate(sched[k][1])
-                    if r and str(r).startswith(("nf", "err")):
-                        print(f"  STEP {sched[k][0]:.2f}s {r}")
-                    k += 1
-                if now >= total:
-                    break
-                pg.wait_for_timeout(15)
-            cdp.send("Page.stopScreencast"); b.close()
-            # Chrome only sends a frame when the page repaints. The picture at t=0 is the last frame from before t0;
-            # placing the first post-t0 frame at 0 instead shifted the whole scene earlier than its voice.
-            pre = [d for ts, d in frames if ts < t0]
-            fr = ([(0.0, pre[-1])] if pre else []) + [(ts - t0, d) for ts, d in frames if ts >= t0]
-            if not fr:
-                raise SystemExit(f"{sid}: no frames captured")
-            fr[0] = (0.0, fr[0][1])  # ponytail: with no pre-t0 frame the first frame stands in from 0 (page was idle)
-            lst = os.path.join(fdir, "list.txt")
-            with open(lst, "w") as L:
-                for n, (ts, d) in enumerate(fr):
-                    fn = f"f{n:05d}.jpg"; open(os.path.join(fdir, fn), "wb").write(base64.b64decode(d))
-                    nxt = fr[n + 1][0] if n + 1 < len(fr) else total
-                    L.write(f"file '{fn}'\nduration {max(nxt - ts, 0.001):.4f}\n")
-                L.write(f"file 'f{len(fr) - 1:05d}.jpg'\n")
+            total, sched, events = scene_plan(cfg, sid, draft, not realtime)
             outp = os.path.join(segs, sid + ".mp4")
-            vid = ["-f", "concat", "-safe", "0", "-i", lst]
-            fps = f'{cfg["fps"]:g}'
-            vf = (f"scale=1920:1080:flags=lanczos," if cfg.get("scale", 1) != 1 else "") + f"fps={fps},tpad=stop_mode=clone:stop_duration=1,format=yuv420p"  # the last frame holds to the end (cut by -t)
-            if draft:
-                aud = ["-f", "lavfi", "-t", f"{total:.3f}", "-i", "anullsrc=r=48000:cl=stereo"]
-                flt = f"[0:v]{vf}[v];[1:a]anull[a]"
+            t_wall = time.time()
+            if realtime:
+                record_realtime(p, cfg, sc, sid, total, sched, draft, outp, lossless)
             else:
-                # adelay writes real silence; -itsoffset only shifted timestamps, which loudnorm then discarded (voice early by LEAD)
-                aud = ["-i", os.path.join(cfg["_work"], "audio", sid + ".mp3")]
-                # linear gain to -16 LUFS (measured), not a dynamic loudnorm that rides the first syllables
-                mp3 = os.path.join(cfg["_work"], "audio", sid + ".mp3")
-                flt = (f"[0:v]{vf}[v];[1:a]aresample=48000,adelay={int(LEAD * 1000)}:all=1,apad,atrim=0:{total:.3f},"
-                       f"volume={-16 - tts.lufs(FF, mp3):.2f}dB,alimiter=limit=0.84:level=disabled,asetpts=PTS-STARTPTS[a]")
-            subprocess.run([FF, "-y", "-loglevel", "error", *vid, *aud, "-filter_complex", flt, "-map", "[v]", "-map", "[a]",
-                            "-c:v", "libx264", "-preset", "medium", "-crf", "18", "-c:a", "aac", "-b:a", "192k", "-ar", "48000", "-ac", "2",
-                            "-t", f"{total:.3f}", outp], check=True)
-            dv, da = tts.stream_duration(FF, outp, "v") + 1 / cfg["fps"], tts.stream_duration(FF, outp, "a")  # last packet start -> end
-            if abs(dv - da) > 0.03 + 1 / cfg["fps"]:
-                raise SystemExit(f"{sid}: A/V length mismatch, video {dv:.3f}s audio {da:.3f}s")
-            shutil.rmtree(fdir, ignore_errors=True)
-            print(sid, f"{total:.1f}s", "(draft)" if draft else "", "->", outp, flush=True)
+                record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events)
+            for e in events:
+                e.pop("_probe", None)
+            json.dump([e for e in events if e["type"] != "focus" or "rect" in e], open(os.path.join(edir, sid + ".json"), "w"), indent=0)
+            check_seg(outp, sid, cfg["fps"])
+            print(sid, f"{total:.1f}s", "(draft)" if draft else "", f"rendered in {time.time() - t_wall:.0f}s", "->", outp, flush=True)
+
+
+def record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events=()):
+    fps = cfg["fps"]; n = max(1, round(total * fps)); total = n / fps  # whole frames; audio is cut to the same length
+    two = cfg.get("scale", 1) == 2
+    b, pg = open_stage(p, cfg, stepped=True)
+    pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
+    run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
+    pg.wait_for_timeout(800)
+    cdp = pg.context.new_cdp_session(pg)
+    shot = {"format": "png"} if lossless else {"format": "jpeg", "quality": 92, "optimizeForSpeed": True}
+    shot["captureBeyondViewport"] = False
+    if two:  # clip.scale renders the page at 2x: real 3840x2160 pixels, downscaled with lanczos below
+        shot["clip"] = {"x": 0, "y": 0, "width": 1920, "height": 1080, "scale": 2}
+    vf = "scale=1920:1080:flags=lanczos:out_color_matrix=bt709:out_range=tv" if two else "scale=out_color_matrix=bt709:out_range=tv"
+    aud, flt = audio_args(cfg, sid, total, draft, vf=vf + ",format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv")
+    ff = subprocess.Popen([FF, "-y", "-loglevel", "error", "-f", "image2pipe", "-framerate", f"{fps:g}",
+                           "-c:v", "png" if lossless else "mjpeg", "-i", "-", *aud, "-filter_complex", flt,
+                           "-map", "[v]", "-map", "[a]", *SEG_V, *SEG_A, "-r", f"{fps:g}", "-t", f"{total:.6f}", outp],
+                          stdin=subprocess.PIPE)
+    infl, dt, k, held = pg.demo_inflight, 1000 / fps, 0, 0.0
+    t_loop = time.time()
+    try:
+        pg.evaluate("__vt.arm()")
+        for i in range(n):
+            t = i / fps
+            fired = False
+            while k < len(sched) and sched[k][0] <= t + 1e-9:
+                r = pg.evaluate(sched[k][1]); fired = True
+                if r and str(r).startswith(("nf", "err")):
+                    print(f"  STEP {sched[k][0]:.2f}s {r}")
+                k += 1
+            if fired:
+                pg.evaluate("__vt.hold()")  # animations the cues started sit at their t=0 in this frame
+            for e in events:
+                if e.get("_probe") and e["t"] <= t + 1e-9:
+                    try:
+                        e.update(pg.evaluate(e.pop("_probe")) or {})
+                    except Exception:  # a stage without the helpers: the event just has no position
+                        pass
+            ff.stdin.write(base64.b64decode(cdp.send("Page.captureScreenshot", shot)["data"]))
+            h0 = time.time()  # hold the clock while the app loads (a `go`, a fetch): the video never shows it waiting
+            while any(time.time() - s0 < HOLD_S for s0 in list(infl.values())) and time.time() - h0 < HOLD_S:
+                pg.wait_for_timeout(10)
+            held += time.time() - h0
+            pg.evaluate(f"__vt.advance({dt})")
+    finally:
+        ff.stdin.close(); rc = ff.wait(); b.close()
+    if rc:
+        raise SystemExit(f"{sid}: ffmpeg failed ({rc})")
+    if held > 0.5:
+        print(f"  {sid}: held the clock {held:.1f}s for network requests")
+    loop = time.time() - t_loop
+    LOOP_STATS[sid] = (loop, total)
+    print(f"  {sid}: {n} frames in {loop:.1f}s, {loop / total:.2f}x real time")
+
+
+def record_realtime(p, cfg, sc, sid, total, sched, draft, outp, lossless):
+    fdir = os.path.join(cfg["_work"], "frames", sid)
+    assert os.path.commonpath([os.path.realpath(cfg["_work"]), os.path.realpath(fdir)]) == os.path.realpath(cfg["_work"])
+    shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
+    b, pg = open_stage(p, cfg)
+    pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
+    run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
+    pg.wait_for_timeout(800)
+    frames, cdp = [], pg.context.new_cdp_session(pg)
+
+    def on_frame(e):
+        frames.append((e["metadata"]["timestamp"], e["data"]))
+        try:
+            cdp.send("Page.screencastFrameAck", {"sessionId": e["sessionId"]})
+        except Exception:  # a late frame after the browser closed
+            pass
+    cdp.on("Page.screencastFrame", on_frame)
+    cdp.send("Page.startScreencast", {"format": "jpeg", "quality": 92, "maxWidth": 1920 * cfg.get("scale", 1), "maxHeight": 1080 * cfg.get("scale", 1), "everyNthFrame": 1})
+    pg.wait_for_timeout(300); t0 = time.time(); k = 0
+    while True:
+        now = time.time() - t0
+        while k < len(sched) and sched[k][0] <= now:
+            r = pg.evaluate(sched[k][1])
+            if r and str(r).startswith(("nf", "err")):
+                print(f"  STEP {sched[k][0]:.2f}s {r}")
+            k += 1
+        if now >= total:
+            break
+        pg.wait_for_timeout(15)
+    cdp.send("Page.stopScreencast"); b.close()
+    # Chrome only sends a frame when the page repaints. The picture at t=0 is the last frame from before t0;
+    # placing the first post-t0 frame at 0 instead shifted the whole scene earlier than its voice.
+    pre = [d for ts, d in frames if ts < t0]
+    fr = ([(0.0, pre[-1])] if pre else []) + [(ts - t0, d) for ts, d in frames if ts >= t0]
+    if not fr:
+        raise SystemExit(f"{sid}: no frames captured")
+    fr[0] = (0.0, fr[0][1])  # ponytail: with no pre-t0 frame the first frame stands in from 0 (page was idle)
+    lst = os.path.join(fdir, "list.txt")
+    with open(lst, "w") as L:
+        for n, (ts, d) in enumerate(fr):
+            fn = f"f{n:05d}.jpg"; open(os.path.join(fdir, fn), "wb").write(base64.b64decode(d))
+            nxt = fr[n + 1][0] if n + 1 < len(fr) else total
+            L.write(f"file '{fn}'\nduration {max(nxt - ts, 0.001):.4f}\n")
+        L.write(f"file 'f{len(fr) - 1:05d}.jpg'\n")
+    vf = ("scale=1920:1080:flags=lanczos," if cfg.get("scale", 1) != 1 else "") + f"fps={cfg['fps']:g},tpad=stop_mode=clone:stop_duration=1,scale=out_color_matrix=bt709:out_range=tv,format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709:range=tv"  # the last frame holds to the end (cut by -t)
+    aud, flt = audio_args(cfg, sid, total, draft, vf=vf)
+    subprocess.run([FF, "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, *aud, "-filter_complex", flt,
+                    "-map", "[v]", "-map", "[a]", *SEG_V, *SEG_A, "-t", f"{total:.3f}", outp], check=True)
+    shutil.rmtree(fdir, ignore_errors=True)
 
 
 def cmd_sync(cfg, ids):
@@ -563,7 +690,7 @@ def main(argv):
     elif cmd in ("voice", "tts"):
         tts.generate(cfg, cfg["_work"], FF, set(ids) if len(ids) < len(cfg["scenes"]) else (), "--force" in flags)
     elif cmd == "record":
-        cmd_record(cfg, ids, "--draft" in flags)
+        cmd_record(cfg, ids, "--draft" in flags, "--realtime" in flags, "--lossless" in flags)
     elif cmd == "sheet":
         cmd_sheet(cfg, ids)
     elif cmd == "sync":
@@ -575,7 +702,7 @@ def main(argv):
     elif cmd == "login":
         cmd_login(cfg, argv[argv.index("--until") + 1])
     elif cmd == "all":
-        tts.generate(cfg, cfg["_work"], FF); cmd_record(cfg, ids); cmd_join(cfg)
+        tts.generate(cfg, cfg["_work"], FF); cmd_record(cfg, ids, realtime="--realtime" in flags, lossless="--lossless" in flags); cmd_join(cfg)
     else:
         raise SystemExit(f"Unknown command {cmd}\n{__doc__}")
 

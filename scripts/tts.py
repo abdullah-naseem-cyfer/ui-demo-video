@@ -13,6 +13,7 @@ import base64, difflib, hashlib, json, os, re, subprocess, sys, time, urllib.err
 
 UA = "ui-demo-video/1.0"
 PAUSE = re.compile(r"\s*\[pause(?:\s+(\d+(?:\.\d+)?))?\]\s*", re.I)
+TAG = re.compile(r"\s*\[(?!pause\b)[^\[\]\n]{1,80}\]", re.I)  # v3/v4 audio tags: "[warm]", "[laughs]"; never shown or captioned
 WORD = re.compile(r"\w+(?:['’]\w+)*")
 KEY_HELP = {"OPENROUTER_API_KEY": "https://openrouter.ai/keys", "ELEVENLABS_API_KEY": "https://elevenlabs.io/app/settings/api-keys",
             "DEEPGRAM_API_KEY": "https://console.deepgram.com", "OPENAI_API_KEY": "https://platform.openai.com/api-keys"}
@@ -66,12 +67,17 @@ def _http(url, headers, data=None, ctype="application/json", timeout=180, what="
 
 # ---------- provider adapters: each returns (audio_bytes, media_type, chars|None, words|None) ----------
 # chars / words are lists of (text, start, end) in seconds, relative to the spoken text.
+def expressive(v):
+    """eleven_v3 / eleven_v4 (and turbo): audio tags, no <break> tags, stability only 0 / 0.5 / 1."""
+    return bool(re.search(r"v[34]", str(v.get("model", ""))))
+
+
 def _voice_settings(v):
-    # Defaults tuned for narration: 0.4 stability keeps intonation alive (0.5+ reads flat), a little style adds warmth.
-    # eleven_v3 only accepts stability 0.0 / 0.5 / 1.0 ("creative" / "natural" / "robust"), so it gets 0.5.
-    v3 = "v3" in str(v.get("model", ""))
-    vs = {"stability": v.get("stability", 0.5 if v3 else 0.4), "similarity_boost": v.get("similarity", 0.75),
-          "style": v.get("style", 0.15), "use_speaker_boost": v.get("speaker_boost", True)}
+    # Narration defaults (R3, measured 2026-12): stability 0.5 keeps sentence pauses short (0.4 drifted to 0.6-0.85 s),
+    # a little style adds warmth. eleven_v3 only accepts 0.0 / 0.5 / 1.0 ("creative" / "natural" / "robust"); v4 gets
+    # the same, since its own accepted values are unverified.
+    vs = {"stability": v.get("stability", 0.5), "similarity_boost": v.get("similarity", 0.75),
+          "style": v.get("style", 0.1), "use_speaker_boost": v.get("speaker_boost", True)}
     if v.get("speed") is not None:
         vs["speed"] = v["speed"]
     return vs
@@ -81,7 +87,7 @@ def _eleven_opts(v, prev_text, next_text):
     o = {"voice_settings": _voice_settings(v), "seed": v.get("seed", 4242)}
     if v.get("language"):
         o["language_code"] = v["language"]
-    if "v3" not in str(v.get("model", "")):  # eleven_v3 rejects previous_text / next_text (HTTP 400, checked 2026-12)
+    if not re.search(r"v3", str(v.get("model", ""))):  # v3 rejects previous/next_text (HTTP 400); v4 accepts them (2026-12)
         if prev_text:
             o["previous_text"] = prev_text
         if next_text:
@@ -304,6 +310,35 @@ def _pronounce(text, table):
     return "".join(out), spans
 
 
+def _spoken(text, pronounce, keep_tags, direction=None):
+    """Written text with [tags] -> (written, spoken, spans). Tags are dropped from the written text (captions, cues)
+    and kept in the spoken text only for v3/v4; `direction` ("[Warm, unhurried]") is prepended for v3/v4 too.
+    Spans map spoken ranges back onto written ones (a tag maps onto nothing), as _pronounce's do."""
+    written, spoken, spans, pos = "", "", [], 0
+    if keep_tags and direction:
+        d = (direction if direction.startswith("[") else f"[{direction}]") + " "
+        spans.append((0, 0, 0, len(d))); spoken = d
+
+    def plain(t):
+        nonlocal written, spoken
+        sp, sps = _pronounce(t, pronounce)
+        spans.extend((a + len(written), b + len(written), c + len(spoken), d + len(spoken)) for a, b, c, d in sps)
+        written += t; spoken += sp
+    for m in TAG.finditer(text):
+        plain(text[pos:m.start()]); pos = m.end()
+        tag = m.group()
+        if not written:  # a leading tag also swallows the space after it
+            nxt = re.match(r"\s*", text[pos:]).group(); tag += nxt; pos += len(nxt)
+        if keep_tags:
+            spans.append((len(written), len(written), len(spoken), len(spoken) + len(tag))); spoken += tag
+    plain(text[pos:])
+    return written, spoken, sorted(spans)
+
+
+def untag(text):
+    return _spoken(text, None, False)[0]
+
+
 def _unmap(orig, spans, st, en):
     """Map timings of the spoken text back onto the original text."""
     if not spans:
@@ -334,7 +369,7 @@ def _raw_lines(scene, cfg):
 
 def scene_lines(scene, cfg):
     """Normalise a scene to [(voice_name, text)] with [pause] markers removed. A scene has "say" (+ "voice") or "lines"."""
-    return [(v, " ".join(c for c, _ in _chunks(t))) for v, t in _raw_lines(scene, cfg)]
+    return [(v, untag(" ".join(c for c, _ in _chunks(t)))) for v, t in _raw_lines(scene, cfg)]
 
 
 def scene_text(scene, cfg):
@@ -342,12 +377,15 @@ def scene_text(scene, cfg):
     return " ".join(t for _, t in scene_lines(scene, cfg))
 
 
-def _hash(lines, cfg):
+def _hash(lines, cfg, scene_direction=None):
     key = [[cfg["voices"][v], t] for v, t in lines]
     if cfg.get("pronounce"):  # only when used, so existing caches stay valid
         key.append(cfg["pronounce"])
     if cfg.get("align", "auto") != "auto":
         key.append(cfg["align"])
+    if scene_direction:
+        key.append(scene_direction)
+    key.append(cfg.get("pace", "calm"))  # pause targets differ per pace
     return hashlib.sha1(json.dumps(key, sort_keys=True).encode()).hexdigest()[:12]
 
 
@@ -366,14 +404,15 @@ def _breaks(v):
     model = str(v.get("model", ""))
     prov = v.get("provider", "openrouter")
     eleven = prov == "elevenlabs" or (prov == "openrouter" and (not model or model.startswith("elevenlabs/")))
-    return eleven and "v3" not in model
+    return eleven and not expressive(v)
 
 
 def _join_parts(parts, pronounce):
-    """[(text, pause)] -> (written text, spoken text with break tags, spans) so timings map back onto the written text."""
+    """[(text, pause)] -> (written text, spoken text with break tags, spans) so timings map back onto the written text.
+    Only v2-family voices get here (_breaks), so [tags] are dropped from the spoken text."""
     written, spoken, spans = "", "", []
     for n, (t, pause) in enumerate(parts):
-        sp, sps = _pronounce(t, pronounce)
+        t, sp, sps = _spoken(t, pronounce, False)
         spans += [(a + len(written), b + len(written), c + len(spoken), d + len(spoken)) for a, b, c, d in sps]
         written += t; spoken += sp
         if n + 1 < len(parts):  # the joining space carries the pause
@@ -393,7 +432,7 @@ def speak(text, v, path, ff, prev_text=None, next_text=None, pronounce=None, ali
     if parts:
         text, spoken, spans = _join_parts(parts, pronounce)
     else:
-        spoken, spans = _pronounce(text, pronounce)
+        text, spoken, spans = _spoken(text, pronounce, expressive(v) and provider in ("elevenlabs", "openrouter"), v.get("direction"))
     audio, media, chars, words = PROVIDERS[provider](spoken, v, prev_text, next_text)
     _to_mp3(ff, audio, media, path)
     if chars:
@@ -433,18 +472,25 @@ def generate(cfg, work, ff, only=(), force=False):
         for v, _ in raw:
             if v not in cfg["voices"]:
                 raise SystemExit(f"Scene {sc['id']}: voice {v!r} is not defined under \"voices\"")
-        h = _hash(raw, cfg); meta = os.path.join(work, "audio", sc["id"] + ".json")
+        h = _hash(raw, cfg, sc.get("direction")); meta = os.path.join(work, "audio", sc["id"] + ".json")
         if not force and os.path.exists(meta) and json.load(open(meta, encoding="utf-8")).get("hash") == h:
             print(sc["id"], "unchanged, skipped"); continue
         chunks = _flatten(raw, gap, cfg["voices"])
-        parts, starts, ends, offset = [], [], [], 0.0
+        parts, starts, ends, offset, keep = [], [], [], 0.0, set()
         for n, (v, text, after, sub) in enumerate(chunks):
-            prev_t = chunks[n - 1][1] if n else (scene_text(scenes[i - 1], cfg) if i else None)
-            next_t = chunks[n + 1][1] if n + 1 < len(chunks) else (scene_text(scenes[i + 1], cfg) if i + 1 < len(scenes) else None)
+            prev_t = untag(chunks[n - 1][1]) if n else (scene_text(scenes[i - 1], cfg) if i else None)
+            next_t = untag(chunks[n + 1][1]) if n + 1 < len(chunks) else (scene_text(scenes[i + 1], cfg) if i + 1 < len(scenes) else None)
             p = os.path.join(work, "audio", f"{sc['id']}_{n}.mp3")
-            st, en = speak(text, cfg["voices"][v], p, ff, prev_t, next_t, pron, align, sub); parts.append(p)
-            if n:  # the joining space sits in the silence before this chunk
-                starts.append(offset - chunks[n - 1][2]); ends.append(offset)
+            vo = dict(cfg["voices"][v])
+            if n == 0 and sc.get("direction"):  # one v3/v4 direction tag per scene, on its first request
+                vo["direction"] = sc["direction"]
+            st, en = speak(text, vo, p, ff, prev_t, next_t, pron, align, sub); parts.append(p)
+            if n:  # the joining space sits in the silence before this chunk; it is a scripted pause
+                keep.add(len(starts)); starts.append(offset - chunks[n - 1][2]); ends.append(offset)
+            if sub:  # the joining spaces of a break-tag request carry scripted pauses too
+                k = len(starts)
+                for t_, _ in sub[:-1]:
+                    k += len(untag(t_)); keep.add(k); k += 1
             starts += [offset + s for s in st]; ends += [offset + e for e in en]
             offset += duration(ff, p) + after
         out = os.path.join(work, "audio", sc["id"] + ".mp3")
@@ -462,8 +508,62 @@ def generate(cfg, work, ff, only=(), force=False):
         text = scene_text(sc, cfg)
         if len(starts) != len(text):
             raise SystemExit(f"Scene {sc['id']}: timing length {len(starts)} != text length {len(text)} (bug in tts.py)")
+        if cfg.get("tighten", True):
+            sp, cp = (0.3, 0.22) if cfg.get("pace") == "brisk" else (0.55, 0.32)
+            starts, ends = tighten(ff, out, text, starts, ends, keep, sentence=sp, clause=cp)
+        starts, ends = trim_silence(ff, out, starts, ends)
         json.dump({"hash": h, "text": text, "start": starts, "end": ends}, open(meta, "w", encoding="utf-8"))
         print(sc["id"], f"{duration(ff, out):.1f}s", f"({len(chunks)} part{'s' if len(chunks) > 1 else ''})", flush=True)
+
+
+SENT, CLAUSE = ".!?…:", ",;—–"
+
+
+def tighten(ff, path, text, st, en, keep=(), sentence=0.3, clause=0.22, slack=0.08):
+    """Shorten the model's own pauses in place: a sentence pause longer than sentence+slack becomes `sentence` s, a
+    clause pause longer than clause+slack becomes `clause` s (R1: 250-350 ms between sentences). Scripted pauses
+    (character indices in `keep`) are left alone. The cut is taken from the middle of the silence with 10 ms fades,
+    and the timings are shifted to match. Returns (starts, ends)."""
+    idx = [k for k, ch in enumerate(text) if ch.isalnum()]
+    cuts = []  # (time to cut at, seconds removed)
+    for a, b in zip(idx, idx[1:]):
+        between = text[a + 1:b]
+        want = sentence if any(c in SENT for c in between) else clause if any(c in CLAUSE for c in between) else None
+        if want is None or any(k in keep for k in range(a + 1, b)):
+            continue
+        g = st[b] - en[a]
+        if g > want + slack:
+            cuts.append(((en[a] + st[b]) / 2, g - want))
+    if not cuts:
+        return st, en
+    total, keepseg, t = duration(ff, path), [], 0.0
+    for mid, rm in cuts:
+        keepseg.append((t, mid - rm / 2)); t = mid + rm / 2
+    keepseg.append((t, total))
+    flt = "".join(f"[0:a]atrim={a:.4f}:{b:.4f},asetpts=PTS-STARTPTS,afade=in:d=0.01,afade=out:st={max(0, b - a - 0.01):.4f}:d=0.01[p{n}];"
+                  for n, (a, b) in enumerate(keepseg)) + "".join(f"[p{n}]" for n in range(len(keepseg))) + f"concat=n={len(keepseg)}:v=0:a=1[o]"
+    tmp = path + ".t.mp3"
+    subprocess.run([ff, "-y", "-loglevel", "error", "-i", path, "-filter_complex", flt, "-map", "[o]", "-b:a", "192k", tmp], check=True)
+    os.replace(tmp, path)
+    shift = lambda x: x - sum(rm if x >= mid + rm / 2 else max(0.0, x - (mid - rm / 2)) if x > mid - rm / 2 else 0.0 for mid, rm in cuts)
+    return [shift(x) for x in st], [shift(x) for x in en]
+
+
+def trim_silence(ff, path, st, en, keep_head=0.05, keep_tail=0.08):
+    """Cut leading and trailing silence (ElevenLabs leaves ~0.6 s on the final full stop) and clamp the timings, so
+    the last character ends where the voice does. Returns (starts, ends)."""
+    d0 = duration(ff, path)
+    tmp, rm = path + ".s.mp3", "silenceremove=start_periods=1:start_threshold=-50dB:start_silence={:.2f}"
+    subprocess.run([ff, "-y", "-loglevel", "error", "-i", path, "-af", rm.format(keep_head), "-b:a", "192k", tmp], check=True)
+    head = max(0.0, d0 - duration(ff, tmp))
+    subprocess.run([ff, "-y", "-loglevel", "error", "-i", path, "-af",
+                    f"{rm.format(keep_head)},areverse,{rm.format(keep_tail)},areverse", "-b:a", "192k", tmp], check=True)
+    d1 = duration(ff, tmp)
+    if d1 < 0.2:  # silence detector misfired on a very quiet take: keep the original
+        os.remove(tmp); return st, en
+    os.replace(tmp, path)
+    c = lambda x: min(max(0.0, x - head), d1)
+    return [c(x) for x in st], [c(x) for x in en]
 
 
 def lufs(ff, path):

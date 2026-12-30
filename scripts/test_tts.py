@@ -28,6 +28,20 @@ assert st[text.index("filters")] == 0.9 and 1.4 <= st[text.index("the")] <= 1.6
 st, en = tts._estimate("First sentence. Second one, with a comma.", 3.0)
 assert st[0] < 0.2 and 2.0 < en[-1] <= 3.0 and all(b >= a - 1e-9 for a, b in zip(st, st[1:]))
 
+# v3/v4: [tags] never reach the written text; with a tag the word timings equal the untagged take's (shifted by the tag)
+v4 = {"provider": "elevenlabs", "model": "eleven_v4"}
+assert tts.expressive(v4) and tts.expressive({"model": "elevenlabs/eleven-v4-turbo"}) and not tts.expressive({"model": "eleven_multilingual_v2"})
+assert not tts._breaks(v4) and tts._breaks({"provider": "elevenlabs", "model": "eleven_multilingual_v2"})
+assert tts._voice_settings(v4)["stability"] == 0.5 and "previous_text" in tts._eleven_opts(v4, "a", "b")
+assert "previous_text" not in tts._eleven_opts({"model": "eleven_v3"}, "a", "b")
+assert tts.scene_text({"say": "[confident] Mark shipped. [pleased] All five go out."}, {"voices": {"a": {}}}) == "Mark shipped. All five go out."
+w, sp, spans = tts._spoken("[confident] Mark shipped. [pleased] Done.", None, True, "Warm walkthrough")
+assert w == "Mark shipped. Done." and sp == "[Warm walkthrough] [confident] Mark shipped. [pleased] Done.", (w, sp)
+plain_w, plain_sp, _ = tts._spoken("[confident] Mark shipped. [pleased] Done.", None, False)
+assert plain_sp == plain_w == w
+st = [i * 0.05 for i in range(len(sp))]; ost, oen = tts._unmap(w, spans, st, [x + 0.05 for x in st])
+assert len(ost) == len(w) and ost[0] == st[sp.index("Mark")] and ost[w.index("Done")] == st[sp.index("Done")]
+
 # OpenRouter JSON parsing (fake HTTP)
 fake = {"audio": "SUQz", "media_type": "audio/mpeg", "characters": [{"text": c, "start": i * .05, "end": i * .05 + .05} for i, c in enumerate("Hi.")]}
 tts._http = lambda *a, **k: (json.dumps(fake).encode(), "application/json")

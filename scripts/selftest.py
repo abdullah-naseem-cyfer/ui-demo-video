@@ -1,4 +1,4 @@
-"""End-to-end self-test: check -> record --draft -> sheet -> join on the bundled example, in a temp copy. No TTS calls, no API keys.
+"""End-to-end self-test: check -> record --draft (stepped) -> record --draft --realtime (one scene) -> sheet -> join on the bundled example, in a temp copy. No TTS calls, no API keys.
 
   python scripts/selftest.py [storyboard.json] [--keep]
 
@@ -54,6 +54,11 @@ def main(argv):
         f = os.path.join(work, "segs", sid + ".mp4")
         d, v, a = probe(f) if os.path.exists(f) else (0, False, False)
         ok(f"scene {sid}.mp4 > 1s", d > 1, f"{d:.1f}s")
+
+    rc, out, t = run("record", sb, ids[0], "--draft", "--realtime"); logs.append(out)
+    f = os.path.join(work, "segs", ids[0] + ".mp4")
+    d, v, a = probe(f) if os.path.exists(f) else (0, False, False)
+    ok("record --draft --realtime (v2 path) exits 0", rc == 0 and d > 1, f"{ids[0]} {d:.1f}s, {t:.0f}s")
 
     rc, out, t = run("sheet", sb); logs.append(out)
     missing = [s for s in ids if not os.path.exists(os.path.join(work, "sheets", s + ".png"))]

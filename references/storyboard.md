@@ -25,11 +25,13 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `theme` | Colours for the stage: `accent`, `bg1`/`bg2`/`bg3` (background gradient), `card`, `card-ink`, `card-soft`, `card-hi`, `alert`, `font`. |
 | `chips` | Named labels for the top-left chip, e.g. `{"before": {"label": "Today", "color": "#5b6b7f"}}`. |
 | `display` | Caption replacements, applied in order: `{"three hundred and nine": "309", "Pie Cyfer": "PieCyfer"}`. |
-| `captions` | `false` to turn off burned-in captions (the SRT is still written). |
+| `captions` | `"burn"` (default, also `true`) draws the caption pill; `"soft"` or `false` draws none on the picture; the SRT is written next to the MP4 and also muxed in as a subtitle track that viewers switch on in their player (off by default, and email or social previews never show it). For a client demo, keep `"burn"`: most people watch with the sound low or off. |
 | `camera` | `"auto"` for Screen-Studio-style auto zoom on clicks and typing, or `{"mode": "auto", "scale": 1.6, "idle_ms": 2200}`. A scene's own `camera` overrides it. See `camera.md`. |
 | `cursor_style` | `"mac"` (default), `"large"`, `"dot"`. |
-| `scale` | `2` renders at device scale 2 and downsamples (crisper text). Default 1. |
-| `fps` | Output frame rate, `30` (default) or `60`. |
+| `scale` | `2` captures real 3840×2160 frames and downsamples them with lanczos (smoother text edges). About 4× slower to record; use for the final take. Default 1. |
+| `pace` | `"calm"` (default) or `"brisk"`. Calm: sentence pauses about 0.55 s, each scene holds 1.2 s after its last click and 0.7 s after its last word, 0.6 s between scenes. Brisk: the tight social-cut timing. Changing it re-voices. |
+| `min_dwell_ms` | Shortest time an annotation (circle, box, highlight…) stays up, default `1200`. A clear or timer waits it out; a new annotation still replaces it at once. |
+| `fps` | Output frame rate, default `60`. Recording is frame-stepped, so every frame is exactly `1/fps` of page time. |
 | `scenes` | The scenes, in order. |
 
 ## target
@@ -117,6 +119,10 @@ Each action is an object; the verb is its main key.
 | show | `{"show": "app"}` | Switch layers: `app`, `image`, `clip`, `card`. |
 | js | `{"js": "D.tag('Custom')"}` | Escape hatch: any stage JS. Return `'ok'` or `'nf:…'`. |
 | wait | `{"wait": 1500}` | Setup only: pause before the next setup action. |
+| lift | `{"lift": "has:1048", "scale": 2.2, "ms": 550}`, `{"lift": null}` | Raise an element out of the page while the rest blurs and dims; `null` puts it back. Fires 550 ms (its `ms`) before the cue word so it has landed on the word. |
+| tilt | `{"tilt": true, "ms": 1200}`, `{"tilt": {"rx": 14, "ry": -18, "rz": 2}}`, `{"tilt": false}` | Three-quarter 3D angle on the app. Leads its cue by its `ms`. |
+| type (kinetic) | `{"type": {"layout": "stack", "words": ["5 orders.", "20 clicks."], "at": [0, 600]}}` | Large display type; `swap` replaces a word or number in place. `at` is ms after the cue fires. The list form `{"type": [target, text]}` still types into a field. |
+| pulse | `{"pulse": "has:Shipped"}` | 300 ms accent wash on an element that just changed. |
 | camera / follow | `{"camera": "auto"}`, `{"follow": true}` | Auto zoom on or off mid-scene; keep the cursor in view while zoomed. |
 | spotlight, highlight, callout, blur, unblur | `{"spotlight": "css:.totals", "pad": 12}`, `{"callout": "Total", "text": "1 click", "side": "right"}`, `{"blur": "css:.email"}` | Effects that track the element. See `camera.md`. |
 | box, circle, arrow, underline, annotate | `{"box": "has:Pool", "label": "New"}`, `{"arrow": "Icons", "from": "bottom"}`, `{"annotate": null}` | Hand-drawn annotations in the accent colour. See `camera.md`. |
