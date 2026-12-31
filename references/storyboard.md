@@ -69,7 +69,7 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
           ["the office sees it", {"box": "css:#status", "on_device": "office"}]]}
 ```
 
-- Each device takes every `target` key; keys on `target` itself are shared defaults. All pages must be files, or pages of one site (`target.url` plus a `start` per device). Files are served from the folder that holds them all, so they share `localStorage` and hear each other's `storage` events.
+- Each device takes every `target` key; keys on `target` itself are shared defaults. All pages must be files, or pages of one site (`target.url` plus a `start` per device). Each page can load files from the folders that hold the devices' own files, and nothing else (no dotfiles). Files share one origin, so they share `localStorage` and hear each other's `storage` events.
 - `device` on a scene is one name or a list, left to right; default the first in `devices`, or the previous scene's after `"continue"`. Two devices are both live.
 - An action works on the scene's first device; `"on_device": "office"` sends it to another one on screen. Each device has its own camera and pointer; captions, chip, tag, counter and cards belong to the film.
 - `"continue": true` keeps the state of every device, also of one that is off screen. A scene without it starts them all fresh.
