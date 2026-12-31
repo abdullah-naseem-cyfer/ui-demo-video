@@ -76,6 +76,9 @@ def directed(tmp, ok):
         st.ev("D.box('css:.search')"); st.wait(300); pg.evaluate("D.annotate(null)"); st.wait(1100)  # fading out when the page changes
         up = pg.evaluate("document.getElementById('fx').children.length"); pg.evaluate("win().location.hash='#/old'"); pg.evaluate("D.sample(false)")
         ok("annotation dies with its target, mid-fade too", up == 1 and pg.evaluate("document.getElementById('fx').children.length") == 0, f"up={up}")
+        st.ev("D.diagram({layout:'scene',nodes:[{id:'a',label:'A',at:[2,4]},{id:'b',label:'B',at:[9,4]}],edges:[{from:'a',to:'b',style:'dashed'}]},{mode:'manual'})"); st.ev("D.dreveal(['a'])"); st.wait(1500)
+        op = "+getComputedStyle(document.querySelector('.de.s-dashed .ln')).opacity"; before = pg.evaluate(op); st.ev("D.dreveal(['b'])"); st.wait(1500)
+        ok("dashed edge hidden until revealed", before == 0 and pg.evaluate(op) == 1, f"before={before}")
         b.close()
     try:
         json.dump({"target": {}, "scenes": [{"id": "a", "continue": True}]}, open(sb, "w")); demo.load(sb); msg = ""

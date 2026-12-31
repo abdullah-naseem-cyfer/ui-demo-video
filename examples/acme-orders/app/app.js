@@ -71,10 +71,10 @@ function renderNew() {
     <div class="card"><table>
       <thead><tr><th style="width:44px"><input type="checkbox" class="cb" aria-label="Select all" ${rows.length && rows.every(o => selected.has(o.id)) ? 'checked' : ''} onclick="selectAll(this.checked)"></th>
         <th>Order</th><th>Customer</th><th>Date</th><th style="text-align:right">Total</th><th>Status</th></tr></thead>
-      <tbody>${rows.map((o, i) => `<tr data-id="${o.id}" class="${selected.has(o.id) ? 'sel' : ''}" onclick="openPanel(${o.id})">
+      <tbody>${rows.map(o => `<tr data-id="${o.id}" class="${selected.has(o.id) ? 'sel' : ''}" onclick="openPanel(${o.id})">
         <td onclick="event.stopPropagation()"><input type="checkbox" class="cb" aria-label="Select order ${o.id}" ${selected.has(o.id) ? 'checked' : ''} onchange="toggle(${o.id},this.checked)"></td>
         <td class="num"><b>#${o.id}</b></td>
-        <td><div class="cust"><span class="ini" style="background:${COLORS[i % COLORS.length]}">${initials(o.name)}</span><div>${o.name}<small>${o.company}</small></div></div></td>
+        <td><div class="cust"><span class="ini" style="background:${COLORS[ORDERS.indexOf(o) % COLORS.length]}">${initials(o.name)}</span><div>${o.name}<small>${o.company}</small></div></div></td>
         <td class="muted">${o.date}</td><td class="num" style="text-align:right">${money(o.total)}</td>
         <td><span class="pill s-${o.status}">${LABEL[o.status]}</span></td></tr>`).join('')}</tbody>
     </table></div>`;

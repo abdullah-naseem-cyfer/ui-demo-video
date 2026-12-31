@@ -1,0 +1,1280 @@
+{
+  "title": "What happens after Mark shipped",
+  "output": "out/How-It-Works.mp4",
+  "target": {
+    "file": "../acme-orders/app/ops.html",
+    "start": "?retry=11#/new",
+    "viewport": [
+      1104,
+      690
+    ],
+    "ready": "!!document.querySelector('#main table')",
+    "frame": "browser",
+    "url_label": "app.acme.com"
+  },
+  "voices": {
+    "narrator": {
+      "voice": "onwK4e9ZLuTAKqWW03F9",
+      "provider": "elevenlabs",
+      "stability": 0.5,
+      "style": 0.1
+    },
+    "engineer": {
+      "voice": "cgSgspJ2msm6clMCkdW9",
+      "provider": "elevenlabs",
+      "stability": 0.5,
+      "style": 0.1
+    }
+  },
+  "default_voice": "narrator",
+  "theme": {
+    "preset": "graphite"
+  },
+  "captions_at": "top",
+  "display": {
+    "forty-two milliseconds": "42 ms",
+    "Fifteen of fifteen": "15 of 15",
+    "fifteen": "15",
+    "five": "5",
+    "Five": "5",
+    "Thirty seconds": "30 seconds",
+    "two minutes": "2 minutes",
+    "then ten": "then 10",
+    "try three": "try 3"
+  },
+  "fps": 60,
+  "scale": 1,
+  "sync_lead_ms": 150,
+  "transition": "cut",
+  "hero": "after",
+  "sfx": {
+    "click": true,
+    "transitions": false,
+    "logo": false
+  },
+  "outro": {
+    "title": "Made with ui-demo-video",
+    "subtitle": "Diagrams and app, one storyboard file",
+    "seconds": 3.5,
+    "transition": "cut"
+  },
+  "music": {
+    "file": "media/first-snow.mp3",
+    "lufs": -26,
+    "duck_db": 4
+  },
+  "qc": {
+    "side_mid_db": 26
+  },
+  "scenes": [
+    {
+      "id": "open",
+      "title": "One click",
+      "say": "Jordan ticks five orders and presses Mark shipped. [pause 0.5] The screen answers at once. [pause 0.4] Behind it, fifteen jobs have started.",
+      "setup": [
+        {
+          "go": "#/new"
+        },
+        {
+          "show": "app"
+        },
+        {
+          "click": "has:Ready to ship"
+        },
+        {
+          "cursor": [
+            420,
+            330
+          ]
+        }
+      ],
+      "cues": [
+        [
+          "ticks five",
+          {
+            "moveclick": "label:Select all"
+          }
+        ],
+        [
+          "presses Mark",
+          {
+            "moveclick": "css:#bulk .go"
+          }
+        ],
+        [
+          "The screen",
+          [
+            {
+              "moveclick": "css:.modal .btn.primary",
+              "lead": 560
+            }
+          ]
+        ],
+        [
+          "fifteen jobs",
+          {
+            "highlight": "css:.nav-i:nth-of-type(2)",
+            "ms": 1500
+          }
+        ]
+      ],
+      "tail": 0.7
+    },
+    {
+      "id": "jobs",
+      "title": "Three jobs per order",
+      "section": true,
+      "say": "Each order needs three things done. An email to the customer. A change to the stock count. A label from the carrier. [pause 0.4] Five orders, fifteen jobs.",
+      "setup": [
+        {
+          "diagram": {
+            "layout": "flow",
+            "title": "What one shipped order sets off",
+            "arrows": true,
+            "nodes": [
+              {
+                "id": "o",
+                "label": "Order shipped",
+                "icon": "check-square",
+                "tone": "accent",
+                "big": true
+              },
+              {
+                "id": "mail",
+                "label": "Email customer",
+                "icon": "mail"
+              },
+              {
+                "id": "stock",
+                "label": "Update stock",
+                "icon": "box"
+              },
+              {
+                "id": "label",
+                "label": "Book carrier",
+                "icon": "truck"
+              }
+            ],
+            "edges": [
+              [
+                "o",
+                "mail"
+              ],
+              [
+                "o",
+                "stock"
+              ],
+              [
+                "o",
+                "label"
+              ]
+            ]
+          },
+          "mode": "manual"
+        },
+        {
+          "dreveal": [
+            "o"
+          ]
+        }
+      ],
+      "cues": [
+        [
+          "three things",
+          {
+            "dreveal": [
+              "mail",
+              "stock",
+              "label"
+            ]
+          }
+        ],
+        [
+          "An email",
+          {
+            "dhighlight": [
+              "o",
+              "mail"
+            ]
+          }
+        ],
+        [
+          "A change",
+          {
+            "dhighlight": [
+              "o",
+              "stock"
+            ]
+          }
+        ],
+        [
+          "A label",
+          {
+            "dhighlight": [
+              "o",
+              "label"
+            ]
+          }
+        ],
+        [
+          "Five orders",
+          [
+            {
+              "dhighlight": null
+            },
+            {
+              "dlabel": [
+                "o",
+                "× 5 orders"
+              ],
+              "tone": "accent"
+            }
+          ]
+        ],
+        [
+          "fifteen jobs",
+          [
+            {
+              "dlabel": [
+                "mail",
+                "5 jobs"
+              ],
+              "tone": "accent"
+            },
+            {
+              "dlabel": [
+                "stock",
+                "5 jobs"
+              ],
+              "tone": "accent"
+            },
+            {
+              "dlabel": [
+                "label",
+                "5 jobs"
+              ],
+              "tone": "accent"
+            }
+          ]
+        ]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "direct",
+      "title": "Why not do it all at once?",
+      "say": "You could do all of it while Jordan waits. The server calls the email service, then the stock system, then the carrier. [pause 0.4] If the carrier is slow, the button is slow. If the carrier is down, the click fails.",
+      "setup": [
+        {
+          "diagram": {
+            "layout": "scene",
+            "title": "Everything inside the click",
+            "arrows": true,
+            "nodes": [
+              {
+                "id": "web",
+                "label": "Browser",
+                "icon": "monitor",
+                "at": [
+                  1.1,
+                  3.9
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "api",
+                "label": "API",
+                "icon": "code",
+                "at": [
+                  3.9,
+                  3.9
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "mail",
+                "label": "Email",
+                "icon": "mail",
+                "at": [
+                  6.3,
+                  3.9
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "stock",
+                "label": "Stock",
+                "icon": "box",
+                "at": [
+                  8.6,
+                  3.9
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "car",
+                "label": "Carrier",
+                "icon": "truck",
+                "at": [
+                  10.9,
+                  3.9
+                ],
+                "size": 1.25
+              }
+            ],
+            "edges": [
+              [
+                "web",
+                "api"
+              ],
+              [
+                "api",
+                "mail"
+              ],
+              [
+                "mail",
+                "stock"
+              ],
+              [
+                "stock",
+                "car"
+              ]
+            ]
+          },
+          "mode": "manual"
+        },
+        {
+          "dreveal": [
+            "web",
+            "api"
+          ]
+        }
+      ],
+      "cues": [
+        [
+          "all of it",
+          {
+            "dreveal": [
+              "mail",
+              "stock",
+              "car"
+            ]
+          }
+        ],
+        [
+          "the email service",
+          {
+            "dflow": [
+              "api",
+              "mail"
+            ],
+            "once": true
+          }
+        ],
+        [
+          "then the stock",
+          {
+            "dflow": [
+              "mail",
+              "stock"
+            ],
+            "once": true
+          }
+        ],
+        [
+          "then the carrier",
+          {
+            "dflow": [
+              "stock",
+              "car"
+            ],
+            "once": true
+          }
+        ],
+        [
+          "If the carrier is slow",
+          {
+            "dbadge": [
+              "car",
+              "clock"
+            ]
+          }
+        ],
+        [
+          "the button is slow",
+          {
+            "dlabel": [
+              "web",
+              "Waiting"
+            ],
+            "tone": "muted"
+          }
+        ],
+        [
+          "is down",
+          {
+            "dbadge": [
+              "car",
+              "x"
+            ]
+          }
+        ],
+        [
+          "the click fails",
+          {
+            "dlabel": [
+              "web",
+              "Failed"
+            ],
+            "tone": "alert"
+          }
+        ]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "write",
+      "title": "The click does one write",
+      "say": "So the click does far less. [pause 0.3] The browser calls the API. The API saves two things in one transaction: the new status, and an event that says the order shipped. [pause 0.4] Then it replies. Jordan's wait ends there, after forty-two milliseconds.",
+      "setup": [
+        {
+          "diagram": {
+            "layout": "scene",
+            "title": "One click, end to end",
+            "edgeStyle": "solid",
+            "arrows": true,
+            "nodes": [
+              {
+                "id": "web",
+                "label": "Browser",
+                "icon": "monitor",
+                "at": [
+                  0.9,
+                  3.9
+                ]
+              },
+              {
+                "id": "api",
+                "label": "API",
+                "icon": "code",
+                "at": [
+                  3.0,
+                  3.9
+                ],
+                "tone": "accent"
+              },
+              {
+                "id": "orders",
+                "label": "Orders table",
+                "icon": "database",
+                "at": [
+                  5.3,
+                  2.6
+                ]
+              },
+              {
+                "id": "events",
+                "label": "Events table",
+                "icon": "list",
+                "at": [
+                  5.3,
+                  5.4
+                ],
+                "tone": "accent"
+              },
+              {
+                "id": "relay",
+                "label": "Relay",
+                "icon": "refresh-cw",
+                "at": [
+                  7.6,
+                  5.4
+                ]
+              },
+              {
+                "id": "queue",
+                "label": "Queue",
+                "icon": "layers",
+                "at": [
+                  7.6,
+                  2.6
+                ]
+              },
+              {
+                "id": "w1",
+                "label": "Email worker",
+                "icon": "mail",
+                "at": [
+                  10.8,
+                  1.3
+                ]
+              },
+              {
+                "id": "w2",
+                "label": "Stock worker",
+                "icon": "box",
+                "at": [
+                  10.8,
+                  3.9
+                ]
+              },
+              {
+                "id": "w3",
+                "label": "Carrier worker",
+                "icon": "truck",
+                "at": [
+                  10.8,
+                  6.5
+                ]
+              },
+              {
+                "kind": "group",
+                "id": "tx",
+                "label": "Transaction",
+                "nodes": [
+                  "orders",
+                  "events"
+                ]
+              }
+            ],
+            "edges": [
+              {
+                "from": "web",
+                "to": "api",
+                "both": true
+              },
+              [
+                "api",
+                "orders"
+              ],
+              [
+                "api",
+                "events"
+              ],
+              [
+                "events",
+                "relay"
+              ],
+              [
+                "relay",
+                "queue"
+              ],
+              [
+                "queue",
+                "w1"
+              ],
+              [
+                "queue",
+                "w2"
+              ],
+              [
+                "queue",
+                "w3"
+              ]
+            ]
+          },
+          "mode": "manual"
+        },
+        {
+          "dreveal": [
+            "web",
+            "api"
+          ]
+        },
+        {
+          "dfocus": [
+            "web",
+            "api",
+            "orders",
+            "events"
+          ],
+          "scale": 1.6
+        }
+      ],
+      "cues": [
+        [
+          "calls the API",
+          {
+            "dflow": [
+              "web",
+              "api"
+            ],
+            "once": true
+          }
+        ],
+        [
+          "The API saves",
+          {
+            "dreveal": [
+              "orders",
+              "events"
+            ]
+          }
+        ],
+        [
+          "the new status",
+          {
+            "dhighlight": [
+              "api",
+              "orders"
+            ],
+            "pulse": false
+          }
+        ],
+        [
+          "an event",
+          {
+            "dhighlight": [
+              "api",
+              "events"
+            ],
+            "pulse": false
+          }
+        ],
+        [
+          "Then it replies",
+          [
+            {
+              "dhighlight": null
+            },
+            {
+              "dflow": [
+                "api",
+                "web"
+              ],
+              "icon": "check",
+              "once": true
+            }
+          ]
+        ],
+        [
+          "forty-two",
+          {
+            "dlabel": [
+              "web",
+              "42 ms"
+            ],
+            "tone": "accent"
+          }
+        ]
+      ],
+      "tail": 0.8
+    },
+    {
+      "id": "after",
+      "title": "The rest runs after the reply",
+      "continue": true,
+      "say": "Everything else happens after the reply. A relay reads new events and puts them on a queue. [pause 0.3] Three workers take jobs from it, one for email, one for stock, one for the carrier. [pause 0.4] If the carrier falls behind, the other two keep going.",
+      "cues": [
+        [
+          "Everything else",
+          {
+            "dfocus": null
+          }
+        ],
+        [
+          "A relay",
+          {
+            "dreveal": [
+              "relay"
+            ]
+          }
+        ],
+        [
+          "a queue",
+          {
+            "dreveal": [
+              "queue"
+            ]
+          }
+        ],
+        [
+          "one for email",
+          {
+            "dreveal": [
+              "w1"
+            ]
+          }
+        ],
+        [
+          "one for stock",
+          {
+            "dreveal": [
+              "w2"
+            ]
+          }
+        ],
+        [
+          "one for the carrier",
+          {
+            "dreveal": [
+              "w3"
+            ]
+          }
+        ],
+        [
+          "falls behind",
+          {
+            "dlabel": [
+              "w3",
+              "Behind"
+            ],
+            "tone": "alert"
+          }
+        ],
+        [
+          "the other two",
+          [
+            {
+              "dflow": [
+                "events",
+                "relay",
+                "queue",
+                "w1"
+              ],
+              "icon": "mail",
+              "once": true,
+              "ms": 1700
+            },
+            {
+              "dflow": [
+                "events",
+                "relay",
+                "queue",
+                "w2"
+              ],
+              "icon": "box",
+              "once": true,
+              "ms": 1700
+            },
+            {
+              "dbadge": [
+                "w1",
+                "check"
+              ],
+              "after": 1750
+            },
+            {
+              "dbadge": [
+                "w2",
+                "check"
+              ],
+              "after": 1750
+            }
+          ]
+        ]
+      ],
+      "tail": 1.4
+    },
+    {
+      "id": "down",
+      "title": "When the carrier is down",
+      "section": true,
+      "say": "Say the carrier goes down. The label job fails, and goes back on the queue with a delay. Thirty seconds, then two minutes, then ten. [pause 0.4] After five tries it stops, and lands on a list for a person to check.",
+      "setup": [
+        {
+          "diagram": {
+            "layout": "scene",
+            "title": "A failed label tries again",
+            "arrows": true,
+            "nodes": [
+              {
+                "id": "q",
+                "label": "Queue",
+                "icon": "layers",
+                "at": [
+                  1.3,
+                  2.6
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "call",
+                "label": "Call carrier",
+                "icon": "truck",
+                "at": [
+                  4.7,
+                  2.6
+                ],
+                "size": 1.25,
+                "tone": "accent"
+              },
+              {
+                "id": "ok",
+                "label": "Label booked",
+                "icon": "check-circle",
+                "at": [
+                  8.6,
+                  2.6
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "wait",
+                "label": "Wait",
+                "icon": "clock",
+                "at": [
+                  4.7,
+                  6.2
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "again",
+                "label": "Try again",
+                "icon": "repeat",
+                "at": [
+                  1.3,
+                  6.2
+                ],
+                "size": 1.25
+              },
+              {
+                "id": "person",
+                "label": "Needs a person",
+                "icon": "user",
+                "at": [
+                  8.6,
+                  6.2
+                ],
+                "size": 1.25
+              }
+            ],
+            "edges": [
+              [
+                "q",
+                "call"
+              ],
+              [
+                "call",
+                "ok",
+                "reply"
+              ],
+              [
+                "call",
+                "wait",
+                "no reply"
+              ],
+              [
+                "wait",
+                "again"
+              ],
+              [
+                "again",
+                "q"
+              ],
+              [
+                "call",
+                "person",
+                "after 5"
+              ]
+            ]
+          },
+          "mode": "manual"
+        },
+        {
+          "dreveal": [
+            "q",
+            "call",
+            "ok"
+          ]
+        }
+      ],
+      "cues": [
+        [
+          "goes down",
+          {
+            "dbadge": [
+              "call",
+              "x"
+            ]
+          }
+        ],
+        [
+          "job fails",
+          {
+            "dreveal": [
+              "wait"
+            ]
+          }
+        ],
+        [
+          "goes back on",
+          {
+            "dreveal": [
+              "again"
+            ]
+          }
+        ],
+        [
+          "Thirty seconds",
+          {
+            "dlabel": [
+              "wait",
+              "30 s"
+            ],
+            "tone": "accent"
+          }
+        ],
+        [
+          "then two minutes",
+          {
+            "dlabel": [
+              "wait",
+              "2 min"
+            ],
+            "tone": "accent"
+          }
+        ],
+        [
+          "then ten",
+          {
+            "dlabel": [
+              "wait",
+              "10 min"
+            ],
+            "tone": "accent"
+          }
+        ],
+        [
+          "After five",
+          {
+            "dlabel": [
+              "wait",
+              ""
+            ]
+          }
+        ],
+        [
+          "it stops",
+          {
+            "dreveal": [
+              "person"
+            ]
+          }
+        ]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "ask",
+      "title": "Could it ship twice?",
+      "voice": "engineer",
+      "say": "Couldn't a retry book the same parcel twice?",
+      "setup": [
+        {
+          "diagram": {
+            "layout": "scene",
+            "title": "Same key, same label",
+            "arrows": true,
+            "nodes": [
+              {
+                "id": "t1",
+                "label": "Try 1",
+                "icon": "send",
+                "at": [
+                  1.5,
+                  2.3
+                ],
+                "size": 1.25,
+                "sub": "key 1046-label"
+              },
+              {
+                "id": "t2",
+                "label": "Try 2",
+                "icon": "send",
+                "at": [
+                  1.5,
+                  5.9
+                ],
+                "size": 1.25,
+                "sub": "key 1046-label"
+              },
+              {
+                "id": "car",
+                "label": "Carrier",
+                "icon": "truck",
+                "at": [
+                  6.1,
+                  4.1
+                ],
+                "size": 1.25,
+                "tone": "accent"
+              },
+              {
+                "id": "lost",
+                "label": "Reply lost",
+                "icon": "x",
+                "at": [
+                  10.3,
+                  2.3
+                ],
+                "size": 1.25,
+                "tone": "muted"
+              },
+              {
+                "id": "lab",
+                "label": "Same label",
+                "icon": "receipt",
+                "at": [
+                  10.3,
+                  5.9
+                ],
+                "size": 1.25
+              }
+            ],
+            "edges": [
+              [
+                "t1",
+                "car"
+              ],
+              [
+                "t2",
+                "car"
+              ],
+              {
+                "from": "car",
+                "to": "lost",
+                "style": "dashed"
+              },
+              [
+                "car",
+                "lab"
+              ]
+            ]
+          },
+          "mode": "manual"
+        },
+        {
+          "dreveal": [
+            "t1",
+            "car"
+          ]
+        }
+      ],
+      "cues": [],
+      "tail": 0.5
+    },
+    {
+      "id": "twice",
+      "title": "Same key, same label",
+      "continue": true,
+      "say": "It can't, because every label job carries a key: the order number and the step. [pause 0.3] Suppose the carrier books the label, and only the reply gets lost. The retry sends the same key, and the carrier hands back the label it already made.",
+      "cues": [
+        [
+          "carries a key",
+          {
+            "dhighlight": "t1"
+          }
+        ],
+        [
+          "Suppose",
+          {
+            "dhighlight": null
+          }
+        ],
+        [
+          "books the label",
+          {
+            "dlabel": [
+              "car",
+              "Label booked"
+            ],
+            "tone": "accent"
+          }
+        ],
+        [
+          "reply gets lost",
+          {
+            "dreveal": [
+              "lost"
+            ]
+          }
+        ],
+        [
+          "The retry",
+          {
+            "dreveal": [
+              "t2"
+            ]
+          }
+        ],
+        [
+          "the same key",
+          {
+            "dflow": [
+              "t2",
+              "car"
+            ],
+            "icon": "key",
+            "once": true
+          }
+        ],
+        [
+          "hands back",
+          [
+            {
+              "dreveal": [
+                "lab"
+              ]
+            },
+            {
+              "dflow": [
+                "car",
+                "lab"
+              ],
+              "icon": "receipt",
+              "once": true,
+              "after": 500
+            }
+          ]
+        ]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "live",
+      "title": "Watch it in the app",
+      "section": true,
+      "say": "You can watch this in the app. Open Jobs. [pause 0.5] Five orders, three jobs each. The emails are sent, the stock is updated, and the labels are waiting for try three. [pause 1.6] The carrier is back. [pause 1.4] Fifteen of fifteen.",
+      "setup": [
+        {
+          "go": "#/new"
+        },
+        {
+          "show": "app"
+        },
+        {
+          "js": "win().eval(\"SHIPPED.forEach(i=>ORDERS.find(o=>o.id===i).status='shipped');renderNew()\"),'ok'"
+        },
+        {
+          "cursor": [
+            420,
+            360
+          ]
+        }
+      ],
+      "cues": [
+        [
+          "Open Jobs",
+          {
+            "moveclick": "css:.nav-i:nth-of-type(2)"
+          }
+        ],
+        [
+          "labels are waiting",
+          {
+            "highlight": "css:#c1048",
+            "ms": 1800
+          }
+        ]
+      ],
+      "tail": 1.2
+    },
+    {
+      "id": "trace",
+      "title": "One order's history",
+      "continue": true,
+      "say": "Open an order and its whole history is there. Saved in forty-two milliseconds. Two tries with no reply. [pause 0.3] A label on the third.",
+      "cues": [
+        [
+          "Open an order",
+          {
+            "moveclick": "css:tr[data-id='1046'] td:first-child"
+          }
+        ],
+        [
+          "whole history",
+          {
+            "highlight": "css:.trace",
+            "ms": 1500,
+            "pad": 0
+          }
+        ],
+        [
+          "Saved in",
+          {
+            "highlight": "css:.trace li:nth-child(2)",
+            "pad": 0,
+            "ms": 1800,
+            "lead": 450
+          }
+        ],
+        [
+          "Two tries",
+          {
+            "highlight": "css:.trace li:nth-child(5)",
+            "pad": 0,
+            "ms": 2600
+          }
+        ],
+        [
+          "no reply",
+          {
+            "highlight": "css:.trace li:nth-child(6)",
+            "pad": 0,
+            "ms": 1700
+          }
+        ],
+        [
+          "A label",
+          {
+            "highlight": "css:.trace li:nth-child(7)",
+            "pad": 0,
+            "ms": 2200
+          }
+        ]
+      ],
+      "tail": 0.9
+    },
+    {
+      "id": "close",
+      "title": "The design in three numbers",
+      "section": true,
+      "say": "One click starts fifteen jobs. Jordan waits for one write. [pause 0.3] And when the carrier is down, a label waits. It doesn't get lost. [pause 0.6] If this design looks right to you, we build the events table first.",
+      "setup": [
+        {
+          "card": {
+            "layout": "stats",
+            "title": "What the design buys",
+            "stats": [
+              [
+                "15",
+                "jobs from one click"
+              ],
+              [
+                "42 ms",
+                "before Jordan can move on"
+              ],
+              [
+                "0",
+                "labels lost in an outage"
+              ]
+            ]
+          }
+        }
+      ],
+      "cues": [
+        [
+          "fifteen jobs",
+          {
+            "reveal": "stat:0"
+          }
+        ],
+        [
+          "waits for",
+          {
+            "reveal": "stat:1"
+          }
+        ],
+        [
+          "a label waits",
+          {
+            "reveal": "stat:2"
+          }
+        ]
+      ],
+      "tail": 1.4
+    }
+  ]
+}

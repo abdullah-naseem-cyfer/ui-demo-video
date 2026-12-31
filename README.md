@@ -137,6 +137,7 @@ The full format and every action are documented in [`references/storyboard.md`](
 | Folder | What it shows |
 |---|---|
 | [`examples/showcase`](examples/showcase) | Every feature in one 1:40 video: brand theme, title and stats cards, a before/after flow diagram, a diagram linked to the live UI, browser frame with auto camera, callouts, circle, box, spotlight, blur, two voices, transitions, intro and outro, music, sound effects, and a 9:16 cut. |
+| [`examples/how-it-works`](examples/how-it-works) | A 2:45 technical explainer: architecture, retry flow and idempotency diagrams built step by step with the voice, a second voice, then the same flow live in the app (sample data) |
 | [`examples/acme-orders`](examples/acme-orders) | A focused 70-second redesign demo. The sample app it records lives here too (a "today" screen and a redesign). |
 
 Re-render the showcase with `python scripts/demo.py all examples/showcase/storyboard.json` (it needs a voice key; outputs go to `examples/showcase/out/`).
