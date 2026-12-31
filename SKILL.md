@@ -113,6 +113,8 @@ Read a reference only when this video uses it:
 |---|---|---|
 | Framing, device frame, cursor, crisp zoom, fps | `shot`, `target.frame`, `scale: 2`, `fps: 60` | `references/camera.md` |
 | Camera that follows every click by itself (quick internal cuts) | `camera: "auto"`, `follow` | `references/camera.md` |
+| A phone and a computer in one film, live side by side | `target.devices`, scene `device`, `on_device` | `references/storyboard.md` |
+| A phone with text beside it, taps, a signature | `beside`, `sign`, `cursor_style: "touch"` | `references/storyboard.md`, `references/camera.md` |
 | Point at one thing, or hide private data | `highlight`, `spotlight`, `callout`, `box`, `underline`; `blur`, `target.blur` | `references/camera.md` |
 | Brand colours, logo, fonts, cards, lower thirds | `theme`, `card` layouts, `lower` | `references/themes.md` |
 | Type scale, colour rules, palettes, chart style | `assets/palettes/` | `references/design-system.md` |
@@ -133,7 +135,7 @@ demo.py check  storyboard.json           # every action once, no audio
 demo.py record storyboard.json --draft   # silent rough cut with estimated timing
 demo.py cost   storyboard.json           # characters to be spoken
 demo.py voice  storyboard.json           # narration, cached per scene
-demo.py record storyboard.json           # every scene in sync with the voice
+demo.py record storyboard.json           # every scene in sync with the voice; to save time, record scene groups in up to 3 processes (more can crash the browser)
 demo.py sheet  storyboard.json           # one contact sheet per scene
 ```
 

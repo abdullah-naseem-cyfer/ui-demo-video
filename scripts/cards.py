@@ -74,7 +74,7 @@ def card_html(c, cfg):
             pts = "".join(f"<li>{p}</li>" for p in d.get("points", []))
             img = f"<img src='{media(d['image'])}' alt=''>" if d.get("image") else ""
             ttl = f"<h3>{d['title']}</h3>" if d.get("title") else ""
-            return f"<div {rv('col col-' + side)} id={side}><div class=lab>{d.get('label', '')}</div>{ttl}{img}<ul>{pts}</ul></div>"
+            return f"<div {rv('col col-' + ('right' if side == c.get('emphasis', 'right') else 'left'))} id={side}><div class=lab>{d.get('label', '')}</div>{ttl}{img}<ul>{pts}</ul></div>"
         return (f"<div class='cd cd-compare'>{head()}<div class=cols>{col('left', c.get('left'))}"
                 f"<div class='mid rise'{rise()}>→</div>{col('right', c.get('right'))}</div></div>")
 

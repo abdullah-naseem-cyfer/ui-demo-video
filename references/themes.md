@@ -96,7 +96,7 @@ All layouts take optional `kicker` (small uppercase label), `title`, `subtitle`.
 {"card": {"layout": "section", "kicker": "Part 2", "title": "The pipeline, rebuilt", "subtitle": "Every candidate, one screen"}}
 ```
 
-**compare** before/after; reveal `left` then `right` (right is emphasised)
+**compare** before/after; reveal `left` then `right` (right is emphasised; `"emphasis": "left"` swaps that)
 ```json
 {"card": {"layout": "compare", "title": "Logging a call",
   "left":  {"label": "Today", "title": "Six screens", "points": ["Open the contact", "Find the tab"], "image": "media/old.png"},

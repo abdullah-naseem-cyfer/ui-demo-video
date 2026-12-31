@@ -355,15 +355,22 @@ def picture_rules(cfg, tl, events, q, when):
                 bad or [f"{checked} count(s) checked, {blind} not placeable (no events or narration)"]))
 
     bad = []
-    def route(i, setup_only=False):
+    tdev = (cfg.get("target") or {}).get("devices") or {None: {}}
+    def on(i):  # the devices a scene shows ([None] in a film with one plain target)
+        d = scs[i].get("device") or (on(i - 1) if i and scs[i].get("continue") else list(tdev)[:1])
+        return [d] if isinstance(d, str) else d
+    def mine(acts, i, n):
+        return [a for a in acts if a.get("on_device", on(i)[0]) == n]
+    def route(i, n, setup_only=False):
         acts = list(actions(scs[i].get("setup", []))) + ([] if setup_only else list(actions([c[1:] for c in scs[i].get("cues", [])])))
-        gos = [a["go"] for a in acts if "go" in a]
-        return gos[-1] if gos else route(i - 1) if i and scs[i].get("continue") else (cfg.get("target") or {}).get("start", "")
+        gos = [a["go"] for a in mine(acts, i, n) if "go" in a]
+        return gos[-1] if gos else route(i - 1, n) if i and scs[i].get("continue") else tdev.get(n, {}).get("start", (cfg.get("target") or {}).get("start", ""))
     for i in range(1, len(scs)):  # ponytail: compares routes, not pixels; a screen reached by clicks alone is not recognised
         sc = scs[i]
-        redo = [a for a in actions(sc.get("setup", [])) if "click" in a or "moveclick" in a or isinstance(a.get("type"), list)]
-        if redo and not sc.get("continue") and layer(sc) == layer(scs[i - 1]) == "app" and route(i, True) == route(i - 1):
-            bad.append(f"{tc(sc['id'], at.get(sc['id'], {}).get('head', 0.0))} {sc['id']}: resets {route(i - 1) or 'the same screen'} and redoes "
+        redo = [a for n in on(i) if n in on(i - 1) and route(i, n, True) == route(i - 1, n) for a in mine(actions(sc.get("setup", [])), i, n)
+                if "click" in a or "moveclick" in a or isinstance(a.get("type"), list)]
+        if redo and not sc.get("continue") and layer(sc) == layer(scs[i - 1]) == "app":
+            bad.append(f"{tc(sc['id'], at.get(sc['id'], {}).get('head', 0.0))} {sc['id']}: resets {route(i - 1, on(i)[0]) or 'the same screen'} and redoes "
                        f"{len(redo)} step(s) off camera after {scs[i - 1]['id']}. Use \"continue\": true so the app never jumps back in time")
     out.append(("continuity", "warn" if bad else True, bad))
 
@@ -381,9 +388,9 @@ def picture_rules(cfg, tl, events, q, when):
         if x["voice"] and dur < q["min_scene_s"] - 1e-3:
             bad.append(f"{x['start']:6.2f}s {x['id']}: {dur:.1f} s of picture (minimum {q['min_scene_s']} s). Merge it with a neighbour or say more")
         nxt = scs[idx[x["id"]] + 1] if idx[x["id"]] + 1 < len(scs) else {}
-        acts = [e["t"] + float(e.get("dur") or 0) for ty in ("click", "key", "type") for e in shown(x, ty)]
+        acts = [e["t"] + float(e.get("dur") or 0) for ty in ("click", "key", "type", "sign") for e in shown(x, ty)]
+        held = held or bool(acts)
         if acts and not nxt.get("continue"):  # a continuing scene keeps the result on screen
-            held = True
             end = min(x["start"] + x["dur"], tl[k + 1]["start"] if k + 1 < len(tl) else 1e9)
             h = end - film(x, max(acts))
             if h < q["result_hold_s"] - 1e-3:
@@ -607,8 +614,9 @@ def main():
                     have = True
                     rx, ry, rw, rh = e["rect"]
                     t = film(x, e["t"])
-                    if ry + rh > band and any(s <= t <= en for s, en in x["voice"]):
-                        hits.append(f"{t:6.2f}s {x['id']}: focus rect bottom {ry + rh:.2f} inside caption band (> {band:.2f})")
+                    c = e.get("cap")  # a phone beside text, or several devices: the layout keeps captions off the apps and says where they can be: judge the real overlap
+                    if (rx < c[0] + c[2] and rx + rw > c[0] and ry < c[1] + c[3] and ry + rh > c[1] if c else ry + rh > band) and any(s <= t <= en for s, en in x["voice"]):
+                        hits.append(f"{t:6.2f}s {x['id']}: focus rect bottom {ry + rh:.2f} inside caption band (> {c[1] if c else band:.2f})")
         add("caption over focus target", (not hits) if have else None, hits if have else ["no focus rects in events/*.json"])
 
     # 9: overlays at once
@@ -728,6 +736,13 @@ def selftest():
     assert rules([first, redo], {})["continuity"][0] == "warn"
     assert rules([first, {**redo, "continue": True}], {})["continuity"][0] is True
     assert rules([{"id": "a", "setup": [{"go": "#/y"}]}, redo], {})["continuity"][0] is True
+    # several devices: each has its own route, and a signature is an action whose result must be held
+    def two(scenes):
+        res = picture_rules({"target": {"devices": {"p": {}, "o": {}}}, "scenes": scenes}, [], {}, DEFAULTS, lambda sid, at: at)
+        return next(ok for r, ok, _ in res if r == "continuity")
+    assert two([{"id": "a", "device": "p"}, {"id": "b", "device": "o", "setup": [{"click": "Row"}]}]) is True
+    assert two([{"id": "a", "device": "p"}, {"id": "b", "device": ["o", "p"], "setup": [{"click": "Row", "on_device": "p"}]}]) == "warn"
+    assert rules([app], {"a": [E(5.0, "sign", dur=2.6)]})["long enough to read"][0] is False
     # too short, and a result cut off; cards are exempt
     short = [{"id": "a", "start": 0.0, "dur": 1.6, "head": 0.0, "voice": [[0, 1]]}]
     assert rules([app], {}, short)["long enough to read"][0] is False

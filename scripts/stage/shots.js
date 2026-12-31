@@ -55,6 +55,7 @@
   const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v)), WIDE = {x: VW / 2, y: VH / 2, s: 1};
   // The tightest framing of rect u that slices nothing, else null (stay wide).
   function frame(u, size) {
+    if (PUSH()) return closer(u, size);
     const p = PAD[size], L = Math.max(0, u.l - p), T = Math.max(0, u.t - p), R = Math.min(VW, u.r + p), B = Math.min(VH, u.b + p);
     const band = CAP_SAFE / BASE, all = boxes().map(b => ({...b, l: b.l - GAP, t: b.t - GAP, r: b.r + GAP, b: b.b + GAP})), text = all.filter(b => !b.atom), step = VW / 360;
     const low = s => B > VH - band / s;  // so near the bottom that no shot can lift it over the caption: the caption moves to the top instead
@@ -69,6 +70,19 @@
       for (const y of ys) { if (Math.abs(y - y0) >= cost) continue;
         for (const x of xs) { const c = Math.abs(x - x0) + Math.abs(y - y0); if (c < cost && !set.some(b => slices(b, x, y, x + w, y + h))) { cost = c; best = {x: x + w / 2, y: y + h / 2, s}; } } }
       if (best) return best;
+    }
+    return null;
+  }
+
+  // A phone in a slot: the whole phone comes closer, as near as its slot has room for. Only the top edge of the canvas can cut its text.
+  function closer(u, size) {
+    const p = PAD[size], T = Math.max(0, u.t - p), B = Math.min(VH, u.b + p), text = boxes().filter(b => !b.atom).map(b => ({...b, t: b.t - GAP})), mid = FY + FH / 2;
+    for (let s = Math.min({medium: 1.35, close: 1.8}[size], MAXS, 1000 / ((B - T) * BASE)); s >= MIN; s *= .97) {
+      const S = BASE * s, h = 1080 / S, off = mid / S;  // off: app px from the canvas top to the camera's centre line
+      for (let d = 0; d < h; d += VW / 180) for (const dy of [d, -d]) {
+        const [x, y] = clampC(0, (T + B - h) / 2 + dy + off, s), y0 = y - off;
+        if (y0 <= T && y0 + h >= B && !text.some(b => slices(b, 0, y0, VW, y0 + h))) return {x, y, s};
+      }
     }
     return null;
   }
@@ -88,7 +102,7 @@
       clearTimeout(cam.idle); cam.manual = !!to;  // a zoomed shot holds until the next one, also under the auto camera
       cam.focus = to && {get isConnected() { return els.every(e => e.isConnected); }, getBoundingClientRect() { const u = union(); return new DOMRect(u.l, u.t, u.r - u.l, u.b - u.t); }};  // captions dodge it
       camShot(to || WIDE, o.cut ? 0 : o.ms ?? 1100, to ? size : 'wide');
-      return size === 'wide' || to ? 'ok' : `ok:shot ${size} on ${qs.join(', ')} stays wide: no clean crop of at least ${MIN}x`;
+      return size === 'wide' || to ? 'ok' : `ok:shot ${size} on ${qs.join(', ')} stays wide: ${PUSH() && MAXS < MIN ? 'a phone has room to come closer when it is alone and "beside" a text' : `no clean crop of at least ${MIN}x`}`;
     });
   };
 

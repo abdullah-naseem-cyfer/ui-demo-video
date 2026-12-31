@@ -13,8 +13,16 @@ All notable changes to this skill. Versions follow [Semantic Versioning](https:/
 
 ### Fixed
 - Dashed diagram edges no longer show before they are revealed.
+- Compare card: the arrow waits for the right column instead of pointing at empty space.
+- A stage that loads slowly on a busy computer gets 90 s instead of 30 s, so parallel recordings don't fail.
+- `review.py` no longer says "no actions" when every action is followed by a `continue` scene.
 
 ### Added
+- Several devices in one film: `target.devices`, a scene's `device` (one, or two live side by side) and `on_device` on an action. Each has its own camera and pointer; `continue` keeps the state of all of them.
+- Phones: status bar and camera island, a touch dot, no focus ring after a tap, `beside` (text next to a lone phone, lines revealed on cues), and shots that bring the whole phone closer.
+- `sign`: a signature written with real pointer events.
+- The page can drive the phone's status bar: `data-status-time` and `data-status-signal="none"` on `<html>`.
+- Compare card: `emphasis: "left"`.
 - `"continue": true` (start from the exact end state of the previous scene), `counter` (counts real clicks), `select` (visible native dropdown).
 - `assets/music/first-snow.mp3` (HoliznaCC0, CC0 1.0).
 - Captions move away from whatever an annotation points at.

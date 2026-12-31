@@ -49,7 +49,38 @@ def load(path):
         raise SystemExit("fps must be a number and scale must be 1 or 2")
     if not 1 <= cfg["fps"] <= 120 or cfg["scale"] not in (1, 2):
         raise SystemExit("fps must be between 1 and 120, and scale must be 1 or 2")
+    resolve_devices(cfg)
     return cfg
+
+
+def resolve_devices(cfg):
+    """target.devices: give every scene "_devices", the names it shows (its first one is acted on by default), and refuse names nobody defined."""
+    known = list(cfg.get("target", {}).get("devices") or {})
+    prev = known[:1]
+    for sc in cfg["scenes"]:
+        d = sc.get("device", prev if sc.get("continue") else known[:1])
+        d = prev = [d] if isinstance(d, str) else list(d)
+        bad = [n for n in d if n not in known]
+        if bad or (known and not d) or len(set(d)) != len(d):
+            raise SystemExit(f"Scene {sc['id']}: \"device\" takes names from target.devices {known}, each once; got {d}")
+        if known:
+            sc["_devices"] = d
+        for a in walk_actions([sc.get("setup", []), [c[1:] for c in sc.get("cues", [])], sc.get("shot") or []]):
+            if a.get("on_device", (d or [None])[0]) not in (d or [None]):
+                raise SystemExit(f"Scene {sc['id']}: on_device {a['on_device']!r} is not on screen in this scene ({d or 'no target.devices'})")
+
+
+def walk_actions(x):
+    if isinstance(x, list):
+        for y in x:
+            yield from walk_actions(y)
+    elif isinstance(x, dict):
+        yield x
+
+
+def on_stage(cfg, sc):
+    """cfg for one scene's actions: in a film with several devices, js_for needs the scene's default one."""
+    return {**cfg, "_device": sc["_devices"][0]} if sc.get("_devices") else cfg
 
 
 def scene(cfg, sid):
@@ -74,23 +105,40 @@ def pick(cfg, ids):
 
 
 # ---------- serving the app and the stage from one origin ----------
-def origin_and_start(cfg):
+def targets(cfg):
+    """{device: its settings (target's own keys are the shared defaults)}; a film with one plain target is {None: target}."""
     t = cfg["target"]
+    base = {k: v for k, v in t.items() if k != "devices"}
+    return {n: {**base, **d} for n, d in t["devices"].items()} if t.get("devices") else {None: t}
+
+
+def origin_and_start(cfg, t=None):
+    t = t or cfg["target"]
     if "file" in t:
         f = os.path.join(cfg["_dir"], t["file"])
-        return "http://demo.local", "/" + urllib.parse.quote(os.path.basename(f)) + t.get("start", ""), os.path.dirname(f)
+        # Devices share one server root (the folder that holds all their files), so they share localStorage too.
+        root = os.path.commonpath([os.path.dirname(os.path.abspath(os.path.join(cfg["_dir"], x["file"]))) for x in targets(cfg).values() if "file" in x] or [os.path.dirname(f)]) if cfg["target"].get("devices") else os.path.dirname(f)
+        return "http://demo.local", "/" + urllib.parse.quote(os.path.relpath(f, root).replace("\\", "/")) + t.get("start", ""), root
     u = urllib.parse.urlsplit(t["url"])
     start = t.get("start") or (u.path or "/") + (("?" + u.query) if u.query else "") + (("#" + u.fragment) if u.fragment else "")
     return f"{u.scheme}://{u.netloc}", start, None
 
 
-def stage_html(cfg, start):
-    t = cfg["target"]
+def stage_html(cfg, start, device=None):
+    """The stage page. With target.devices: device=None is the outer stage, a name is that device's own stage inside it."""
+    several = bool(cfg["target"].get("devices"))
+    t = targets(cfg)[device] if device or not several else {}
+    phone = t.get("frame") == "phone"
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
             "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
             "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"), "url_show_query": bool(t.get("url_show_query")),
             "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "min_dwell_ms": cfg.get("min_dwell_ms", 1200), "captions": cfg.get("captions", True), "captions_at": cfg.get("captions_at", "bottom"),
+            "status_bar": t.get("status_bar", bool(device)) and phone,
             "drift": (cfg.get("camera") or {}).get("drift") if isinstance(cfg.get("camera"), dict) else None}
+    if device:
+        conf.update(device=device, cursor_style=t.get("cursor_style", "touch" if phone else conf["cursor_style"]))
+    elif several:
+        conf["devices"] = list(cfg["target"]["devices"])
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
     # Load the open fonts a theme names (e.g. "Geist, sans-serif") from Google Fonts; system fonts simply fall back.
@@ -111,8 +159,12 @@ def stage_html(cfg, start):
 def open_stage(p, cfg, headless=True, stepped=False):
     """Launch the stage. stepped=True installs scripts/vtshim.js in every frame (passthrough until __vt.arm()) and
     tracks in-flight requests on pg.demo_inflight so the recorder can hold the virtual clock while the app loads."""
-    origin, start, root = origin_and_start(cfg)
-    stage = stage_html(cfg, start)
+    places = {n: origin_and_start(cfg, t) for n, t in targets(cfg).items()}
+    if len({(o, r) for o, _, r in places.values()}) > 1:
+        raise SystemExit("target.devices must share one origin: all files, or all pages of one site")
+    origin, _, root = next(iter(places.values()))
+    stage = {n: stage_html(cfg, start, n) for n, (_, start, _) in places.items()}
+    stage.setdefault(None, stage_html(cfg, ""))
     args = ["--force-color-profile=srgb", "--font-render-hinting=none", "--disable-partial-raster"] if stepped else []
     b = p.chromium.launch(headless=headless, channel=cfg["target"].get("browser_channel"), args=args)
     ss = cfg["target"].get("storage_state")
@@ -124,15 +176,17 @@ def open_stage(p, cfg, headless=True, stepped=False):
         ctx.on("request", lambda r: inflight.__setitem__(r, time.time()))
         ctx.on("requestfinished", lambda r: inflight.pop(r, None))
         ctx.on("requestfailed", lambda r: inflight.pop(r, None))
-    if cfg["target"].get("blur"):  # privacy blur applied at document start in every frame, before the first paint
-        sel = ",".join(cfg["target"]["blur"])
+    blur = [s for t in targets(cfg).values() for s in t.get("blur") or []]
+    if blur:  # privacy blur applied at document start in every frame, before the first paint
+        sel = ",".join(dict.fromkeys(blur))
         ctx.add_init_script("(()=>{const add=()=>{if(document.getElementById('demo-preblur'))return;const s=document.createElement('style');s.id='demo-preblur';s.textContent=%s+'{filter:blur(8px)!important}';(document.head||document.documentElement).appendChild(s)};add();document.addEventListener('DOMContentLoaded',add)})()" % json.dumps(sel))
 
     def handle(route):
         url = route.request.url
         path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
         if path == "/__demo__/stage.html":
-            return route.fulfill(body=stage, content_type="text/html; charset=utf-8")
+            name = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get("device", [None])[0]
+            return route.fulfill(body=stage[name], content_type="text/html; charset=utf-8")
         if path.startswith("/__demo__/media/"):
             f = contained(cfg["_dir"], path[len("/__demo__/media/"):])
             if f and ss and os.path.realpath(os.path.join(cfg["_dir"], ss)) == f:
@@ -158,7 +212,7 @@ def open_stage(p, cfg, headless=True, stepped=False):
 
     ctx.route(origin + "/**", handle)
     pg = ctx.new_page()
-    pg.goto(origin + "/__demo__/stage.html")
+    pg.goto(origin + "/__demo__/stage.html", timeout=90000)  # slow when several recordings share the machine
     pg.wait_for_function("() => window.D && D.ready()", timeout=int(cfg["target"].get("ready_timeout", 90)) * 1000)
     pg.wait_for_timeout(1200)
     pg.demo_inflight = inflight
@@ -173,11 +227,24 @@ def media(src):
 from cards import card_html  # noqa: E402
 
 
+META = ("after", "lead", "wait", "sting", "on_device")  # options any action can carry; the verb is the first other key
+# Actions on an app. In a film with several devices they run inside their device's own stage; everything else belongs to the film.
+APP_VERBS = {"go", "move", "moveclick", "click", "type", "press", "into", "scroll", "zoom", "unzoom", "cursor", "cursor_style", "cursor_blur", "cursor_idle", "follow",
+             "select", "sign", "shot", "lift", "pulse", "spotlight", "highlight", "callout", "box", "circle", "underline", "arrow", "annotate", "blur", "unblur",
+             "exists", "js", "beside", "reveal"}
+
+
+def on_device(js, name):
+    return f"D.on({json.dumps(name)}).js({json.dumps(js)})" if name else js
+
+
 def js_for(a, cfg):
     """One storyboard action (a dict whose first known key is the verb) -> a JS expression on the stage."""
     if isinstance(a, list):
         return "Promise.all([" + ",".join(js_for(x, cfg) for x in a) + "]).then(rs=>rs.find(r=>r&&/^(nf|err)/.test(String(r)))||'ok')"
     j = json.dumps
+    dev = a.get("on_device") or cfg.get("_device")
+    a = {k: v for k, v in a.items() if k != "on_device"}
     verb = next((k for k in a if k not in ("after", "lead", "sting")), None)  # the verb is the first key; later keys are options
     if verb == "go": s = f"D.go({j(a['go'])})"
     elif verb == "moveclick":
@@ -211,7 +278,7 @@ def js_for(a, cfg):
     elif verb == "card": s = f"D.card({j(card_html(a['card'], cfg))})"
     elif verb == "reveal":
         kind, _, n = a["reveal"].partition(":")
-        s = f"D.reveal({j({'step': '#s', 'stat': '#t'}.get(kind, '#') + (n if n else kind))})"
+        s = f"D.reveal({j({'step': '#s', 'stat': '#t', 'line': '#l'}.get(kind, '#') + (n if n else kind))})"
     elif verb == "image":
         o = {k: v for k, v in a.items() if k not in ("image", "after", "lead")}
         s = f"D.image({j(media(a['image']))},{j(o)})"
@@ -227,6 +294,8 @@ def js_for(a, cfg):
             raise SystemExit(f"Unknown action {a}")
         opts = {k: v for k, v in a.items() if k not in (verb, "after", "wait", "lead", "sting")}
         s = f"(typeof D.{verb}==='function'?D.{verb}({j(a[verb])},{j(opts)}):'err:unknown action {verb}')"
+    if verb in APP_VERBS and not (verb == "type" and not isinstance(a["type"], list)) and not (verb == "reveal" and not a["reveal"].startswith("line:")):
+        s = on_device(s, dev)
     if a.get("after"):
         s = f"(setTimeout(()=>Promise.resolve({s}).then(r=>{{if(r&&/^(nf|err)/.test(String(r)))console.warn('DEMO',r)}}),{a['after']}),'ok')"
     return s
@@ -249,9 +318,11 @@ def camera_js(cfg, sc):
 def run_setup(pg, cfg, sc, report, ev=None, wait=None):
     """Setup actions, then the opening shot. ev runs JS and returns its result, wait lets page time pass: real time unless
     the page's clock is already being stepped (a "continue" scene), see Stepper."""
-    ev, wait = ev or pg.evaluate, wait or pg.wait_for_timeout
+    ev, wait, cfg = ev or pg.evaluate, wait or pg.wait_for_timeout, on_stage(cfg, sc)
     if sc.get("continue"):
         ev("D.wipe()")
+    if sc.get("_devices"):
+        ev(f"D.devices({json.dumps(sc['_devices'])})")
     cj = camera_js(cfg, sc)
     if cj:
         ev(cj)
@@ -270,6 +341,7 @@ def run_setup(pg, cfg, sc, report, ev=None, wait=None):
 
 def run_cues(pg, cfg, sc, report):
     """Every cue in order, in real time, waiting for each to finish: check, and the scenes a --realtime "continue" replays."""
+    cfg = on_stage(cfg, sc)
     for at, act in sc.get("cues", []):
         for a in act if isinstance(act, list) else [act]:
             r = pg.evaluate(js_for(a, cfg))
@@ -289,7 +361,7 @@ def settle(pg, ms=5000):
             pass
 
 
-EVENT_TYPES = {"click": "click", "moveclick": "click", "select": "click", "type": "type", "press": "key", "zoom": "zoom", "unzoom": "zoom", "card": "card", "go": "go"}
+EVENT_TYPES = {"click": "click", "moveclick": "click", "select": "click", "type": "type", "press": "key", "zoom": "zoom", "unzoom": "zoom", "card": "card", "go": "go", "sign": "sign"}
 
 
 def event_type(a):
@@ -307,8 +379,15 @@ TRAVEL = {"lift": 550, "tilt": 1200, "shot": 1100}  # v3 stage verbs that move b
 SELECT_OPEN = 350  # how long select.js holds the open list before the cursor sets off for the option
 
 
+def sign_travel(a):
+    """ms from firing a "sign" to the pen touching down (its "ms" is the writing that follows)."""
+    return a.get("move", 450) + 60
+
+
 def click_offsets(a):
-    """Seconds from firing an action to each click it makes."""
+    """Seconds from firing an action to each click it makes (a signature: to the pen touching down)."""
+    if "sign" in a:
+        return [sign_travel(a) / 1000]
     ms = a.get("ms", 450)
     if "moveclick" in a:  # clicks when the cursor arrives
         return [(ms + 60) / 1000]
@@ -326,8 +405,8 @@ def action_lead(a, cfg):
         return max((action_lead(x, cfg) for x in a), default=g / 1000)
     if a.get("lead") is not None:
         return a["lead"] / 1000
-    verb = next((k for k in a if k not in ("after", "lead", "wait", "sting")), None)
-    travel = (a.get("ms", 450) + 60 if "moveclick" in a or "select" in a else 0 if verb == "shot" and a.get("cut") else a.get("ms", 600) if "move" in a
+    verb = next((k for k in a if k not in META), None)
+    travel = (sign_travel(a) if "sign" in a else a.get("ms", 450) + 60 if "moveclick" in a or "select" in a else 0 if verb == "shot" and a.get("cut") else a.get("ms", 600) if "move" in a
               else a.get("ms", 900) if ("zoom" in a or "unzoom" in a) else a.get("ms", TRAVEL[verb]) if verb in TRAVEL else 0)
     return (travel + g) / 1000
 
@@ -335,8 +414,8 @@ def action_lead(a, cfg):
 def crowded(acts):
     """acts: [(fire s, action)]. One cursor can't do two things at once: a move or click that starts before the previous
     one has landed steals the cursor, and the first click then happens with nobody there. Returns [(fire, busy until)]."""
-    spans = sorted((t, t + (max(click_offsets(a)) if "moveclick" in a or "select" in a else a.get("ms", 600) / 1000 if "move" in a else 0))
-                   for t, a in acts if isinstance(a, dict) and any(k in a for k in ("move", "moveclick", "click", "select")))
+    spans = sorted((t, t + (max(click_offsets(a)) + a.get("ms", 1600) / 1000 if "sign" in a else max(click_offsets(a)) if "moveclick" in a or "select" in a else a.get("ms", 600) / 1000 if "move" in a else 0))
+                   for t, a in acts if isinstance(a, dict) and any(k in a for k in ("move", "moveclick", "click", "select", "sign")))
     return [(b[0], a[1]) for a, b in zip(spans, spans[1:]) if b[0] < a[1] - 0.02]
 
 
@@ -448,12 +527,14 @@ HOLD_S = 10.0  # in-flight requests younger than this hold the virtual clock (st
 # Evaluated on the stage at an event's frame (stepped path only); results merge into events/<scene>.json.
 PROBE_X = "(()=>{const p=toCanvas({left:cursorXY.x,top:cursorXY.y,right:cursorXY.x,bottom:cursorXY.y});return {x:+Math.min(1,Math.max(0,p.l/1920)).toFixed(3)}})()"
 PROBE_RECT = ("(()=>{const e=findEl(%s);if(!e)return {};const r=toCanvas(e.getBoundingClientRect());"
-              "return {rect:[r.l/1920,r.t/1080,(r.r-r.l)/1920,(r.b-r.t)/1080].map(v=>+v.toFixed(3))}})()")
+              "return {rect:[r.l/1920,r.t/1080,(r.r-r.l)/1920,(r.b-r.t)/1080].map(v=>+v.toFixed(3)),...(UP.capBox()?{cap:UP.capBox()}:{})}})()")
 
 
 def scene_plan(cfg, sid, draft, stepped):
     """(total seconds, [(t, js)] sorted, events) for one scene. Cues fire action_lead() before their word."""
     sc = scene(cfg, sid)
+    cfg = on_stage(cfg, sc)
+    devs = sc.get("_devices")
     text, st, en = timings(cfg, sid, draft)
     caps = captions(cfg, text, st, en)
     total = LEAD + en[-1] + sc.get("tail", TAIL)
@@ -467,8 +548,10 @@ def scene_plan(cfg, sid, draft, stepped):
             acts.append((t_ + after, a))
             for extra in click_offsets(a) if ev else []:
                 e = {"t": round(t_ + after + extra, 3), "type": ev}
-                if ev in ("click", "key", "type"):
-                    e["_probe"] = PROBE_X  # cursor x at that frame (stepped path), for panned SFX
+                if ev == "sign":
+                    e["dur"] = a.get("ms", 1600) / 1000
+                if ev in ("click", "key", "type", "sign"):
+                    e["_probe"] = on_device(PROBE_X, devs and (a.get("on_device") or devs[0]))  # cursor x at that frame (stepped path), for panned SFX
                 events.append(e)
             if isinstance(a, dict):  # where the result lands: the travel time after firing
                 land = round(t_ + after + max(0.0, action_lead(a, cfg) - cfg.get("sync_lead_ms", 150) / 1000), 3)
@@ -476,8 +559,9 @@ def scene_plan(cfg, sid, draft, stepped):
                     events.append({"t": land, "type": "sfx", "role": "pop"})
                 q = next((a[k] for k in ("zoom", "lift", "spotlight") if isinstance(a.get(k), str)), None)
                 if q:
-                    events.append({"t": land, "type": "focus", "_probe": PROBE_RECT % json.dumps(q)})
-    for t, until in crowded(acts):
+                    events.append({"t": land, "type": "focus", "_probe": on_device(PROBE_RECT % json.dumps(q), devs and (a.get("on_device") or devs[0]))})
+    mine = lambda a, n: isinstance(a, dict) and (a.get("on_device") or (devs or [None])[0]) == n  # every device has a pointer of its own
+    for t, until in [c for n in devs or [None] for c in crowded([x for x in acts if mine(x[1], n)])]:
         msg = f"{sid}: a cursor action starts at {t:.2f}s but the previous one only lands at {until:.2f}s. Give it a later cue, or a shorter \"ms\""
         if not draft:
             raise SystemExit(msg)

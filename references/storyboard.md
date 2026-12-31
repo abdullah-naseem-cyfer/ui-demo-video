@@ -53,6 +53,28 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `url_label` | Text in the browser URL bar; `{path}` is replaced with the live path. |
 | `retry_ms` | How long actions wait for a target to appear (default 1500). |
 | `browser_channel` | Optional: `"msedge"` or `"chrome"` to record with an installed browser instead of Playwright's Chromium. |
+| `devices` | Several apps in one film, e.g. a phone and a computer (next section). |
+| `status_bar` | `phone` frame only: draws the time, camera island and battery above the app, in the app's own top colour. On by default for a phone in `devices`, off for a plain target. Set `false` when the app draws its own. The page can drive it: `<html data-status-time="08:20" data-status-signal="none">` sets the clock and greys out signal and wifi. |
+
+### Several devices
+
+```json
+"target": {"devices": {
+  "phone":  {"file": "app/phone.html",  "viewport": [390, 844],  "frame": "phone"},
+  "office": {"file": "app/office.html", "viewport": [1280, 800], "frame": "browser", "url_label": "app.acme.com"}}}
+
+{"id": "sign",   "device": "phone", ...}
+{"id": "arrive", "device": ["phone", "office"], "continue": true,
+ "cues": [["taps finish", {"moveclick": "Finish"}],
+          ["the office sees it", {"box": "css:#status", "on_device": "office"}]]}
+```
+
+- Each device takes every `target` key; keys on `target` itself are shared defaults. All pages must be files, or pages of one site (`target.url` plus a `start` per device). Files are served from the folder that holds them all, so they share `localStorage` and hear each other's `storage` events.
+- `device` on a scene is one name or a list, left to right; default the first in `devices`, or the previous scene's after `"continue"`. Two devices are both live.
+- An action works on the scene's first device; `"on_device": "office"` sends it to another one on screen. Each device has its own camera and pointer; captions, chip, tag, counter and cards belong to the film.
+- `"continue": true` keeps the state of every device, also of one that is off screen. A scene without it starts them all fresh.
+- With burned captions every device stays above the caption, so nothing is covered.
+- `viewport` is a phone's whole screen; with the status bar on, the app gets 52 px less height.
 
 ## voices and scenes
 
@@ -80,6 +102,7 @@ A scene:
   "continue": true,                    // optional: start from the exact end state of the previous scene
   "shot": {"shot": "medium", "on": "css:.form"},  // optional opening framing, applied after setup (default: wide)
   "camera": "auto",                    // optional, overrides the top-level camera
+  "device": "phone",                   // optional, with target.devices: a name, or ["phone", "office"]
   "tail": 0.8                          // seconds held after the last word
 }
 ```
@@ -107,6 +130,8 @@ Each action is an object; the verb is its main key.
 | move | `{"move": "Reorder", "ms": 600}` | Glide the cursor to a target. |
 | click | `{"click": "Reorder"}` | Click ring + real click. With no target, clicks at the cursor. |
 | moveclick | `{"moveclick": "Confirm", "ms": 450}` | Move, then click when the cursor arrives. The usual way to click. |
+| sign | `{"sign": "css:#sig", "ms": 1600}` | Writes a signature in the target with real pointer events (`pointerdown`, `pointermove`, `pointerup`) while the pointer follows. `ms` is the writing time. The pen comes down on the cue word; the travel before it is `move` (450). The app must listen to pointer events. |
+| beside | `{"beside": {"label": "On site", "title": "Signed at the *door*", "lines": ["One", "Two"]}, "side": "right"}` | In `setup`: puts a lone phone left of centre with text on its right (`"side": "left"` mirrors it). At most 3 lines, hidden until `{"reveal": "line:0"}`, or `"show_all": true`. Captions move under the text. `{"beside": null}` clears. |
 | select | `{"select": ["css:#status", "Shipped"], "ms": 450}` | Picks an option of a native `<select>`, by label or value, with two visible clicks: open the list, choose. The first click lands on the cue word, the second `ms` + 410 ms later. Never set a `<select>` with `js`: the viewer sees a value change by itself. |
 | shot | `{"shot": "wide"}`, `{"shot": "medium", "on": "css:.form"}`, `{"shot": "close", "on": ["has:Total", "Save"], "ms": 1100}` | Frame the app, an area, or a detail. `"cut": true` jumps. See `camera.md`. |
 | type | `{"type": ["label:Search", "Liam"], "ms": 70, "human": true}` | Types character by character (fires input events). `human` varies the rhythm. |
@@ -120,7 +145,7 @@ Each action is an object; the verb is its main key.
 | tag | `{"tag": "≈ 240 → 80 actions"}`, `{"tag": null}` | Top-right callout for the key number of the scene. |
 | counter | `{"counter": "Clicks"}`, `{"counter": null}` | Top-right "Clicks: 0" that goes up by one on every click the film shows, so the number is always true. A `tag` replaces it. Put it last in `setup`, or setup clicks count too. |
 | card | `{"card": {…}}` | Full-frame title or diagram card (below). |
-| reveal | `{"reveal": "step:2"}`, `{"reveal": "stat:0"}`, `{"reveal": "big"}` | Fade in part of the current card. |
+| reveal | `{"reveal": "step:2"}`, `{"reveal": "stat:0"}`, `{"reveal": "big"}` | Fade in part of the current card (`line:0`: a line beside a phone). |
 | image | `{"image": "media/today.png", "fit": "width", "from": 1, "to": 1.03, "ms": 6000, "oy": 300, "ty": 280}` | Still image with a slow Ken Burns move. `fit`: `contain` (default), `width`, `height`. |
 | pan | `{"pan": {"to": 1.8, "tx": 600, "ty": 400, "ms": 900}}` | Re-frame the current image (zoom into a detail). |
 | clip | `{"clip": "media/today.mp4", "start": 95, "rate": 1.5}` | Play a muted video clip (e.g. a recording of the old app). |

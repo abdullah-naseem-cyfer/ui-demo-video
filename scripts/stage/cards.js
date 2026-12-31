@@ -109,7 +109,7 @@
   const _rev = D.reveal;
   D.reveal = sel => {
     const r = _rev(sel); if (r !== 'ok') return r;
-    const e = card.querySelector(sel);
+    const e = card.querySelector(sel); if (!e) return r;  // a line beside a phone (beside.js), not on the card
     if (e.classList.contains('ag')) { let before = true; for (const s of e.parentElement.children) { if (s === e) { before = false; s.classList.remove('done'); continue; } s.classList.remove('on'); s.classList.toggle('done', before); } }
     (e.matches('[data-count]') ? [e] : e.querySelectorAll('[data-count]')).forEach(x => countUp(x, 120));
     return r;
