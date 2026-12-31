@@ -124,14 +124,33 @@ def origin_and_start(cfg, t=None):
     return f"{u.scheme}://{u.netloc}", start, None
 
 
+def private(cfg, root, f):
+    """A file no page may load: a dotfile, anything in a dot folder, or the saved login session."""
+    ss = os.path.join(cfg["_dir"], cfg["target"].get("storage_state") or "")
+    return any(p.startswith(".") for p in os.path.relpath(f, os.path.realpath(root)).split(os.sep) if p != ".") or \
+        (os.path.isfile(ss) and os.path.isfile(f) and os.path.samefile(ss, f))
+
+
+MEDIA = re.compile(r"\.(png|jpe?g|gif|webp|avif|svg|mp4|webm|mov|m4v|woff2?|ttf|otf)$", re.I)
+
+
+def media_file(cfg, path):
+    """The file behind /__demo__/media/<path>, or None: pictures, clips and fonts next to the storyboard, a .json the
+    storyboard names (a diagram), and the cached brand icons."""
+    f = contained(cfg["_dir"], path)
+    if not f:
+        return None
+    if f.endswith(".json") and os.path.dirname(f) == os.path.realpath(os.path.join(cfg["_dir"], ".demo-work", "icons")):
+        return f
+    named = f.endswith(".json") and json.dumps(path.replace("\\", "/")) in json.dumps(cfg.get("scenes", [])).replace("\\\\", "/")
+    return f if (MEDIA.search(f) or named) and not private(cfg, cfg["_dir"], f) else None
+
+
 def app_file(cfg, root, path):
     """The file a filmed page may load for URL `path`, or None: only from the folders that hold an app's own file (their shared
     root can be a whole project), never a dotfile, never the saved login session."""
     f = contained(root, path)
-    if not f or any(p.startswith(".") for p in os.path.relpath(f, os.path.realpath(root)).split(os.sep) if p != "."):
-        return None
-    ss = cfg["target"].get("storage_state")
-    if ss and f == os.path.realpath(os.path.join(cfg["_dir"], ss)):
+    if not f or private(cfg, root, f):
         return None
     dirs = [os.path.realpath(os.path.dirname(os.path.join(cfg["_dir"], t["file"]))) for t in targets(cfg).values() if "file" in t]
     return f if any(f == d or f.startswith(os.path.join(d, "")) for d in dirs) else None
@@ -201,9 +220,7 @@ def open_stage(p, cfg, headless=True, stepped=False):
             name = urllib.parse.parse_qs(urllib.parse.urlsplit(url).query).get("device", [None])[0]
             return route.fulfill(body=stage[name], content_type="text/html; charset=utf-8")
         if path.startswith("/__demo__/media/"):
-            f = contained(cfg["_dir"], path[len("/__demo__/media/"):])
-            if f and ss and os.path.realpath(os.path.join(cfg["_dir"], ss)) == f:
-                f = None  # never serve the saved login session
+            f = media_file(cfg, path[len("/__demo__/media/"):])
             return route.fulfill(path=f) if f and os.path.isfile(f) else route.fulfill(status=404, body="not found")
         if root is not None:  # a local folder served as the app
             f = app_file(cfg, root, path)

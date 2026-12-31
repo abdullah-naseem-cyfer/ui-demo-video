@@ -163,8 +163,13 @@ def devices(tmp, ok):
         os.makedirs(os.path.dirname(os.path.join(pr, f)), exist_ok=True); open(os.path.join(pr, f), "w").close()
     c = {"_dir": pr, "target": {"storage_state": "office/auth.json", "devices": {"p": {"file": "phone/index.html"}, "o": {"file": "office/index.html"}}}}
     root = demo.origin_and_start(c, demo.targets(c)["p"])[2]
-    got = [f for f in ("phone/index.html", "office/js/a.js", "office/.env", "office/auth.json", "secret.txt", "office-old/x.js", "../project/secret.txt") if demo.app_file(c, root, "/" + f)]
+    got = [f for f in ("phone/index.html", "office/js/a.js", "office/.env", "office/auth.json", "secret.txt", "office-old/x.js", "../project/secret.txt", "office/auth.json::$DATA", "office/AUTH.JSON", "office/auth.json.") if demo.app_file(c, root, "/" + f)]
     ok("devices: a page reads only the apps' own folders, no dotfile or login", got == ["phone/index.html", "office/js/a.js"], str(got))
+    for f in (".env", "media/a.PNG", "media/flow.json", "keys.json", ".demo-work/icons/x.json", ".demo-work/s/audio.json"):
+        os.makedirs(os.path.dirname(os.path.join(pr, f)), exist_ok=True); open(os.path.join(pr, f), "w").close()
+    c["scenes"] = [{"setup": [{"diagram": "media/flow.json"}]}]
+    got = [f for f in ("media/a.PNG", "media/flow.json", ".demo-work/icons/x.json", ".demo-work/s/audio.json", ".env", "keys.json", "secret.txt", "office/auth.json", "secret.txt::$DATA") if demo.media_file(c, f)]
+    ok("media: pictures, named diagrams and icons only", got == ["media/a.PNG", "media/flow.json", ".demo-work/icons/x.json"], str(got))
     ok("devices: unknown or off-screen names are refused", len(msgs) == 2, str(msgs))
 
 

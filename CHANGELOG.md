@@ -14,6 +14,7 @@ All notable changes to this skill. Versions follow [Semantic Versioning](https:/
 ### Fixed
 - Dashed diagram edges no longer show before they are revealed.
 - With several devices, a filmed page can load only the devices' own folders, not everything above them; dotfiles and the saved login are never served.
+- The media route serves pictures, clips, fonts and the `.json` diagrams a storyboard names, not any file next to the storyboard. Windows stream names (`file::$DATA`) are refused.
 - Compare card: the arrow waits for the right column instead of pointing at empty space.
 - A stage that loads slowly on a busy computer gets 90 s instead of 30 s, so parallel recordings don't fail.
 - `review.py` no longer says "no actions" when every action is followed by a `continue` scene.
