@@ -18,7 +18,7 @@ def asset_path(cfg, rel, must_exist=False):
 def contained(base, rel):
     """Real path of URL path `rel` under `base`, or None if it escapes (used by the local HTTP routes)."""
     rel = rel.replace("\\", "/").lstrip("/")
-    if re.match(r"^([A-Za-z]:|/)", rel):
+    if rel.startswith("/") or ":" in rel or "\0" in rel:  # ":" also names Windows streams: "a.json::$DATA" reads a.json
         return None
     b = os.path.realpath(base)
     p = os.path.realpath(os.path.join(b, rel))
