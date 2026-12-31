@@ -59,7 +59,7 @@ body{perspective:1600px;perspective-origin:50% 45%}
 #bar{position:absolute;left:0;top:0;right:0;font:400 14px/1 system-ui,-apple-system,"Segoe UI",sans-serif;--b1:#dfe3e8;--b2:#fff;--ink:#1f2328;--soft:#5f6670;--pill:#eef1f4}
 #bar.dark{--b1:#1f2023;--b2:#35363a;--ink:#e8eaed;--soft:#9aa0a6;--pill:#202124}
 #bar .row{display:flex;align-items:center;gap:10px;padding:0 16px}
-#bar .lights{display:flex;gap:8px;margin-right:8px}#bar .lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}#bar .lights i+i{background:#febc2e}#bar .lights i+i+i{background:#28c840}
+#bar .lights{align-self:center;display:flex;gap:8px;margin-right:8px}#bar .lights i{width:12px;height:12px;border-radius:50%;background:#ff5f57}#bar .lights i+i{background:#febc2e}#bar .lights i+i+i{background:#28c840}
 #bar .tabs{height:40px;background:var(--b1);align-items:flex-end}
 #bar .tab{height:32px;max-width:260px;min-width:180px;padding:0 14px;border-radius:9px 9px 0 0;background:var(--b2);color:var(--ink);display:flex;align-items:center;gap:8px;white-space:nowrap;overflow:hidden}
 #bar .tab b{width:14px;height:14px;border-radius:4px;background:var(--accent);flex:none}
@@ -161,38 +161,52 @@ F.addEventListener('load', injectHide);
 // ---- camera: one rAF loop and one critically damped spring drive every zoom (manual, auto, follow), so moves never fight ----
 // Springs keep their velocity when retargeted, so a new focus mid-move bends the path instead of restarting it (no in-out-in jitter).
 const INTENSITY = {subtle: 1.25, moderate: 1.5, strong: 1.8};
-const CAP_SAFE = C.captions === 'soft' || C.captions === false ? 0 : 140;  // soft captions burn nothing: no band to dodge
-if (CAP_SAFE === 0) document.documentElement.classList.add('softcap');  // canvas px at the bottom of the frame that captions may cover: auto zoom keeps targets above it
+const CAP_TOP = C.captions_at === 'top', NOCAP = C.captions === 'soft' || C.captions === false, CAP_SAFE = NOCAP || CAP_TOP ? 0 : 140;  // soft captions burn nothing: no band to dodge
+if (NOCAP) document.documentElement.classList.add('softcap');  // canvas px at the bottom of the frame that captions may cover: auto zoom keeps targets above it
 const cam = {x: VW / 2, y: VH / 2, s: 1, vx: 0, vy: 0, vs: 0, g: {x: VW / 2, y: VH / 2, s: 1}, w: 6, dip: null, moving: false,
-             mode: 'off', manual: false, follow: false, idle: 0, scale: 1.25, idleMs: 1800, last: '', hold: 0, pend: null, focus: null, base: 1, moves: 0, maxMoves: 3,
+             mode: 'shots', tw: null, size: null, manual: false, follow: false, idle: 0, scale: 1.25, idleMs: 1800, last: '', hold: 0, pend: null, focus: null, base: 1, moves: 0, maxMoves: 3,
              drift: 0, rest: 1, dx: 0, dy: 0, drx: 0, dry: 0};
 // Auto mode rests on the whole app (base 1), zooms gently (subtle, 1.25) and makes at most maxMoves focus moves per scene.
 // Drift is opt-in (camera.drift): a still, readable frame is the default.
 const clampC = (x, y, s) => [Math.min(VW - VW / (2 * s), Math.max(VW / (2 * s), x)), Math.min(VH - VH / (2 * s), Math.max(VH / (2 * s), y))];
 // ms is the visible duration: the spring is ~97% of the way there by then.
 function camTo(x, y, s, ms, dip = 0, force = false) {
+  cam.tw = cam.size = null;
   if (!force && performance.now() < cam.hold) { cam.pend = [x, y, s, ms, dip]; return; }  // hold after a click: apply when it ends
   cam.pend = null; [x, y] = clampC(x, y, s);
   cam.g = {x, y, s}; cam.w = 5.5 / (Math.max(ms, 60) / 1000); cam.moving = true;
   cam.dip = dip ? {t0: performance.now(), ms: Math.max(ms, 1), a: dip} : null;
 }
+// A shot is one tween, not a spring: it leaves and arrives at rest and is over at exactly ms. The view rectangle itself is
+// interpolated (centre and width), so the target never swings out of frame on the way.
+function camShot(to, ms, size) {
+  cam.pend = cam.dip = null; cam.size = size; cam.g = {...to}; cam.vx = cam.vy = cam.vs = 0; cam.moving = true;
+  cam.tw = {t0: performance.now(), ms, a: {x: cam.x, y: cam.y, s: cam.s}, b: to};
+  camFrame(performance.now());  // a cut (ms 0) shows on this very frame
+}
 const camGoal = () => cam.g;
 // Exact critically damped step (stable for any dt): returns [pos, vel].
 const spring = (x, v, g, w, dt) => { const d = x - g, e = Math.exp(-w * dt), k = v + w * d; return [g + (d + k * dt) * e, (v - w * k * dt) * e]; };
 let cursorXY = {x: VW / 2, y: VH / 2};
+// Facts about the take (shots, counter) for events/<scene>.json, in virtual ms. Drained by D.sample (shots.js); nothing is logged before recording.
+const LOG = [], log = (type, o) => { if (window.__vt && __vt.armed) LOG.push({at: __vt.now, type, ...o}); };
 const cursorPos = () => cursorXY;
 let camT = performance.now();
 function camFrame(now) {
   const dt = Math.min(.05, (now - camT) / 1000); camT = now;
   if (cam.pend && now >= cam.hold) camTo(...cam.pend);
-  if (cam.follow && cam.s > 1.01 && !cam.dip) {  // follow the cursor with a dead zone in the middle of the view
+  if (cam.follow && cam.s > 1.01 && !cam.dip && !cam.tw) {  // follow the cursor with a dead zone in the middle of the view
     const p = cursorPos(), hw = VW / (2 * cam.g.s) * .4, hh = VH / (2 * cam.g.s) * .4, dx = p.x - cam.g.x, dy = p.y - cam.g.y;
     if (Math.abs(dx) > hw || Math.abs(dy) > hh) {
       const [nx, ny] = clampC(cam.g.x + (Math.abs(dx) > hw ? dx - Math.sign(dx) * hw : 0), cam.g.y + (Math.abs(dy) > hh ? dy - Math.sign(dy) * hh : 0), cam.g.s);
       cam.g.x = nx; cam.g.y = ny; cam.w = Math.min(cam.w, 6); cam.moving = true;
     }
   }
-  if (cam.moving) {
+  if (cam.tw) {
+    const {t0, ms, a, b} = cam.tw, k = ms > 0 ? Math.min(1, Math.max(0, (now - t0) / ms)) : 1, e = k * k * k * (10 - 15 * k + 6 * k * k), mix = (p, q) => p + (q - p) * e;
+    cam.x = mix(a.x, b.x); cam.y = mix(a.y, b.y); cam.s = 1 / mix(1 / a.s, 1 / b.s);
+    if (k === 1) { Object.assign(cam, b); cam.tw = null; cam.moving = false; log('shot', {size: cam.size, s: +cam.s.toFixed(3)}); }
+  } else if (cam.moving) {
     [cam.x, cam.vx] = spring(cam.x, cam.vx, cam.g.x, cam.w, dt);
     [cam.y, cam.vy] = spring(cam.y, cam.vy, cam.g.y, cam.w, dt);
     let ls; [ls, cam.vs] = spring(Math.log(cam.s), cam.vs, Math.log(cam.g.s), cam.w, dt); cam.s = Math.exp(ls);  // log space: zoom feels even
@@ -275,6 +289,15 @@ function autoIdle(after = 0) {
   clearTimeout(cam.idle); cam.idle = setTimeout(() => { cam.focus = null; camTo(VW / 2, VH / 2, cam.base, 1300); }, cam.idleMs + after);
 }
 // ---- cursor: a slightly underdamped spring along a gentle arc, constant on-screen size while zoomed, optional ghost trail ----
+// What a click looks like: ring, press, and the click counter if one is up. Every visible click goes through here.
+let counter = null;  // {label, n}
+const showCounter = () => { const g = $('tag'); g.textContent = `${counter.label}: ${counter.n}`; g.classList.add('on'); log('counter', {n: counter.n}); };
+function clickFx(p) {
+  const r = $('ring'), c = $('cursor'); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
+  r.style.transform = `scale(${(1 / (cam.se || 1)).toFixed(4)})`; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
+  c.classList.add('press'); CUR.act = performance.now(); c.classList.remove('idle'); setTimeout(() => c.classList.remove('press'), 110);
+  if (counter) { counter.n++; showCounter(); }
+}
 let curStyle = C.cursor_style || 'mac', curBlur = C.cursor_blur ?? true;
 const CUR = {from: {x: VW / 2, y: VH / 2}, to: {x: VW / 2, y: VH / 2}, ctl: null, p: 1, v: 0, w: 14, hist: []};
 const ghosts = [];
@@ -327,7 +350,7 @@ function capFrame(now) {
   const hit = r => r && r.r > band.l && r.l < band.r && r.b > band.t;
   const p = toCanvas({left: cursorXY.x, top: cursorXY.y, right: cursorXY.x + 16, bottom: cursorXY.y + 22});
   const f = cam.focus && cam.focus.isConnected && cam.se > 1.05 ? toCanvas(cam.focus.getBoundingClientRect()) : null;
-  const want = hit(f) || ($('cursor').classList.contains('on') && hit(p));
+  const want = (CAP_TOP && F.style.visibility === 'visible') || hit(f) || (window.FX_TARGETS ? FX_TARGETS() : []).some(r => r.height < VH / 2 && hit(toCanvas(r))) || ($('cursor').classList.contains('on') && hit(p));
   if (want !== CAPS.top) {  // fade out, move, fade in: never slide a caption across the frame
     CAPS.top = want; CAPS.swap = now + 900; c.style.opacity = '0';
     setTimeout(() => { c.classList.toggle('top', CAPS.top); c.style.opacity = ''; }, 180);
@@ -379,7 +402,8 @@ window.D = {
   card(html) { $('card').innerHTML = html; D.layer('card'); return 'ok'; },
   reveal(sel) { const e = $('card').querySelector(sel); if (!e) return 'nf:' + sel; e.classList.add('on'); return 'ok'; },
   chip(label, color) { const c = $('chip'); if (!label) { c.classList.remove('on'); return 'ok'; } c.textContent = label; c.style.background = color || 'var(--accent)'; requestAnimationFrame(() => c.classList.add('on')); return 'ok'; },
-  tag(t) { const g = $('tag'); if (!t) { g.classList.remove('on'); return 'ok'; } g.textContent = t; g.classList.add('on'); return 'ok'; },
+  counter(label) { if (!label) return D.tag(null); counter = {label, n: 0}; showCounter(); return 'ok'; },
+  tag(t) { counter = null; const g = $('tag'); if (!t) { g.classList.remove('on'); return 'ok'; } g.textContent = t; g.classList.add('on'); return 'ok'; },
   cap(t) { const c = $('cap'); CAPS.words = null; if (!t) { c.classList.remove('on'); return; } c.textContent = t; c.classList.add('on'); },
   // Karaoke captions: words = [{t, text}], t in seconds from this call; the word being spoken takes --cap-hi.
   capWords(words) {
@@ -404,11 +428,11 @@ window.D = {
   moveclick(q, ms = 450) { return withEl(q, e => { const r = D.move(q, ms, {intent: 'click'}); setTimeout(() => D.click(q), ms + 60); return r; }); },
   click(q) {
     const go = e => {
-      const p = e ? center(e) : cur, r = $('ring'), c = $('cursor'); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
-      r.style.transform = `scale(${(1 / (cam.se || 1)).toFixed(4)})`; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
-      c.classList.add('press'); CUR.act = performance.now(); c.classList.remove('idle'); setTimeout(() => c.classList.remove('press'), 110);
-      const t = e || doc().elementFromPoint(p.x, p.y);
+      const p = e ? center(e) : cur, t = e || doc().elementFromPoint(p.x, p.y);
       if (t) {
+        // Evidence for review.py: the click landed somewhere the viewer's cursor is not.
+        const b = t.getBoundingClientRect(), c = cursorXY; if (c.x < b.left - 12 || c.x > b.right + 12 || c.y < b.top - 12 || c.y > b.bottom + 12) log('stray', {n: Math.round(Math.hypot(c.x - p.x, c.y - p.y))});
+        clickFx(p);
         autoFocus(t, 700); cam.hold = performance.now() + 600; autoIdle(600); t.focus && t.focus(); t.click();  // hold: no camera move for 600ms after a click
         // Re-measure once the click's result has rendered: a navigation or re-layout leaves the old framing on stale coordinates.
         setTimeout(() => { if (cam.mode !== 'auto' || cam.manual || cam.pend) return; const f = cam.focus;
@@ -456,13 +480,13 @@ window.D = {
   },
   unzoom(ms = 900) { cam.manual = false; cam.focus = null; clearTimeout(cam.idle); camTo(VW / 2, VH / 2, cam.mode === 'auto' ? cam.base : 1, ms, 0, true); return 'ok'; },
   camera(mode, o = {}) {
-    cam.mode = mode === 'auto' || mode === true ? 'auto' : 'off';
+    cam.mode = mode === 'auto' || mode === true ? 'auto' : mode === 'shots' ? 'shots' : 'off';
     if (INTENSITY[o.intensity]) cam.scale = INTENSITY[o.intensity]; if (o.scale) cam.scale = o.scale; if (o.idle_ms) cam.idleMs = o.idle_ms;
     if (o.max_moves != null) cam.maxMoves = o.max_moves;
     if (o.drift != null) cam.drift = o.drift === true ? .04 : +o.drift || 0;  // camera.drift: false | true | 0.02-0.06 (frame widths per second)
-    cam.base = cam.mode === 'off' ? 1 : (o.base || 1.15);
+    cam.base = cam.mode !== 'auto' ? 1 : (o.base || 1.15);
     if (cam.mode === 'auto' && !cam.manual && cam.g.s < cam.base) { camTo(VW / 2, VH / 2, cam.base, 1, 0, true); Object.assign(cam, {x: cam.g.x, y: cam.g.y, s: cam.base}); }  // open at the resting zoom, no move
-    if (cam.mode === 'off' && !cam.manual && camGoal().s > 1) camTo(VW / 2, VH / 2, 1, 900, 0, true);
+    if (cam.mode !== 'auto' && !cam.manual && camGoal().s > 1) camTo(VW / 2, VH / 2, 1, 900, 0, true);
     return 'ok';
   },
   follow(on) { cam.follow = !!on; return 'ok'; },

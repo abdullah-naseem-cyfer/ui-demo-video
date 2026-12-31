@@ -1,10 +1,10 @@
 # Camera, frames, effects and recording quality
 
-What makes a demo look like Screen Studio rather than a screen grab: a device frame, a camera that leans in on what is being used, a cursor that behaves like a real one, and one clear visual pointer at a time.
+What makes a demo look like Screen Studio rather than a screen grab: a device frame, a camera that moves on purpose, a cursor that behaves like a real one, and one clear visual pointer at a time.
 
 ## Contents
 - Device frames
-- Camera (manual, auto, follow)
+- Camera (shots, zoom, auto, follow)
 - Cursor
 - Effects: spotlight, highlight, callout, blur
 - Annotations: box, circle, arrow, underline
@@ -36,11 +36,33 @@ What makes a demo look like Screen Studio rather than a screen grab: a device fr
 
 ## Camera
 
-All zooming runs through one camera, so manual zooms, auto zoom and follow never fight.
+The film is cut in shots. The camera stands still until the storyboard asks for a new one; it never reacts to clicks. This is the default (`"camera": "shots"`).
 
-**Manual** (unchanged): `{"zoom": "has:Quantity", "scale": 1.6, "ms": 900}`, `{"zoom": [720, 400], "scale": 1.5}`, `{"unzoom": true}`. The view is clamped inside the app.
+```json
+["set the status", {"shot": "medium", "on": "css:.form"}]
+["all five are shipped", {"shot": "close", "on": ["css:tbody tr:nth-child(1) .pill", "css:tbody tr:nth-child(5) .pill"]}]
+["back to the list", {"shot": "wide"}]
+```
 
-**Auto**: the Screen Studio behaviour. Set it at the top level or per scene (a scene's value wins):
+| Shot | Frames |
+|---|---|
+| `wide` | The whole app, no crop. Every scene opens here unless it says otherwise. |
+| `medium` | The target with room around it, up to 1.6×. A form, a dialog, a toolbar. |
+| `close` | The target, up to 2.4×. A total, a status, a few cells. |
+
+- `on` is a target, or a list of targets framed together. `ms` (default 1100) is the length of the move, and the shot lands on its cue word. `"cut": true` jumps instead.
+- **Opening shot.** `"shot": {"shot": "medium", "on": "css:.form"}` on a scene frames it from the first frame, after `setup`.
+- **Text is never sliced.** The crop is nudged, then widened, until no text is cut by the left, right or top edge (lists may run off the bottom). Buttons, fields and pills are kept whole too when that costs little zoom.
+- **A move must earn itself.** If the best clean crop is under 1.25×, the camera stays wide and `check` says so. Full-width tables always do: frame the cells that matter instead of the row.
+- **Caption-safe.** The target is kept above the caption band. If it sits at the very bottom of the app, the caption moves to the top.
+- **One move.** Eased in and out, no overshoot, over in exactly `ms`. Transitions still running when it starts (a panel sliding in) are measured at their end; script-driven motion is not.
+- The crop is chosen for the page as it is when the shot fires. After a click that changes the page, cue the next shot; a crop that has gone bad is logged as `clip` in the event log.
+
+How many: open wide, go in once for the thing the voice names, come back wide for the result. Two or three shots a scene is plenty.
+
+**Zoom by numbers**: `{"zoom": "has:Quantity", "scale": 1.6, "ms": 900}`, `{"zoom": [720, 400], "scale": 1.5}`, `{"unzoom": true}`. Exact scale, but it can cut text; prefer a shot.
+
+**Auto** (optional): leans in on every click by itself. It suits a quick tour nobody has time to direct; it can crop text and it moves more than a directed film. Set it at the top level or per scene (a scene's value wins):
 
 ```json
 "camera": "auto"
@@ -59,7 +81,7 @@ All zooming runs through one camera, so manual zooms, auto zoom and follow never
 - **Caption-safe.** The target is kept above the bottom 140 px of the frame, where captions sit.
 - **At most `max_moves` (default 3) focus moves per scene.** After that, the camera moves only when a target would be off screen. It goes to the resting shot if that shows the target whole; otherwise it goes to the full view.
 - Annotations (`box`, `circle`, `callout`, `spotlight`, `highlight`, `underline`) also bring their target into view, even when it appears late (a toast, for example).
-- A manual `zoom` takes over until the next `unzoom`, then auto resumes. Switch auto on or off mid-scene with `{"camera": "auto"}` / `{"camera": "off"}`.
+- A `shot` or manual `zoom` takes over until the next `wide` or `unzoom`, then auto resumes. Switch auto on or off mid-scene with `{"camera": "auto"}` / `{"camera": "off"}`.
 
 **Follow**: `{"follow": true}` keeps the cursor in view while zoomed (soft dead zone in the middle, no jitter); `{"follow": false}` stops. Use it for a long drag or a cursor tour of a zoomed panel.
 
@@ -95,6 +117,7 @@ Strokes are drawn in `--annot` (the theme's annotation colour; it falls back to 
 
 - **Size and crispness.** Strokes are 3 px on screen at any zoom, and they're vector, so they stay crisp at `"scale": 2`.
 - **Collisions.** Padding shrinks on any side where a neighbour's text is closer, so a stroke never crosses a label or the next line.
+- **Gone with the target.** When the target is removed, hidden, or the app moves to another page, the annotation goes on that same frame, without a fade. A re-render that puts the same thing in the same place keeps it. Applies to every annotation, `highlight`, `spotlight` and `callout`.
 - **One emphasis at a time.** A new annotation (`box`, `circle`, `arrow`, `underline`, `highlight`, `callout`, `spotlight`) fades out the previous ones over 250 ms. Add `"keep": true` to stack.
 - **Labels.** `label` is a pill in `--annot` with `--annot-ink` text. It sits above the top-left corner and fades in after the stroke lands.
 
@@ -173,7 +196,16 @@ Every `record` writes `.demo-work/<storyboard>/events/<scene>.json`:
 [{"t": 5.367, "type": "click"}, {"t": 6.052, "type": "zoom"}]
 ```
 
-`t` is seconds from the start of the scene clip (lead-in included; `after` and the move time of `moveclick` are counted). Types: `click`, `type`, `key` (pressed keys with a keycap), `zoom` (`zoom` and `unzoom`), `card`, `go`. Assembly uses it to place optional click and whoosh sounds.
+`t` is seconds from the start of the scene clip (lead-in included; `after` and the move time of `moveclick` are counted). Types: `click` (`select` makes two), `type`, `key` (pressed keys with a keycap), `zoom` (`zoom` and `unzoom`), `card`, `go`. Assembly uses it to place optional click and whoosh sounds.
+
+Read off the picture itself while recording (not with `--realtime`), for the review gate:
+
+| Entry | Meaning |
+|---|---|
+| `{"t", "type": "shot", "size", "s"}` | A shot has settled. `size` is what was achieved: a medium that stayed wide says `wide`. A scene opening on a shot has one at `t` 0. |
+| `{"t", "type": "clip", "texts": [...]}` | The camera is at rest, zoomed in, and these texts are cut by the left, right or top edge. Sampled every 0.5 s; repeats are dropped. |
+| `{"t", "type": "orphan"}` | An annotation is visible without its target. |
+| `{"t", "type": "counter", "n"}` | The click counter changed. |
 
 ## Which effect when
 
@@ -182,7 +214,7 @@ Every `record` writes `.demo-work/<storyboard>/events/<scene>.json`:
 - **Box / circle** to point at something without hiding the rest; `marker` for a line of text, `circle` for a single control.
 - **Arrow** to connect cause and effect ("this filter changes that count").
 - **Highlight** for a quick blink on a control the cursor is about to use.
-- **Auto camera** for click-through flows; **manual zoom** for a held detail shot. Don't add a manual zoom on top of auto in the same moment.
+- **Shots** for framing: `medium` for the area being worked in, `close` for the result, `wide` in between. Don't mix them with `zoom` or the auto camera in one scene.
 - **Don't stack**: one pointer at a time (spotlight *or* callout *or* box). Two pointers means the viewer has to choose, which is the thing we are trying to avoid.
 - Blur every real email, phone and name a client shouldn't see, even in a prototype.
 

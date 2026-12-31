@@ -26,7 +26,8 @@ One JSON file describes the whole video. Paths inside it (media, output, auth) a
 | `chips` | Named labels for the top-left chip, e.g. `{"before": {"label": "Today", "color": "#5b6b7f"}}`. |
 | `display` | Caption replacements, applied in order: `{"three hundred and nine": "309", "Pie Cyfer": "PieCyfer"}`. |
 | `captions` | `"burn"` (default, also `true`) draws the caption pill; `"soft"` or `false` draws none on the picture; the SRT is written next to the MP4 and also muxed in as a subtitle track that viewers switch on in their player (off by default, and email or social previews never show it). For a client demo, keep `"burn"`: most people watch with the sound low or off. |
-| `camera` | `"auto"` for Screen-Studio-style auto zoom on clicks and typing, or `{"mode": "auto", "scale": 1.6, "idle_ms": 2200}`. A scene's own `camera` overrides it. See `camera.md`. |
+| `captions_at` | `"bottom"` (default) or `"top"`: over the app, captions sit on the browser bar and never cover the interface. Best when the action is low on the page (toolbars, bulk bars, chat boxes). Cards keep them at the bottom. |
+| `camera` | `"shots"` (default): the camera moves only on `shot` actions. `"auto"` (or `{"mode": "auto", "scale": 1.6, "idle_ms": 2200}`) zooms on clicks and typing by itself; `"off"`. A scene's own `camera` overrides it. See `camera.md`. |
 | `cursor_style` | `"mac"` (default), `"large"`, `"dot"`. |
 | `scale` | `2` captures real 3840×2160 frames and downsamples them with lanczos (smoother text edges). About 4× slower to record; use for the final take. Default 1. |
 | `pace` | `"calm"` (default) or `"brisk"`. Calm: sentence pauses about 0.55 s, each scene holds 1.2 s after its last click and 0.7 s after its last word, 0.6 s between scenes. Brisk: the tight social-cut timing. Changing it re-voices. |
@@ -76,10 +77,14 @@ A scene:
   "voice": "narrator",                 // optional voice for "say" / unnamed lines
   "setup": [ actions ],                // run before recording; each waits 700 ms (override with "wait": ms)
   "cues": [ [at, action-or-list], … ],
+  "continue": true,                    // optional: start from the exact end state of the previous scene
+  "shot": {"shot": "medium", "on": "css:.form"},  // optional opening framing, applied after setup (default: wide)
   "camera": "auto",                    // optional, overrides the top-level camera
   "tail": 0.8                          // seconds held after the last word
 }
 ```
+
+**Continuing a scene.** Every scene normally opens a fresh page. With `"continue": true` it picks up where the previous scene ended: app state (an open dialog included), cursor, camera, chip, tag and counter. The previous caption and annotations are cleared, then the scene's own `setup` runs, if it has one. Use it whenever two scenes are one flow, so the film never jumps back in time. It can still be recorded alone: the scenes before it are replayed first (which needs their narration, or `--draft`), so a long chain records slower. Re-record the scenes that continue from a scene you change. The first scene can't use it.
 
 ## Cues and timing
 
@@ -102,15 +107,18 @@ Each action is an object; the verb is its main key.
 | move | `{"move": "Reorder", "ms": 600}` | Glide the cursor to a target. |
 | click | `{"click": "Reorder"}` | Click ring + real click. With no target, clicks at the cursor. |
 | moveclick | `{"moveclick": "Confirm", "ms": 450}` | Move, then click when the cursor arrives. The usual way to click. |
+| select | `{"select": ["css:#status", "Shipped"], "ms": 450}` | Picks an option of a native `<select>`, by label or value, with two visible clicks: open the list, choose. The first click lands on the cue word, the second `ms` + 410 ms later. Never set a `<select>` with `js`: the viewer sees a value change by itself. |
+| shot | `{"shot": "wide"}`, `{"shot": "medium", "on": "css:.form"}`, `{"shot": "close", "on": ["has:Total", "Save"], "ms": 1100}` | Frame the app, an area, or a detail. `"cut": true` jumps. See `camera.md`. |
 | type | `{"type": ["label:Search", "Liam"], "ms": 70, "human": true}` | Types character by character (fires input events). `human` varies the rhythm. |
 | press | `{"press": "Enter"}`, `{"press": "2", "show": true}` | Key event to the focused element; shows a keycap overlay unless `"show": false`. |
-| zoom | `{"zoom": "has:Quantity", "scale": 1.6, "ms": 900}`, `{"zoom": [720, 400], "scale": 1.5}` | Eased camera zoom centred on a target or app coordinates. Stays inside the app frame. |
+| zoom | `{"zoom": "has:Quantity", "scale": 1.6, "ms": 900}`, `{"zoom": [720, 400], "scale": 1.5}` | Zoom to an exact scale. Can cut text; prefer `shot`. |
 | unzoom | `{"unzoom": true, "ms": 700}` | Back to full view. |
 | scroll | `{"scroll": 400}`, `{"scroll": "css:.list", "by": 300}` | Smooth-scroll the main scroller or the nearest scrollable parent of a target. |
 | into | `{"into": "Save and next"}` | Scroll a target into the centre. |
 | cursor | `{"cursor": [900, 300]}`, `{"cursor": false}` | Place (10 ms) or hide the cursor. Use in `setup` to start where the eye should be. |
 | chip | `{"chip": "after"}`, `{"chip": null}` | Top-left label naming what's on screen; use a `chips` key or literal text. |
 | tag | `{"tag": "≈ 240 → 80 actions"}`, `{"tag": null}` | Top-right callout for the key number of the scene. |
+| counter | `{"counter": "Clicks"}`, `{"counter": null}` | Top-right "Clicks: 0" that goes up by one on every click the film shows, so the number is always true. A `tag` replaces it. Put it last in `setup`, or setup clicks count too. |
 | card | `{"card": {…}}` | Full-frame title or diagram card (below). |
 | reveal | `{"reveal": "step:2"}`, `{"reveal": "stat:0"}`, `{"reveal": "big"}` | Fade in part of the current card. |
 | image | `{"image": "media/today.png", "fit": "width", "from": 1, "to": 1.03, "ms": 6000, "oy": 300, "ty": 280}` | Still image with a slow Ken Burns move. `fit`: `contain` (default), `width`, `height`. |
@@ -123,13 +131,13 @@ Each action is an object; the verb is its main key.
 | tilt | `{"tilt": true, "ms": 1200}`, `{"tilt": {"rx": 14, "ry": -18, "rz": 2}}`, `{"tilt": false}` | Three-quarter 3D angle on the app. Leads its cue by its `ms`. |
 | type (kinetic) | `{"type": {"layout": "stack", "words": ["5 orders.", "20 clicks."], "at": [0, 600]}}` | Large display type; `swap` replaces a word or number in place. `at` is ms after the cue fires. The list form `{"type": [target, text]}` still types into a field. |
 | pulse | `{"pulse": "has:Shipped"}` | 300 ms accent wash on an element that just changed. |
-| camera / follow | `{"camera": "auto"}`, `{"follow": true}` | Auto zoom on or off mid-scene; keep the cursor in view while zoomed. |
+| camera / follow | `{"camera": "auto"}`, `{"follow": true}` | Auto zoom on or off mid-scene (`"shots"` goes back to the default); keep the cursor in view while zoomed. |
 | spotlight, highlight, callout, blur, unblur | `{"spotlight": "css:.totals", "pad": 12}`, `{"callout": "Total", "text": "1 click", "side": "right"}`, `{"blur": "css:.email"}` | Effects that track the element. See `camera.md`. |
 | box, circle, arrow, underline, annotate | `{"box": "has:Pool", "label": "New"}`, `{"arrow": "Icons", "from": "bottom"}`, `{"annotate": null}` | Hand-drawn annotations in the accent colour. See `camera.md`. |
 
 Actions wait up to `target.retry_ms` for a target that isn't on screen yet, then act as soon as it appears; the recording clock never waits.
 
-A cue's action can be a list: `["confirm", [{"unzoom": true}, {"moveclick": "Confirm", "after": 300}]]`.
+A cue's action can be a list: `["confirm", [{"shot": "wide"}, {"moveclick": "Confirm", "after": 300}]]`.
 
 ## Targets
 
@@ -175,8 +183,8 @@ Titles accept simple HTML (`<br>`, `<b>`).
 "cues": [
   ["Select two", {"moveclick": "css:tbody tr:nth-child(1) input"}],
   ["two", {"moveclick": "css:tbody tr:nth-child(2) input", "after": 500}],
-  ["the actions appear", {"zoom": "css:[role=toolbar]", "scale": 1.5}],
-  ["Clear it", [{"unzoom": true}, {"press": "Escape", "after": 300}]]
+  ["the actions appear", {"shot": "medium", "on": "css:[role=toolbar]"}],
+  ["Clear it", [{"shot": "wide"}, {"press": "Escape", "after": 300}]]
 ]
 ```
 

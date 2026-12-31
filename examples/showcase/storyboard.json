@@ -1,16 +1,16 @@
 {
-  "title": "Acme Orders: shipping a morning's orders in one pass (ui-demo-video showcase v3)",
+  "title": "Acme Orders: shipping a morning's orders in one pass",
   "output": "out/Acme-Showcase.mp4",
   "target": {
     "file": "../acme-orders/app/index.html",
     "start": "#/old",
     "viewport": [
-      1440,
-      900
+      1104,
+      690
     ],
     "ready": "document.body.dataset.loaded === '1'",
     "frame": "browser",
-    "url_label": "app.acme.com{path}"
+    "url_label": "app.acme.com/orders"
   },
   "voices": {
     "narrator": {
@@ -58,15 +58,7 @@
   "fps": 60,
   "scale": 1,
   "sync_lead_ms": 150,
-  "camera": {
-    "mode": "auto",
-    "intensity": "subtle",
-    "base": 1,
-    "max_moves": 4,
-    "drift": false
-  },
   "transition": "cut",
-  "audio_lead": 0.3,
   "hero": "hero",
   "sfx": {
     "click": true,
@@ -127,6 +119,15 @@
         },
         {
           "chip": "before"
+        },
+        {
+          "cursor": [
+            1040,
+            300
+          ]
+        },
+        {
+          "counter": "Clicks"
         }
       ],
       "cues": [
@@ -137,55 +138,52 @@
               "moveclick": "label:Edit order 1048"
             },
             {
-              "tag": "Clicks: 1"
-            },
-            {
-              "chip": null
+              "shot": "medium",
+              "on": [
+                "has:Back to orders",
+                "Save changes",
+                "css:#old-status"
+              ],
+              "ms": 750,
+              "lead": 0,
+              "after": 150
             }
           ]
         ],
         [
           "set the status",
-          [
-            {
-              "circle": "css:#old-status"
-            },
-            {
-              "js": "(document.getElementById('app').contentDocument.getElementById('old-status').value='shipped','ok')",
-              "after": 250
-            },
-            {
-              "tag": "Clicks: 2"
-            }
-          ]
+          {
+            "select": [
+              "css:#old-status",
+              "Shipped"
+            ],
+            "lead": 900
+          }
         ],
         [
           "and save",
           [
             {
-              "annotate": null
+              "moveclick": "Save changes",
+              "lead": 510
             },
             {
-              "moveclick": "Save changes"
-            },
-            {
-              "tag": "Clicks: 3"
+              "shot": "wide",
+              "cut": true,
+              "lead": -40
             }
           ]
         ],
         [
           "back to the list",
-          [
-            {
-              "move": "label:Edit order 1047",
-              "ms": 600
-            },
-            {
-              "tag": "Clicks: 4, per order"
-            }
-          ]
+          {
+            "move": "label:Edit order 1047",
+            "ms": 700,
+            "lead": 400
+          }
         ]
-      ]
+      ],
+      "tail": 1.0
     },
     {
       "id": "turn",
@@ -194,6 +192,9 @@
       "voice": "customer",
       "say": "Can't I just ship everything that's ready in one go?",
       "setup": [
+        {
+          "counter": null
+        },
         {
           "tag": null
         },
@@ -241,7 +242,7 @@
           }
         ]
       ],
-      "tail": 0.5
+      "tail": 1.2
     },
     {
       "id": "new",
@@ -262,6 +263,9 @@
             700,
             420
           ]
+        },
+        {
+          "counter": "Clicks"
         }
       ],
       "cues": [
@@ -281,234 +285,106 @@
         ],
         [
           "press Mark shipped",
-          {
-            "moveclick": "css:#bulk .go"
-          }
-        ]
-      ],
-      "tail": 0.6
-    },
-    {
-      "id": "hero",
-      "title": "All five, at once",
-      "section": true,
-      "say": "All five go out together, each with an email to the customer.",
-      "setup": [
-        {
-          "go": "#/new"
-        },
-        {
-          "show": "app"
-        },
-        {
-          "chip": null
-        },
-        {
-          "cursor": false
-        },
-        {
-          "click": "label:Select order 1048"
-        },
-        {
-          "click": "label:Select order 1047"
-        },
-        {
-          "click": "label:Select order 1046"
-        },
-        {
-          "click": "label:Select order 1044"
-        },
-        {
-          "click": "label:Select order 1042"
-        }
-      ],
-      "cues": [
-        [
-          0.6,
-          {
-            "js": "(()=>{const d=document.getElementById('app').contentDocument;d.querySelector('#bulk .go').click();setTimeout(()=>{const b=d.querySelector('.modal .btn.primary');b&&b.click()},120);return 'ok'})()",
-            "lead": 0
-          }
-        ],
-        [
-          "to the customer",
           [
             {
-              "highlight": "css:#toast",
-              "ms": 2200,
-              "after": 300
+              "moveclick": "css:#bulk .go"
+            },
+            {
+              "shot": "medium",
+              "on": "css:.modal",
+              "ms": 800,
+              "lead": 0,
+              "after": 100
             }
           ]
         ]
       ],
-      "tail": 1.5
+      "tail": 1.2
+    },
+    {
+      "id": "hero",
+      "title": "All five, at once",
+      "continue": true,
+      "say": "All five go out together, each with an email to the customer.",
+      "cues": [
+        [
+          0.0,
+          [
+            {
+              "moveclick": "css:.modal .btn.primary",
+              "lead": 0
+            },
+            {
+              "shot": "wide",
+              "cut": true,
+              "lead": -515
+            }
+          ]
+        ]
+      ],
+      "tail": 0.8
+    },
+    {
+      "id": "m3",
+      "title": "And an undo",
+      "continue": true,
+      "say": "And there's an undo.",
+      "cues": [
+        [
+          "undo",
+          {
+            "moveclick": "has:Undo"
+          }
+        ]
+      ],
+      "tail": 0.9,
+      "setup": [
+        {
+          "counter": null
+        }
+      ]
     },
     {
       "id": "m1",
       "title": "Only when needed",
       "say": "The actions show up only when something's selected.",
-      "setup": [
-        {
-          "go": "#/new"
-        },
-        {
-          "show": "app"
-        },
-        {
-          "chip": "after"
-        },
-        {
-          "cursor": [
-            600,
-            380
-          ]
-        }
-      ],
       "cues": [
         [
           "show up",
-          [
-            {
-              "moveclick": "label:Select order 1046"
-            },
-            {
-              "highlight": "css:#bulk",
-              "ms": 1800,
-              "after": 500
-            }
-          ]
+          {
+            "moveclick": "label:Select order 1046",
+            "ms": 450
+          }
+        ],
+        [
+          "when something",
+          {
+            "highlight": "css:#bulk",
+            "ms": 1500,
+            "lead": 0
+          }
+        ],
+        [
+          3.3,
+          {
+            "moveclick": "label:Clear selection",
+            "lead": 0
+          }
         ]
-      ]
+      ],
+      "tail": 1.7,
+      "continue": true
     },
     {
       "id": "m2",
       "title": "Beside the list",
+      "continue": true,
       "say": "Click an order, and it opens beside the list.",
-      "setup": [
-        {
-          "go": "#/new"
-        },
-        {
-          "show": "app"
-        },
-        {
-          "cursor": [
-            900,
-            420
-          ]
-        }
-      ],
       "cues": [
         [
           "Click an order",
           {
             "moveclick": "css:tbody tr:nth-child(3) td:nth-child(3)"
-          }
-        ]
-      ],
-      "camera": "off"
-    },
-    {
-      "id": "m3",
-      "title": "And an undo",
-      "say": "And there's an undo.",
-      "setup": [
-        {
-          "go": "#/new"
-        },
-        {
-          "show": "app"
-        },
-        {
-          "cursor": false
-        },
-        {
-          "click": "label:Select order 1048"
-        },
-        {
-          "click": "label:Select order 1047"
-        }
-      ],
-      "cues": [
-        [
-          0.0,
-          {
-            "js": "(()=>{const d=document.getElementById('app').contentDocument;d.querySelector('#bulk .go').click();setTimeout(()=>{const b=d.querySelector('.modal .btn.primary');b&&b.click()},120);return 'ok'})()",
-            "lead": 0
-          }
-        ],
-        [
-          "undo",
-          [
-            {
-              "highlight": "has:Undo",
-              "ms": 1800
-            }
-          ]
-        ]
-      ]
-    },
-    {
-      "id": "link",
-      "title": "Real controls",
-      "camera": "off",
-      "say": "Each step is a real control on the screen.",
-      "setup": [
-        {
-          "go": "#/new"
-        },
-        {
-          "show": "app"
-        },
-        {
-          "click": "label:Select order 1048"
-        },
-        {
-          "click": "label:Select order 1047"
-        },
-        {
-          "diagram": {
-            "layout": "track",
-            "direction": "TB",
-            "nodes": [
-              {
-                "id": "select",
-                "label": "Select orders",
-                "icon": "check-square"
-              },
-              {
-                "id": "ship",
-                "label": "Mark shipped",
-                "icon": "truck"
-              },
-              {
-                "id": "notify",
-                "label": "Customers notified",
-                "icon": "mail-check"
-              }
-            ]
-          },
-          "mode": "static",
-          "split": true
-        }
-      ],
-      "cues": [
-        [
-          "Each step",
-          {
-            "dlink": [
-              "select",
-              "label:Select order 1048"
-            ]
-          }
-        ],
-        [
-          "real control",
-          {
-            "dlink": [
-              "ship",
-              "css:#bulk .go"
-            ]
           }
         ]
       ],
@@ -518,9 +394,11 @@
       "id": "payoff",
       "title": "The result",
       "section": true,
-      "transition": "dip",
       "say": "Twenty clicks, now four. [pause 0.4] One screen in place of two. [pause 0.6] If that's how your team works, say yes, and it goes into the next release.",
       "setup": [
+        {
+          "counter": null
+        },
         {
           "chip": null
         },
@@ -571,5 +449,14 @@
       ],
       "tail": 1.2
     }
-  ]
+  ],
+  "music": {
+    "file": "media/first-snow.mp3",
+    "lufs": -26,
+    "duck_db": 4
+  },
+  "qc": {
+    "side_mid_db": 24
+  },
+  "captions_at": "top"
 }

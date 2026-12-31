@@ -38,6 +38,8 @@ def load(path):
     ids = [s["id"] for s in cfg["scenes"]]
     if len(ids) != len(set(ids)):
         raise SystemExit("Scene ids must be unique")
+    if cfg["scenes"] and cfg["scenes"][0].get("continue"):
+        raise SystemExit(f"Scene {ids[0]}: \"continue\" picks up where the previous scene ended, and this is the first scene")
     bad = [i for i in ids if not isinstance(i, str) or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}", i)]
     if bad:
         raise SystemExit(f"Scene ids may use letters, digits, - and _ only: {bad}")
@@ -52,6 +54,15 @@ def load(path):
 
 def scene(cfg, sid):
     return next(s for s in cfg["scenes"] if s["id"] == sid)
+
+
+def chain(cfg, sid):
+    """[scene ids] to play in one page to reach sid: itself, after every scene it continues from."""
+    ids = [s["id"] for s in cfg["scenes"]]
+    i = j = ids.index(sid)
+    while cfg["scenes"][i].get("continue"):
+        i -= 1
+    return ids[i:j + 1]
 
 
 def pick(cfg, ids):
@@ -78,7 +89,7 @@ def stage_html(cfg, start):
     conf = {"viewport": t.get("viewport", [1440, 900]), "start": start, "ready": t.get("ready"), "navigate": t.get("navigate"),
             "hide": t.get("hide", []), "theme": cfg.get("theme", {}),
             "frame": t.get("frame", "window"), "frame_theme": t.get("frame_theme", "light"), "url_label": t.get("url_label"), "url_show_query": bool(t.get("url_show_query")),
-            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "min_dwell_ms": cfg.get("min_dwell_ms", 1200), "captions": cfg.get("captions", True),
+            "retry_ms": t.get("retry_ms", 1500), "cursor_style": cfg.get("cursor_style", "mac"), "cursor_blur": cfg.get("cursor_blur", True), "min_dwell_ms": cfg.get("min_dwell_ms", 1200), "captions": cfg.get("captions", True), "captions_at": cfg.get("captions_at", "bottom"),
             "drift": (cfg.get("camera") or {}).get("drift") if isinstance(cfg.get("camera"), dict) else None}
     html = open(os.path.join(HERE, "stage.html"), encoding="utf-8").read()
     html = re.sub(r"/\*DEMO_CONFIG\*/.*?/\*END\*/", lambda m: json.dumps(conf), html, flags=re.S)
@@ -227,25 +238,46 @@ def nowait(s):
 
 
 def camera_js(cfg, sc):
-    """Scene "camera" overrides top-level "camera": "auto" | "off" | {"mode": "auto", "scale": 1.5, "idle_ms": 1800}."""
-    c = sc.get("camera", cfg.get("camera"))
+    """Scene "camera" overrides top-level "camera": "shots" (default) | "auto" | "off" | {"mode": "auto", "scale": 1.5, "idle_ms": 1800}."""
+    c = sc.get("camera", None if sc.get("continue") else cfg.get("camera"))  # a continued scene keeps the camera it inherits
     if not c:
         return None
     c = c if isinstance(c, dict) else {"mode": c}
     return f"D.camera({json.dumps(c.get('mode', 'auto'))},{json.dumps({k: v for k, v in c.items() if k != 'mode'})})"
 
 
-def run_setup(pg, cfg, sc, report):
+def run_setup(pg, cfg, sc, report, ev=None, wait=None):
+    """Setup actions, then the opening shot. ev runs JS and returns its result, wait lets page time pass: real time unless
+    the page's clock is already being stepped (a "continue" scene), see Stepper."""
+    ev, wait = ev or pg.evaluate, wait or pg.wait_for_timeout
+    if sc.get("continue"):
+        ev("D.wipe()")
     cj = camera_js(cfg, sc)
     if cj:
-        pg.evaluate(cj)
+        ev(cj)
     for a in sc.get("setup", []):
-        r = pg.evaluate(js_for(a, cfg))
+        r = ev(js_for(a, cfg))
         if isinstance(a, dict) and "go" in a:
             settle(pg)
-        pg.wait_for_timeout(a.get("wait", 700) if isinstance(a, dict) else 700)
+        wait(a.get("wait", 700) if isinstance(a, dict) else 700)
         if r and str(r).startswith(("nf", "err")):
             report(r)
+    if sc.get("shot"):
+        r = str(ev(js_for({**sc["shot"], "cut": True}, cfg)))
+        if r.startswith(("nf", "err", "ok:")):
+            report(r)
+
+
+def run_cues(pg, cfg, sc, report):
+    """Every cue in order, in real time, waiting for each to finish: check, and the scenes a --realtime "continue" replays."""
+    for at, act in sc.get("cues", []):
+        for a in act if isinstance(act, list) else [act]:
+            r = pg.evaluate(js_for(a, cfg))
+            if isinstance(a, dict) and "go" in a:
+                settle(pg)
+            pg.wait_for_timeout(max(900, a.get("ms", TRAVEL["shot"]) if "shot" in a else 0) + (a.get("after", 0) or 0) if isinstance(a, dict) else 900)
+            if r and str(r).startswith(("nf", "err", "ok:")):
+                report(at, r)
 
 
 def settle(pg, ms=5000):
@@ -257,7 +289,7 @@ def settle(pg, ms=5000):
             pass
 
 
-EVENT_TYPES = {"click": "click", "moveclick": "click", "type": "type", "press": "key", "zoom": "zoom", "unzoom": "zoom", "card": "card", "go": "go"}
+EVENT_TYPES = {"click": "click", "moveclick": "click", "select": "click", "type": "type", "press": "key", "zoom": "zoom", "unzoom": "zoom", "card": "card", "go": "go"}
 
 
 def event_type(a):
@@ -268,15 +300,26 @@ def event_type(a):
 
 
 # ---------- timing, cues and captions ----------
-TRAVEL = {"lift": 550, "tilt": 1200}  # v3 stage verbs that move before their result reads (ms, default durations)
+TRAVEL = {"lift": 550, "tilt": 1200, "shot": 1100}  # v3 stage verbs that move before their result reads (ms, default durations)
 # pulse and kinetic type read on their first frame, so they get only sync_lead_ms.
+
+
+SELECT_OPEN = 350  # how long select.js holds the open list before the cursor sets off for the option
+
+
+def click_offsets(a):
+    """Seconds from firing an action to each click it makes."""
+    ms = a.get("ms", 450)
+    if "moveclick" in a:  # clicks when the cursor arrives
+        return [(ms + 60) / 1000]
+    return [(ms + 60) / 1000, (2 * ms + 120 + SELECT_OPEN) / 1000] if "select" in a else [0]
 
 
 def action_lead(a, cfg):
     """Seconds to fire an action before its cue word, so its visible result lands with the word.
 
     "lead": ms on the action overrides; otherwise motion that has to travel first starts early by its travel time
-    (moveclick: move + 60 ms to the click, move: the move, zoom/unzoom: the ease), plus the global
+    (moveclick, select: move + 60 ms to the (first) click, move: the move, zoom/unzoom/shot: the ease), plus the global
     "sync_lead_ms" (default 150) so the picture leads the word slightly. Captions never lead."""
     g = cfg.get("sync_lead_ms", 150)
     if isinstance(a, list):
@@ -284,9 +327,17 @@ def action_lead(a, cfg):
     if a.get("lead") is not None:
         return a["lead"] / 1000
     verb = next((k for k in a if k not in ("after", "lead", "wait", "sting")), None)
-    travel = (a.get("ms", 450) + 60 if "moveclick" in a else a.get("ms", 600) if "move" in a
+    travel = (a.get("ms", 450) + 60 if "moveclick" in a or "select" in a else 0 if verb == "shot" and a.get("cut") else a.get("ms", 600) if "move" in a
               else a.get("ms", 900) if ("zoom" in a or "unzoom" in a) else a.get("ms", TRAVEL[verb]) if verb in TRAVEL else 0)
     return (travel + g) / 1000
+
+
+def crowded(acts):
+    """acts: [(fire s, action)]. One cursor can't do two things at once: a move or click that starts before the previous
+    one has landed steals the cursor, and the first click then happens with nobody there. Returns [(fire, busy until)]."""
+    spans = sorted((t, t + (max(click_offsets(a)) if "moveclick" in a or "select" in a else a.get("ms", 600) / 1000 if "move" in a else 0))
+                   for t, a in acts if isinstance(a, dict) and any(k in a for k in ("move", "moveclick", "click", "select")))
+    return [(b[0], a[1]) for a, b in zip(spans, spans[1:]) if b[0] < a[1] - 0.02]
 
 
 def timings(cfg, sid, draft=False):
@@ -359,22 +410,22 @@ def cmd_check(cfg, ids):
             pg.on("console", lambda m: m.text.startswith("DEMO") and warns.append(m.text))
             pg.on("worker", lambda w: unstepped.add("a web worker"))
             pg.on("websocket", lambda w: unstepped.add("a WebSocket"))
-            bad = []
-            run_setup(pg, cfg, sc, bad.append)
-            for r in bad:
-                print(f"  {sid} setup  {r}"); problems += 1
-            for at, act in sc.get("cues", []):
+            for at, _ in sc.get("cues", []):
                 try:
                     cue_time(text, list(range(len(text))), at, sid)
                 except SystemExit as e:
                     print("  " + str(e)); problems += 1
-                for a in act if isinstance(act, list) else [act]:
-                    r = pg.evaluate(js_for(a, cfg))
-                    if isinstance(a, dict) and "go" in a:
-                        settle(pg)
-                    pg.wait_for_timeout(900 + (a.get("after", 0) if isinstance(a, dict) else 0))
-                    if r and str(r).startswith(("nf", "err")):
-                        print(f"  {sid} cue {at!r}: {r}"); problems += 1
+            bad = []
+            for s in chain(cfg, sid):  # "continue": play the scenes before it first; their own check reports their problems
+                warns.clear(); bad.clear()
+                run_setup(pg, cfg, scene(cfg, s), lambda r: bad.append(("setup", r)))
+                run_cues(pg, cfg, scene(cfg, s), lambda at, r: bad.append((f"cue {at!r}:", r)))
+                if s != sid and s not in ids:
+                    problems += sum(not r.startswith("ok:") for _, r in bad)
+                    for where, r in bad:
+                        print(f"  {s} (before {sid}) {where} {r}")
+            for where, r in bad:  # ok: something the author should know, not a fault
+                print(f"  {sid} {where} {r}"); problems += not r.startswith("ok:")
             for w in warns:
                 print(f"  {sid} delayed action: {w}"); problems += 1
             pg.wait_for_timeout(600); pg.screenshot(path=os.path.join(out, sid + ".png"))
@@ -406,15 +457,15 @@ def scene_plan(cfg, sid, draft, stepped):
     text, st, en = timings(cfg, sid, draft)
     caps = captions(cfg, text, st, en)
     total = LEAD + en[-1] + sc.get("tail", TAIL)
-    sched, events = [], []
+    sched, events, acts = [], [], []
     for at, act in sc.get("cues", []):
         for a in act if isinstance(act, list) else [act]:
             t_ = max(0.0, LEAD + cue_time(text, st, at, sid) - action_lead(a, cfg))
             sched.append((t_, nowait(js_for(a, cfg))))
             ev = event_type(a)
             after = ((a.get("after", 0) or 0) if isinstance(a, dict) else 0) / 1000
-            if ev:  # moveclick clicks when the cursor arrives
-                extra = (a.get("ms", 450) + 60) / 1000 if isinstance(a, dict) and "moveclick" in a else 0
+            acts.append((t_ + after, a))
+            for extra in click_offsets(a) if ev else []:
                 e = {"t": round(t_ + after + extra, 3), "type": ev}
                 if ev in ("click", "key", "type"):
                     e["_probe"] = PROBE_X  # cursor x at that frame (stepped path), for panned SFX
@@ -426,6 +477,11 @@ def scene_plan(cfg, sid, draft, stepped):
                 q = next((a[k] for k in ("zoom", "lift", "spotlight") if isinstance(a.get(k), str)), None)
                 if q:
                     events.append({"t": land, "type": "focus", "_probe": PROBE_RECT % json.dumps(q)})
+    for t, until in crowded(acts):
+        msg = f"{sid}: a cursor action starts at {t:.2f}s but the previous one only lands at {until:.2f}s. Give it a later cue, or a shorter \"ms\""
+        if not draft:
+            raise SystemExit(msg)
+        print("  CROWDED", msg)  # draft timing is a guess: warn only
     if cfg.get("captions", True) and cfg.get("captions") != "soft":  # soft: SRT and the muxed track only, no pill
         sched += [(LEAD + a, f"D.cap({json.dumps(t)})") for a, b_, t in caps] + [(LEAD + b_, "D.cap('')") for a, b_, t in caps]
     if not stepped:  # real time: a call shows up on screen ~PAINT s after it is made. Stepped: same frame, by construction
@@ -468,18 +524,75 @@ def cmd_record(cfg, ids, draft=False, realtime=False, lossless=False):
                 record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events)
             for e in events:
                 e.pop("_probe", None)
+            events.sort(key=lambda e: e["t"])
             json.dump([e for e in events if e["type"] != "focus" or "rect" in e], open(os.path.join(edir, sid + ".json"), "w"), indent=0)
             check_seg(outp, sid, cfg["fps"])
             print(sid, f"{total:.1f}s", "(draft)" if draft else "", f"rendered in {time.time() - t_wall:.0f}s", "->", outp, flush=True)
 
 
-def record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events=()):
+class Stepper:
+    """Moves an armed page's clock one frame at a time, holding it while the app loads."""
+    def __init__(self, pg, fps):
+        self.pg, self.dt, self.held = pg, 1000 / fps, 0.0
+
+    def step(self):
+        h0, infl = time.time(), self.pg.demo_inflight  # a `go`, a fetch: the video never shows it waiting
+        while any(time.time() - s0 < HOLD_S for s0 in list(infl.values())) and time.time() - h0 < HOLD_S:
+            self.pg.wait_for_timeout(10)
+        self.held += time.time() - h0
+        self.pg.evaluate(f"__vt.advance({self.dt})")
+
+    def wait(self, ms):
+        for _ in range(round(ms / self.dt)):
+            self.step()
+
+    def ev(self, js):
+        """Evaluate JS whose promise only resolves as the stepped clock moves (waiting for it outright would hang)."""
+        self.pg.evaluate("(()=>{window.__r=null;Promise.resolve(%s).then(r=>window.__r=String(r),e=>window.__r='err:'+e)})()" % js)
+        for _ in range(round(10000 / self.dt)):
+            r = self.pg.evaluate("window.__r")
+            if r is not None:
+                return r
+            self.step()
+        return "err:no answer within 10 s"
+
+    def fire(self, sched, t, k):
+        """Run every scheduled call due by t; returns the index of the next one."""
+        k0 = k
+        while k < len(sched) and sched[k][0] <= t + 1e-9:
+            r = self.pg.evaluate(sched[k][1])
+            if r and str(r).startswith(("nf", "err")):
+                print(f"  STEP {sched[k][0]:.2f}s {r}")
+            k += 1
+        if k > k0:
+            self.pg.evaluate("__vt.hold()")  # animations the cues started sit at their t=0 in this frame
+        return k
+
+
+def open_scene(pg, cfg, sid, draft, stepper):
+    """Bring an armed page to sid's first frame. Scenes sid continues from are played for real, only not captured, so their
+    end state (open dialogs, running timers, cursor, camera) is exactly the one their own recording ends on."""
+    ids = chain(cfg, sid)
+    for s in ids:
+        report = lambda r, s=s: print("  SETUP", r if s == sid else f"({s}) {r}")
+        if s == ids[0]:
+            run_setup(pg, cfg, scene(cfg, s), report)
+            pg.wait_for_timeout(800); pg.evaluate("__vt.arm()")
+        else:
+            run_setup(pg, cfg, scene(cfg, s), report, stepper.ev, stepper.wait)
+        if s != sid:
+            total, sched, _ = scene_plan(cfg, s, draft, True)
+            k = 0
+            for i in range(max(1, round(total * cfg["fps"]))):
+                k = stepper.fire(sched, i / cfg["fps"], k); pg.evaluate("D.sample(false)"); stepper.step()
+
+
+def record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events):
     fps = cfg["fps"]; n = max(1, round(total * fps)); total = n / fps  # whole frames; audio is cut to the same length
     two = cfg.get("scale", 1) == 2
     b, pg = open_stage(p, cfg, stepped=True)
     pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
-    run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
-    pg.wait_for_timeout(800)
+    stepper = Stepper(pg, fps); open_scene(pg, cfg, sid, draft, stepper)
     cdp = pg.context.new_cdp_session(pg)
     shot = {"format": "png"} if lossless else {"format": "jpeg", "quality": 92, "optimizeForSpeed": True}
     shot["captureBeyondViewport"] = False
@@ -491,20 +604,23 @@ def record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events=
                            "-c:v", "png" if lossless else "mjpeg", "-i", "-", *aud, "-filter_complex", flt,
                            "-map", "[v]", "-map", "[a]", *SEG_V, *SEG_A, "-r", f"{fps:g}", "-t", f"{total:.6f}", outp],
                           stdin=subprocess.PIPE)
-    infl, dt, k, held = pg.demo_inflight, 1000 / fps, 0, 0.0
+    k, stepper.held, texts = 0, 0.0, []
     t_loop = time.time()
     try:
-        pg.evaluate("__vt.arm()")
+        t0 = pg.evaluate("D.sample(false),__vt.now"); opening = pg.evaluate("D.framing()")
+        events.append({"t": 0.0, "type": "watch"})  # the picture was sampled: no clip or orphan event means clean
+        if opening:
+            events.append({"t": 0.0, **opening})
         for i in range(n):
             t = i / fps
-            fired = False
-            while k < len(sched) and sched[k][0] <= t + 1e-9:
-                r = pg.evaluate(sched[k][1]); fired = True
-                if r and str(r).startswith(("nf", "err")):
-                    print(f"  STEP {sched[k][0]:.2f}s {r}")
-                k += 1
-            if fired:
-                pg.evaluate("__vt.hold()")  # animations the cues started sit at their t=0 in this frame
+            k = stepper.fire(sched, t, k)
+            for e in pg.evaluate(f"D.sample({json.dumps(i % max(1, round(fps / 2)) == 0)})"):
+                e = {"t": round((e.pop("at") - t0) / 1000 if "at" in e else t, 3), **e}
+                if e["type"] == "clip":
+                    if e["texts"] == texts:
+                        continue
+                    texts = e["texts"]  # an empty list says everything is whole again
+                events.append(e)
             for e in events:
                 if e.get("_probe") and e["t"] <= t + 1e-9:
                     try:
@@ -512,17 +628,13 @@ def record_stepped(p, cfg, sc, sid, total, sched, draft, outp, lossless, events=
                     except Exception:  # a stage without the helpers: the event just has no position
                         pass
             ff.stdin.write(base64.b64decode(cdp.send("Page.captureScreenshot", shot)["data"]))
-            h0 = time.time()  # hold the clock while the app loads (a `go`, a fetch): the video never shows it waiting
-            while any(time.time() - s0 < HOLD_S for s0 in list(infl.values())) and time.time() - h0 < HOLD_S:
-                pg.wait_for_timeout(10)
-            held += time.time() - h0
-            pg.evaluate(f"__vt.advance({dt})")
+            stepper.step()
     finally:
         ff.stdin.close(); rc = ff.wait(); b.close()
     if rc:
         raise SystemExit(f"{sid}: ffmpeg failed ({rc})")
-    if held > 0.5:
-        print(f"  {sid}: held the clock {held:.1f}s for network requests")
+    if stepper.held > 0.5:
+        print(f"  {sid}: held the clock {stepper.held:.1f}s for network requests")
     loop = time.time() - t_loop
     LOOP_STATS[sid] = (loop, total)
     print(f"  {sid}: {n} frames in {loop:.1f}s, {loop / total:.2f}x real time")
@@ -534,7 +646,10 @@ def record_realtime(p, cfg, sc, sid, total, sched, draft, outp, lossless):
     shutil.rmtree(fdir, ignore_errors=True); os.makedirs(fdir)
     b, pg = open_stage(p, cfg)
     pg.on("console", lambda m: m.text.startswith("DEMO") and print("  LATE", m.text))
-    run_setup(pg, cfg, sc, lambda r: print("  SETUP", r))
+    for s in chain(cfg, sid):  # ponytail: predecessors replay action by action, not on their recorded timing; the stepped path is exact
+        run_setup(pg, cfg, scene(cfg, s), lambda r: print("  SETUP", r))
+        if s != sid:
+            run_cues(pg, cfg, scene(cfg, s), lambda at, r: print(f"  STEP ({s}) {at!r} {r}"))
     pg.wait_for_timeout(800)
     frames, cdp = [], pg.context.new_cdp_session(pg)
 

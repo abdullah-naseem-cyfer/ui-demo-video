@@ -65,11 +65,11 @@ function renderNew() {
   const rows = ORDERS.filter(o => filter === 'all' || o.status === filter);
   const f = (k, l) => `<button class="filter ${filter === k ? 'on' : ''}" role="tab" onclick="setFilter('${k}')">${l}<b>${counts[k] || 0}</b></button>`;
   $('#main').innerHTML = `
-    <div class="head"><div><h1>Orders</h1><p>${counts.ready || 0} orders waiting to ship today</p></div><button class="btn primary">New order</button></div>
-    <div class="toolbar"><input class="search" placeholder="Search orders, customers, companies">
+    <div class="head"><div><h1>Orders</h1><p>${counts.ready || 0} waiting to ship today</p></div><button class="btn primary">New order</button></div>
+    <div class="toolbar"><input class="search" placeholder="Search orders or customers">
       <div class="filters" role="tablist">${f('all', 'All')}${f('ready', 'Ready to ship')}${f('unpaid', 'Unpaid')}${f('shipped', 'Shipped')}</div></div>
     <div class="card"><table>
-      <thead><tr><th style="width:44px"><input type="checkbox" class="cb" aria-label="Select all" onclick="selectAll(this.checked)"></th>
+      <thead><tr><th style="width:44px"><input type="checkbox" class="cb" aria-label="Select all" ${rows.length && rows.every(o => selected.has(o.id)) ? 'checked' : ''} onclick="selectAll(this.checked)"></th>
         <th>Order</th><th>Customer</th><th>Date</th><th style="text-align:right">Total</th><th>Status</th></tr></thead>
       <tbody>${rows.map((o, i) => `<tr data-id="${o.id}" class="${selected.has(o.id) ? 'sel' : ''}" onclick="openPanel(${o.id})">
         <td onclick="event.stopPropagation()"><input type="checkbox" class="cb" aria-label="Select order ${o.id}" ${selected.has(o.id) ? 'checked' : ''} onchange="toggle(${o.id},this.checked)"></td>
@@ -103,11 +103,17 @@ function askShip() {
 }
 function closeModal() { $('#modal-wrap').classList.remove('on'); }
 
+let shippedIds = [];
 function ship() {
-  const n = selected.size;
+  const n = selected.size; shippedIds = [...selected];
   ORDERS.forEach(o => selected.has(o.id) && (o.status = 'shipped'));
   closeModal(); selected.clear(); filter = 'all'; renderNew(); renderBulk();
   toast(`${n} orders marked shipped. Customers notified.`, true);
+}
+
+function undoShip() {
+  ORDERS.forEach(o => shippedIds.includes(o.id) && (o.status = 'ready'));
+  renderNew(); toast(`${shippedIds.length} orders back to Ready to ship.`);
 }
 
 function openPanel(id) {
@@ -126,8 +132,8 @@ function closePanel() { const p = $('#panel'); p.classList.remove('on'); p.setAt
 let toastTimer;
 function toast(msg, undo) {
   const t = $('#toast');
-  t.innerHTML = `<span>${msg}</span>${undo ? '<button>Undo</button>' : ''}`;
-  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), 6500);
+  t.innerHTML = `<span>${msg}</span>${undo ? '<button onclick="undoShip()">Undo</button>' : ''}`;
+  t.classList.add('on'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove("on"), undo ? 6500 : 2500);
 }
 
 addEventListener('hashchange', route);

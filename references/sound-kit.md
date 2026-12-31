@@ -1,7 +1,7 @@
 # Sound kit: recorded effects and stings
 
 Read this when you plan the sound of a film (Phase 3) and when you write cues that should make a sound. The craft
-rules (where sounds go, what never to do) are in `production-craft.md` §5. This file covers the bundled files: what
+rules (where sounds go, what never to do) are in `craft.md`, "Sound". This file covers the bundled files: what
 each one is for, how loud it is, how to ask for one, and the licences.
 
 There is no music bed by default, and by default the only effects are soft UI clicks (`sfx.click`). Transition

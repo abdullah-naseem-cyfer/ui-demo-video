@@ -6,7 +6,7 @@
 
 <img src="docs/media/demo.gif" alt="Demo: filter to Ready to ship, select all five, mark shipped, confirm, and all five ship at once" width="760">
 
-<sub>From <code>examples/showcase</code>: an 83-second film with two voices, auto camera, annotations, icon diagrams, transitions, music, a vertical cut and 3D end credits, made from one storyboard file.</sub>
+<sub>From <code>examples/showcase</code>: a one-minute film with two voices, planned shots, an honest click counter, a diagram, music, a vertical cut and 3D end credits, made from one storyboard file.</sub>
 
 </div>
 
@@ -29,7 +29,7 @@ Because every video is a storyboard file, a demo can be re-recorded in minutes w
 |---|---|
 | **Real UI, not screenshots** | Clicks, typing, scrolling and navigation run in Chromium against a local build, a dev server or a staging site (logins supported), captured frame by frame. |
 | **Voice that drives the timing** | Actions are cued to words ("when the voice says *Mark shipped*, click it"), so edits and voice changes never break sync. Providers: OpenRouter (default), ElevenLabs, Deepgram, OpenAI. Several voices and accents per video, a pronunciation map and `[pause]` markers. |
-| **Camera and cursor** | Screen-Studio-style auto zoom, eased cursor with a hand over clickable elements, click ripples, keycaps, 2× rendering for crisp text, 30 or 60 fps. |
+| **Camera and cursor** | Planned wide, medium and close shots that never slice text (auto zoom is optional), eased cursor with a hand over clickable elements, click ripples, keycaps, 2× rendering for crisp text, 30 or 60 fps. |
 | **Device frames** | Browser (with a live address bar), macOS window, phone, or full-bleed. |
 | **Pointing at things** | Spotlight, highlight, callout bubble, hand-drawn circle, box, arrow, underline, privacy blur (also from the very first frame). |
 | **Slides between screens** | Title, section, before/after compare, stats that count up, checklist, agenda, timeline, quote and big-number cards. Lower thirds. |
@@ -165,12 +165,12 @@ The app runs inside a 1920×1080 stage page that adds the frame, cursor, camera,
 | [`SKILL.md`](SKILL.md) | The workflow the agent follows, with its quality gates |
 | [`references/storytelling.md`](references/storytelling.md), [`script-writing.md`](references/script-writing.md) | Narrative frameworks per demo type; narration rules |
 | [`references/storyboard.md`](references/storyboard.md) | Storyboard format, actions, targets, timing |
-| [`references/camera.md`](references/camera.md) | Frames, auto camera, cursor, effects, annotations |
+| [`references/camera.md`](references/camera.md) | Shots, frames, cursor, effects, annotations |
 | [`references/themes.md`](references/themes.md), [`design-system.md`](references/design-system.md) | Presets, cards, brand, type and colour rules |
 | [`references/diagrams.md`](references/diagrams.md) | Animated diagrams and linking them to the UI |
 | [`references/assembly.md`](references/assembly.md) | Transitions, intro and outro, music, sound, formats |
 | [`references/voices.md`](references/voices.md) | Providers, voices and accents, languages, pronunciation |
-| [`references/polish.md`](references/polish.md), [`visual-language.md`](references/visual-language.md) | Review checklist and motion grammar |
+| [`references/craft.md`](references/craft.md) | Shots, continuity, pacing, motion, sound, and the review checklist |
 | [`docs/competitive-research.md`](docs/competitive-research.md) | How other demo tools compare, and the backlog |
 
 ## Costs and privacy
