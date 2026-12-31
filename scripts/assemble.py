@@ -232,8 +232,9 @@ def layout(cfg, clips, sp, events, grid=None):
         if c["src"].get("continue"):
             c["section"] = False
         r = sp.get(c["sid"])
-        ev = [e["t"] for e in events.get(c["sid"], []) if e.get("type") in ("click", "key", "type")]
-        c["last_ev"] = max(ev) if ev else 0.0
+        acts = [e for e in events.get(c["sid"], []) if e.get("type") in ("click", "key", "type", "sign")]
+        ev = [e["t"] for e in acts]
+        c["last_ev"] = max((e["t"] + (float(e["dur"]) if e["type"] == "sign" else 0.0) for e in acts), default=0.0)
         if c["src"].get("continue"):
             pass
         elif r and j:
@@ -312,7 +313,7 @@ def manifest(cfg):
     return out
 
 
-SILENT = {"watch", "stray", "counter", "shot", "clip", "orphan", "focus"}  # evidence for review.py, not sounds
+SILENT = {"watch", "sign", "stray", "counter", "shot", "clip", "orphan", "focus"}  # evidence for review.py, not sounds
 
 
 def sound_events(cfg, clips, events):

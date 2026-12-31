@@ -45,7 +45,9 @@ body{perspective:1600px;perspective-origin:50% 45%}
 .pointer .arrow{opacity:0}.pointer .hand{opacity:1}
 .ci .dot{position:absolute;left:-10px;top:-11px;width:30px;height:30px;border-radius:50%;background:rgba(17,24,39,.32);border:2.5px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none;transition:transform .16s cubic-bezier(.16,1,.3,1)}
 .st-large svg{transform:scale(1.5)}
-.st-dot svg{display:none}.st-dot .dot{display:block}
+.st-dot svg,.st-touch svg{display:none}.st-dot .dot,.st-touch .dot{display:block}
+.st-touch .dot{left:-20px;top:-20px;width:48px;height:48px;background:radial-gradient(circle,rgba(30,34,44,.30) 0 45%,rgba(30,34,44,.20) 100%);border:2px solid rgba(255,255,255,.85);box-shadow:0 0 0 1px rgba(17,24,39,.18),0 3px 12px rgba(0,0,0,.28)}  /* a fingertip */
+#cursor.st-touch.press .dot{transform:scale(.72);background:rgba(30,34,44,.46)}
 #cursor.press svg{transform:scale(.9);transition-duration:.08s}#cursor.st-large.press svg{transform:scale(1.35)}#cursor.press .dot{transform:scale(.82)}
 #ring{position:absolute;z-index:9;left:0;top:0;width:0;height:0;pointer-events:none}
 #ring i{position:absolute;left:-24px;top:-24px;width:48px;height:48px;border-radius:50%;opacity:0}
@@ -69,6 +71,11 @@ body{perspective:1600px;perspective-origin:50% 45%}
 #bar .url{flex:1;height:28px;border-radius:14px;background:var(--pill);color:var(--ink);display:flex;align-items:center;gap:8px;padding:0 14px;white-space:nowrap;overflow:hidden}
 #bar .url svg{flex:none}#bar .url span{overflow:hidden;text-overflow:ellipsis}
 #bar.mac .title{flex:1;text-align:center;color:var(--soft);font-weight:600;margin-right:76px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#bar.phone{font:600 16px/1 system-ui,-apple-system,"Segoe UI",sans-serif;border-radius:3em 3em 0 0;overflow:hidden;color:#111}  /* 1em = 16 app px */
+#bar.phone>*{position:absolute}
+#bar.phone .t{left:2.3em;top:1.2em;letter-spacing:-.01em}
+#bar.phone .isl{left:50%;top:.72em;width:7.2em;height:2.05em;margin-left:-3.6em;border-radius:2em;background:#000}
+#bar.phone svg{right:1.9em;top:1.2em;height:.86em;width:4.6em}
 #bar.mac .row{height:36px;background:var(--b1);border-bottom:1px solid rgba(0,0,0,.08)}
 #key{position:absolute;z-index:11;right:60px;bottom:60px;min-width:64px;height:64px;padding:0 18px;border-radius:12px;background:#fff;color:#0a2540;font:600 30px/64px var(--font),sans-serif;text-align:center;box-shadow:0 4px 0 #b8c4d2,0 10px 24px rgba(0,0,0,.3);opacity:0;transition:opacity .2s}
 #key.on{opacity:1}
@@ -77,6 +84,12 @@ body{perspective:1600px;perspective-origin:50% 45%}
 #cap.top{bottom:auto;top:var(--cap-top,26px)}
 body.cardmode #shell{visibility:hidden}
 body.cardmode #frame{left:0!important;top:0!important;width:1920px!important;height:1080px!important;border-radius:0!important;box-shadow:none!important;transform:none!important}
+/* a lone phone beside text: captions, chip and tag keep to the text's column */
+body.col:not(.offapp):not(:has(#kt.on)) #cap{left:var(--col-x);bottom:40px;max-width:var(--col-w);transform:translate(0,8px)}
+body.col:not(.offapp):not(:has(#kt.on)) #cap.on{transform:none}
+body.col:not(.offapp) #chip{left:var(--col-x)!important;top:64px!important}
+body.col:not(.offapp) #tag{right:var(--col-r)!important;top:64px!important}
+body.col:not(.offapp) #lower{left:var(--col-x)!important;bottom:170px!important}
 #cap w{transition:color .12s,opacity .12s;opacity:.62}
 #cap w.past{opacity:1}#cap w.now{opacity:1;color:var(--cap-hi,var(--card-hi,#8fd3ff))}
 </style></head>
@@ -92,24 +105,52 @@ body.cardmode #frame{left:0!important;top:0!important;width:1920px!important;hei
 <div id="chip"></div><div id="tag"></div><div id="key"></div><div id="cap"></div>
 <script>
 const C = window.DEMO, $ = id => document.getElementById(id), F = $('app'), Z = $('zoom');
+// In a film with several devices every device is a stage of its own (this same page, ?device=name, transparent), so each has its own
+// camera, pointer and annotations. UP is the outer stage: it owns what belongs to the film (captions, chip, tag, counter, cards).
+const UP = C.device ? parent : window;
+if (C.device) { document.documentElement.classList.add('dev'); document.body.classList.toggle('phone', C.frame === 'phone'); }
 // Fit the app viewport (VW x VH) into the device frame (C.frame: window | browser | mac | phone | none), leaving room for chips and captions.
-const VW = C.viewport[0], VH = C.viewport[1], FRAME = C.frame || 'window', BAR = {browser: 80, mac: 36}[FRAME] || 0, PAD = FRAME === 'phone' ? 14 : 0;
+const FRAME = C.frame || 'window', PHONE = FRAME === 'phone', SB = PHONE && C.status_bar ? 52 : 0;  // app px of the phone's screen its status bar takes
+const VW = C.viewport[0], VH = C.viewport[1] - SB, PAD = PHONE ? (SB ? 12 : 14) : 0;
 const TOP = 70;  // canvas margin above the device frame: chips and tags live here, never on the app
-let BASE, FX, FY;
-if (FRAME === 'none') { BASE = Math.min(1920 / VW, 1080 / VH); }
-else if (FRAME === 'phone') { BASE = Math.min(960 / VW, (1080 - 2 * 52 - 2 * PAD) / VH); }
-else { BASE = Math.min(1536 / VW, (1080 - TOP - 40 - BAR) / VH); }
-const FW = VW * BASE, FH = VH * BASE;
-FX = (1920 - FW) / 2;
-FY = FRAME === 'none' || FRAME === 'phone' ? (1080 - FH) / 2 : Math.max(TOP + BAR, (1080 - FH - BAR) / 2 - 26 + BAR);
-Object.assign($('frame').style, {left: FX + 'px', top: FY + 'px', width: FW + 'px', height: FH + 'px'});
+const MARGIN = FRAME !== 'none' && !PHONE;  // chips/tags in the canvas margin above the frame; full-bleed frames keep them inside
+let BASE, FX, FY, FW, FH, BAR = {browser: 80, mac: 36}[FRAME] || 0;
+// SLOT: the part of the canvas this device gets, {x, y, w, h, room}, when it does not have the canvas to itself (several devices, or a phone
+// beside text). room is how wide a phone may grow there: in a slot, a phone's shots bring the whole phone closer (see push).
+let SLOT = null, MAXS = 1;
+function place(slot) {
+  SLOT = slot; const s = slot || {};
+  if (PHONE) { BASE = slot ? Math.min((s.w - 2 * PAD) / VW, (s.h - 2 * PAD) / (VH + SB)) : Math.min(960 / VW, (1080 - 2 * 52 - 2 * PAD) / (VH + SB)); BAR = SB * BASE; }
+  else if (slot) BASE = Math.min(s.w / VW, (s.h - BAR) / VH);
+  else if (FRAME === 'none') BASE = Math.min(1920 / VW, 1080 / VH);
+  else BASE = Math.min(1536 / VW, (1080 - TOP - 40 - BAR) / VH);
+  if (slot) { BASE = Math.floor(VW * BASE) / VW; if (PHONE) BAR = SB * BASE; }  // whole pixels, so no seam shows between the bar and the page
+  FW = VW * BASE; FH = VH * BASE;
+  FX = slot ? Math.round(s.x + (s.w - FW) / 2) : (1920 - FW) / 2;
+  FY = slot ? Math.round(s.y + (s.h - FH + BAR) / 2) : !MARGIN ? (1080 - FH + BAR) / 2 : Math.max(TOP + BAR, (1080 - FH - BAR) / 2 - 26 + BAR);
+  MAXS = slot && PHONE ? Math.max(1, (s.room || 0) / (FW + 2 * PAD)) : 1;
+  const px = (l, t) => ({left: l + 'px', top: t + 'px', transformOrigin: `${-l}px ${-t}px`});  // origin: the canvas corner
+  Object.assign($('frame').style, px(FX, FY), {width: FW + 'px', height: FH + 'px'});
+  Object.assign($('shell').style, px(FX - PAD, FY - BAR - PAD), {width: FW + 2 * PAD + 'px', height: FH + BAR + 2 * PAD + 'px'});
+  $('frame').style.transition = $('shell').style.transition = slot ? 'none' : '';  // the camera moves them frame by frame; diagram.css eases them for its split
+  if (slot && PHONE) $('frame').style.background = '#0b0c0f';  // the bezel's colour, so a half-covered edge pixel doesn't light up
+  if (SB) { Object.assign($('bar').style, {left: PAD + 'px', top: PAD + 'px', right: PAD + 'px', height: BAR + 1 + 'px', fontSize: 16 * BASE + 'px'}); $('frame').style.borderRadius = `0 0 ${48 * BASE}px ${48 * BASE}px`; $('shell').style.borderRadius = 48 * BASE + PAD + 'px'; }
+  Object.assign(Z.style, {width: VW + 'px', height: VH + 'px', transform: `scale(${BASE})`});
+  Object.assign($('chip').style, MARGIN ? {left: FX - PAD + 'px', top: (FY - BAR - 36) / 2 + 'px'} : {left: FX + 24 + 'px', top: FY + 24 + 'px'});
+  Object.assign($('tag').style, MARGIN ? {right: FX - PAD + 'px', top: (FY - BAR - 44) / 2 + 'px'} : {right: FX + 24 + 'px', top: FY + 24 + 'px'});
+}
+place(null);
 if (FRAME !== 'window') {
   const fr = $('frame').style, sh = $('shell').style, bar = $('bar');
   fr.boxShadow = 'none';
   if (FRAME === 'none') fr.borderRadius = '0';
   else {
-    Object.assign(sh, {display: 'block', left: FX - PAD + 'px', top: FY - BAR - PAD + 'px', width: FW + 2 * PAD + 'px', height: FH + BAR + 2 * PAD + 'px'});
-    if (FRAME === 'phone') { Object.assign(sh, {borderRadius: '56px', background: '#0b0c0f', boxShadow: '0 30px 80px rgba(0,0,0,.5),0 0 0 2px #3a3d44,inset 0 0 0 2px #22252b'}); fr.borderRadius = '42px'; }
+    sh.display = 'block';
+    if (PHONE) {
+      sh.background = '#0b0c0f'; sh.boxShadow = '0 30px 80px rgba(0,0,0,.5),0 0 0 2px #3a3d44,inset 0 0 0 2px #22252b';
+      if (!SB) { sh.borderRadius = '56px'; fr.borderRadius = '42px'; }
+      else { bar.className = 'phone'; bar.innerHTML = '<span class="t">9:41</span><i class="isl"></i><svg viewBox="0 0 74 14" fill="currentColor"><g class="sig"><rect x="0" y="8.5" width="3" height="4.5" rx="1"/><rect x="4.6" y="6" width="3" height="7" rx="1"/><rect x="9.2" y="3.4" width="3" height="9.6" rx="1"/><rect x="13.8" y="1" width="3" height="12" rx="1"/><path d="M30.5 2.2c2.8 0 5.3 1.1 7.2 2.9l-1.7 1.8a8 8 0 0 0-11 0l-1.7-1.8a10.4 10.4 0 0 1 7.2-2.9zm0 4.3c1.6 0 3.1.6 4.2 1.7l-1.7 1.8a3.6 3.6 0 0 0-5 0l-1.7-1.8a6 6 0 0 1 4.2-1.7zm0 4.2c.6 0 1.1.2 1.5.6l-1.5 1.6-1.5-1.6c.4-.4.9-.6 1.5-.6z"/></g><rect x="45.6" y="1.6" width="23" height="11" rx="3.3" fill="none" stroke="currentColor" stroke-opacity=".45" stroke-width="1.1"/><rect x="47.2" y="3.2" width="19.8" height="7.8" rx="2"/><path d="M70 5v4.2c.9-.3 1.5-1.2 1.5-2.1S70.9 5.3 70 5z" opacity=".5"/></svg>'; }
+    }
     else {
       sh.borderRadius = '12px'; fr.borderRadius = '0 0 12px 12px';
       bar.className = (FRAME === 'mac' ? 'mac ' : '') + (C.frame_theme === 'dark' ? 'dark' : '');
@@ -120,10 +161,20 @@ if (FRAME !== 'window') {
     }
   }
 }
-Object.assign(Z.style, {width: VW + 'px', height: VH + 'px', transform: `scale(${BASE})`});
-const MARGIN = FRAME !== 'none' && FRAME !== 'phone';  // chips/tags in the canvas margin above the frame; full-bleed frames keep them inside
-Object.assign($('chip').style, MARGIN ? {left: FX - PAD + 'px', top: (FY - BAR - 36) / 2 + 'px'} : {left: FX + 24 + 'px', top: FY + 24 + 'px'});
-Object.assign($('tag').style, MARGIN ? {right: FX - PAD + 'px', top: (FY - BAR - 44) / 2 + 'px'} : {right: FX + 24 + 'px', top: FY + 24 + 'px'});
+// The status bar takes the colour of the page right under it, overlays included, like the web view of a real phone.
+function statusBar() {
+  const d = doc(); if (!d || !d.body) return;
+  const {statusTime, statusSignal} = d.documentElement.dataset, t = $('bar').querySelector('.t');  // the app may set <html data-status-time="08:20" data-status-signal="none">
+  if (statusTime && t.textContent !== statusTime) t.textContent = statusTime;
+  $('bar').querySelector('.sig').style.opacity = statusSignal === 'none' ? .22 : 1;
+  let bg = [255, 255, 255];
+  for (const e of d.elementsFromPoint(VW / 2, 1).reverse()) {
+    const r = e.getBoundingClientRect(), cs = getComputedStyle(e, e.tagName === 'DIALOG' && r.top > 1 ? '::backdrop' : null), m = (cs.backgroundColor.match(/[\d.]+/g) || []).map(Number), a = m[3] ?? 1;
+    if (/^rgb/.test(cs.backgroundColor)) bg = bg.map((v, i) => v + (m[i] - v) * a);
+  }
+  const c = `rgb(${bg.map(Math.round)})`, st = $('bar').style;
+  if (st._c !== c) { st._c = c; st.background = c; st.color = .2126 * bg[0] + .7152 * bg[1] + .0722 * bg[2] > 140 ? '#111' : '#fff'; }
+}
 for (const [k, v] of Object.entries(C.theme || {})) document.documentElement.style.setProperty('--' + k, v);
 
 let cur = {x: VW / 2, y: VH / 2};
@@ -152,27 +203,36 @@ function withEl(q, fn) {
 const center = e => { const r = e.getBoundingClientRect(); return {x: r.left + r.width / 2, y: r.top + r.height / 2}; };
 
 function injectHide() {
-  const d = doc(); if (!d || !d.head || d.getElementById('demo-hide') || !(C.hide || []).length) return;
-  const s = d.createElement('style'); s.id = 'demo-hide';
-  s.textContent = C.hide.join(',') + '{display:none!important}'; d.head.appendChild(s);
+  const d = doc(), css = ((C.hide || []).length ? C.hide.join(',') + '{display:none!important}' : '')
+    + (C.device || C.cursor_style === 'touch' ? ':focus-visible:not(input,textarea,select,[contenteditable]){outline:none!important}' : '');  // scripted focus looks like keyboard focus to the browser: no ring after a tap, or on a dialog's first button
+  if (!d || !d.head || d.getElementById('demo-hide') || !css) return;
+  const s = d.createElement('style'); s.id = 'demo-hide'; s.textContent = css; d.head.appendChild(s);
 }
 F.addEventListener('load', injectHide);
 
 // ---- camera: one rAF loop and one critically damped spring drive every zoom (manual, auto, follow), so moves never fight ----
 // Springs keep their velocity when retargeted, so a new focus mid-move bends the path instead of restarting it (no in-out-in jitter).
 const INTENSITY = {subtle: 1.25, moderate: 1.5, strong: 1.8};
-const CAP_TOP = C.captions_at === 'top', NOCAP = C.captions === 'soft' || C.captions === false, CAP_SAFE = NOCAP || CAP_TOP ? 0 : 140;  // soft captions burn nothing: no band to dodge
+const CAP_TOP = C.captions_at === 'top', NOCAP = C.captions === 'soft' || C.captions === false, CAP_SAFE = NOCAP || CAP_TOP || C.device ? 0 : 140;  // soft captions burn nothing: no band to dodge
 if (NOCAP) document.documentElement.classList.add('softcap');  // canvas px at the bottom of the frame that captions may cover: auto zoom keeps targets above it
 const cam = {x: VW / 2, y: VH / 2, s: 1, vx: 0, vy: 0, vs: 0, g: {x: VW / 2, y: VH / 2, s: 1}, w: 6, dip: null, moving: false,
              mode: 'shots', tw: null, size: null, manual: false, follow: false, idle: 0, scale: 1.25, idleMs: 1800, last: '', hold: 0, pend: null, focus: null, base: 1, moves: 0, maxMoves: 3,
              drift: 0, rest: 1, dx: 0, dy: 0, drx: 0, dry: 0};
 // Auto mode rests on the whole app (base 1), zooms gently (subtle, 1.25) and makes at most maxMoves focus moves per scene.
 // Drift is opt-in (camera.drift): a still, readable frame is the default.
-const clampC = (x, y, s) => [Math.min(VW - VW / (2 * s), Math.max(VW / (2 * s), x)), Math.min(VH - VH / (2 * s), Math.max(VH / (2 * s), y))];
+const clampC = (x, y, s) => PUSH() ? push(y, s) : [Math.min(VW - VW / (2 * s), Math.max(VW / (2 * s), x)), Math.min(VH - VH / (2 * s), Math.max(VH / (2 * s), y))];
+// A phone in a slot is never cropped inside its own bezel: the whole phone comes closer. It grows around its centre line and shows no gap
+// above its top or below its bottom edge that the resting layout doesn't have.
+const PUSH = () => !!SLOT && PHONE;
+function push(y, s) {
+  const S = BASE * s, cy = FY + FH / 2, lo = (cy - (BAR + PAD) * s - SLOT.y) / S, hi = (cy + PAD * s - SLOT.y - SLOT.h) / S + VH;
+  return [VW / 2, hi < lo ? (hi + lo) / 2 : Math.min(hi, Math.max(lo, y))];
+}
 // ms is the visible duration: the spring is ~97% of the way there by then.
 function camTo(x, y, s, ms, dip = 0, force = false) {
   cam.tw = cam.size = null;
   if (!force && performance.now() < cam.hold) { cam.pend = [x, y, s, ms, dip]; return; }  // hold after a click: apply when it ends
+  if (PUSH()) s = Math.min(s, MAXS);
   cam.pend = null; [x, y] = clampC(x, y, s);
   cam.g = {x, y, s}; cam.w = 5.5 / (Math.max(ms, 60) / 1000); cam.moving = true;
   cam.dip = dip ? {t0: performance.now(), ms: Math.max(ms, 1), a: dip} : null;
@@ -235,10 +295,13 @@ function camFrame(now) {
   const S = BASE * sEff;
   let tx = FW / 2 - (cam.x + dx) * S, ty = FH / 2 - (cam.y + dy) * S;
   cam.drx = -dx * S; cam.dry = -dy * S;  // on-screen drift of the app plane, for background parallax
-  tx = Math.min(0, Math.max(FW - VW * S, tx)); ty = Math.min(0, Math.max(FH - VH * S, ty));
+  if (!PUSH()) { tx = Math.min(0, Math.max(FW - VW * S, tx)); ty = Math.min(0, Math.max(FH - VH * S, ty)); }
   cam.tx = tx; cam.ty = ty; cam.S = S;
   const tr = sEff === 1 && !cam.moving && !dx && !dy ? `scale(${BASE})` : `translate(${tx.toFixed(2)}px,${ty.toFixed(2)}px) scale(${S.toFixed(5)})`;
-  if (tr !== cam.last) { Z.style.transform = tr; cam.last = tr; }
+  if (PUSH()) {
+    const k = S / BASE, t = Math.abs(k - 1) < 1e-6 && !cam.moving && !dx && !dy ? '' : `translate(${(FX + tx - FX * k).toFixed(2)}px,${(FY + ty - FY * k).toFixed(2)}px) scale(${k.toFixed(5)})`;
+    if (t !== cam.last) { $('frame').style.transform = $('shell').style.transform = t; cam.last = t; }
+  } else if (tr !== cam.last) { Z.style.transform = tr; cam.last = tr; }
 }
 // App coordinates -> canvas coordinates (for captions dodging the target).
 const toCanvas = r => ({l: FX + cam.tx + r.left * cam.S, t: FY + cam.ty + r.top * cam.S, r: FX + cam.tx + r.right * cam.S, b: FY + cam.ty + r.bottom * cam.S});
@@ -291,12 +354,13 @@ function autoIdle(after = 0) {
 // ---- cursor: a slightly underdamped spring along a gentle arc, constant on-screen size while zoomed, optional ghost trail ----
 // What a click looks like: ring, press, and the click counter if one is up. Every visible click goes through here.
 let counter = null;  // {label, n}
+function countClick() { if (counter) { counter.n++; showCounter(); } }
 const showCounter = () => { const g = $('tag'); g.textContent = `${counter.label}: ${counter.n}`; g.classList.add('on'); log('counter', {n: counter.n}); };
 function clickFx(p) {
   const r = $('ring'), c = $('cursor'); r.style.left = p.x + 'px'; r.style.top = p.y + 'px';
   r.style.transform = `scale(${(1 / (cam.se || 1)).toFixed(4)})`; r.classList.remove('go'); void r.offsetWidth; r.classList.add('go');
   c.classList.add('press'); CUR.act = performance.now(); c.classList.remove('idle'); setTimeout(() => c.classList.remove('press'), 110);
-  if (counter) { counter.n++; showCounter(); }
+  UP.countClick();
 }
 let curStyle = C.cursor_style || 'mac', curBlur = C.cursor_blur ?? true;
 const CUR = {from: {x: VW / 2, y: VH / 2}, to: {x: VW / 2, y: VH / 2}, ctl: null, p: 1, v: 0, w: 14, hist: []};
@@ -334,7 +398,7 @@ function cursorFrame(now, dt) {
     g.style.opacity = o.toFixed(3); if (o > 0) { g.style.transform = T(h); g.className = 'cghost ' + c.className.replace(/\b(on|press)\b/g, ''); }
   });
   if (CUR.idleMs && CUR.p === 1 && now - CUR.act > CUR.idleMs && !c.classList.contains('idle')) c.classList.add('idle');
-  if (!c.classList.contains('on') || curStyle === 'dot') return;
+  if (!c.classList.contains('on') || curStyle === 'dot' || curStyle === 'touch') return;
   let ptr = false;  // hand over anything clickable (as the real browser would show)
   try { const p = cursorXY, el = doc() && doc().elementFromPoint(p.x, p.y); ptr = !!el && (getComputedStyle(el).cursor === 'pointer' || !!el.closest('a[href],button,[role=button],[role=tab],[role=menuitem],[role=option],summary,select,label,input[type=checkbox],input[type=radio]')); } catch (_) {}
   c.classList.toggle('pointer', ptr);
@@ -342,32 +406,61 @@ function cursorFrame(now, dt) {
 for (let i = 0; i < 3; i++) { const g = document.createElement('div'); g.className = 'cghost'; g.innerHTML = $('cursor').innerHTML; Z.insertBefore(g, $('cursor')); ghosts.push(g); }
 // ---- captions: clean 2-line pill; optional per-word highlight; moves to the top when it would cover the focused target ----
 const CAPS = {words: null, t0: 0, top: false, swap: 0};
+// The text column beside a lone phone: captions, chip and tag live there (null: back to the whole canvas).
+function capColumn(x, w) {
+  const b = document.body, st = document.documentElement.style; b.classList.toggle('col', x != null);
+  if (x != null) for (const [k, v] of [['x', x], ['w', w], ['r', 1920 - x - w]]) st.setProperty('--col-' + k, v + 'px');
+}
+const column = () => document.body.classList.contains('col') && !document.body.classList.contains('offapp');
+// Where a burned caption can be, as fractions of the canvas, when the layout keeps it off the apps (else null): review.py judges focus targets by it.
+function capBox() {
+  const c = column(), v = k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--col-' + k));
+  return c || C.devices ? [(c ? v('x') : 600) / 1920, 936 / 1080, (c ? v('w') : 720) / 1920, 114 / 1080].map(n => +n.toFixed(3)) : null;
+}
+// Would the caption (hit: canvas rect -> bool) sit on what this stage points at: the framed target, an annotation, the cursor?
+function capHits(hit) {
+  const p = toCanvas({left: cursorXY.x, top: cursorXY.y, right: cursorXY.x + 16, bottom: cursorXY.y + 22});
+  const f = cam.focus && cam.focus.isConnected && cam.se > 1.05 ? toCanvas(cam.focus.getBoundingClientRect()) : null;
+  return hit(f) || (window.FX_TARGETS ? FX_TARGETS() : []).some(r => r.height < VH / 2 && hit(toCanvas(r))) || ($('cursor').classList.contains('on') && hit(p));
+}
 function capFrame(now) {
   const c = $('cap'); if (!c.classList.contains('on')) return;
   if (CAPS.words) { const el = (now - CAPS.t0) / 1000; CAPS.words.forEach((w, i) => { const nx = CAPS.words[i + 1]; w.el.className = el >= w.t ? (!nx || el < nx.t ? 'now' : 'past') : ''; }); }
   if (now < CAPS.swap) return;
   const cr = c.getBoundingClientRect(), band = {l: cr.left - 20, r: cr.right + 20, t: 1080 - 30 - cr.height - 20};
   const hit = r => r && r.r > band.l && r.l < band.r && r.b > band.t;
-  const p = toCanvas({left: cursorXY.x, top: cursorXY.y, right: cursorXY.x + 16, bottom: cursorXY.y + 22});
-  const f = cam.focus && cam.focus.isConnected && cam.se > 1.05 ? toCanvas(cam.focus.getBoundingClientRect()) : null;
-  const want = (CAP_TOP && F.style.visibility === 'visible') || hit(f) || (window.FX_TARGETS ? FX_TARGETS() : []).some(r => r.height < VH / 2 && hit(toCanvas(r))) || ($('cursor').classList.contains('on') && hit(p));
+  const want = !column() && ((CAP_TOP && F.style.visibility === 'visible') || capHits(hit));
   if (want !== CAPS.top) {  // fade out, move, fade in: never slide a caption across the frame
     CAPS.top = want; CAPS.swap = now + 900; c.style.opacity = '0';
     setTimeout(() => { c.classList.toggle('top', CAPS.top); c.style.opacity = ''; }, 180);
   }
 }
-(function loop(now) { const dt = Math.min(.05, (now - (loop.t || now)) / 1000); loop.t = now; camFrame(now); cursorFrame(now, dt); capFrame(now); requestAnimationFrame(loop); })(performance.now());
+(function loop(now) { const dt = Math.min(.05, (now - (loop.t || now)) / 1000); loop.t = now; camFrame(now); cursorFrame(now, dt); capFrame(now); if (SB) statusBar(); requestAnimationFrame(loop); })(performance.now());
 // Human typing: deterministic jitter (same take every time), slower after spaces and punctuation, the odd hesitation.
 function typeDelays(text, ms, human) {
   let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   return [...text].map((ch, i) => !human ? ms : ms * (.55 + rnd() * .9) * (/[\s]/.test(ch) ? 1.6 : /[.,!?;:]/.test(ch) ? 2.2 : 1) + (rnd() < .06 ? ms * 3 : 0));
 }
 
+// A finger focuses text fields only; tapping anything else drops the focus, so no ring is left behind.
+const TEXTY = 'input:not([type=checkbox],[type=radio],[type=button],[type=submit],[type=reset],[type=range],[type=file],[type=color]),textarea,select,[contenteditable]';
+function tapFocus(t) {
+  if (curStyle !== 'touch' || t.matches(TEXTY)) return t.focus && t.focus();
+  const a = doc().activeElement; if (a && a !== doc().body) a.blur();
+}
+
 window.D = {
-  boot() { F.src = C.start; },
+  boot() { if (!C.devices) F.src = C.start; },
+  // Give this device a part of the canvas (null: all of it), at its wide framing. Returns the width it takes there.
+  slot(s) {
+    place(s); $('frame').style.transform = $('shell').style.transform = ''; clearTimeout(cam.idle);
+    Object.assign(cam, {x: VW / 2, y: VH / 2, s: 1, vx: 0, vy: 0, vs: 0, g: {x: VW / 2, y: VH / 2, s: 1}, tw: null, dip: null, pend: null, size: null, focus: null, manual: false, moving: false, last: ''});
+    return FW + 2 * PAD;
+  },
+  js(s) { return (0, eval)(s); },  // run stage JS in this device's own stage
   ready() { try { const w = win(); if (!w || !w.document || w.document.readyState !== 'complete' || w.location.href === 'about:blank') return false; injectHide(); return C.ready ? !!w.eval(C.ready) : true; } catch (e) { return false; } },
   go(where) {
-    D.layer('app'); if (cam.mode === 'auto' && !cam.manual) { clearTimeout(cam.idle); cam.focus = null; cam.moves = 0; camTo(VW / 2, VH / 2, cam.base, 700, 0, true); }
+    D.layer('app'); if (C.device) UP.D.layer('app'); if (cam.mode === 'auto' && !cam.manual) { clearTimeout(cam.idle); cam.focus = null; cam.moves = 0; camTo(VW / 2, VH / 2, cam.base, 700, 0, true); }
     if (C.navigate && !/^(\/|https?:|#)/.test(where)) { win().eval(C.navigate.replace('{}', JSON.stringify(where))); }
     else if (where.startsWith('#')) win().location.hash = where;
     else win().location.href = new URL(where, win().location.href).href;
@@ -378,6 +471,7 @@ window.D = {
     $('vid').style.display = w === 'clip' ? 'block' : 'none'; if (w !== 'clip') $('vid').pause();
     $('still').style.display = w === 'image' ? 'block' : 'none';
     $('card').style.display = w === 'card' ? 'flex' : 'none';
+    document.body.classList.toggle('offapp', w !== 'app');
     document.body.classList.toggle('cardmode', w === 'card');  // a card is not a web page: full canvas, no browser chrome
     if (w !== 'app') D.cursor(false);
   },
@@ -414,7 +508,7 @@ window.D = {
   key(k) { const e = $('key'); e.textContent = k; e.classList.add('on'); clearTimeout(D._kt); D._kt = setTimeout(() => e.classList.remove('on'), 900); },
   cursor(on) { const c = $('cursor'); if (on && !c.classList.contains('on')) { CUR.act = performance.now(); c.classList.remove('idle'); } c.classList.toggle('on', !!on); },
   cursor_idle(ms) { CUR.idleMs = +ms || 0; if (!CUR.idleMs) $('cursor').classList.remove('idle'); return 'ok'; },
-  cursor_style(st) { curStyle = st || 'mac'; const c = $('cursor'); c.classList.remove('st-large', 'st-dot', 'pointer'); if (curStyle !== 'mac') c.classList.add('st-' + curStyle); return 'ok'; },
+  cursor_style(st) { curStyle = st || 'mac'; const c = $('cursor'); c.classList.remove('st-large', 'st-dot', 'st-touch', 'pointer'); if (curStyle !== 'mac') c.classList.add('st-' + curStyle); return 'ok'; },
   cursor_blur(on) { curBlur = on !== false && on !== null; return 'ok'; },
   moveXY(x, y, ms = 600) { cur = {x, y}; cursorMoveTo(x, y, ms); D.cursor(true); return 'ok'; },
   move(q, ms = 600, o = {}) {
@@ -433,7 +527,7 @@ window.D = {
         // Evidence for review.py: the click landed somewhere the viewer's cursor is not.
         const b = t.getBoundingClientRect(), c = cursorXY; if (c.x < b.left - 12 || c.x > b.right + 12 || c.y < b.top - 12 || c.y > b.bottom + 12) log('stray', {n: Math.round(Math.hypot(c.x - p.x, c.y - p.y))});
         clickFx(p);
-        autoFocus(t, 700); cam.hold = performance.now() + 600; autoIdle(600); t.focus && t.focus(); t.click();  // hold: no camera move for 600ms after a click
+        autoFocus(t, 700); cam.hold = performance.now() + 600; autoIdle(600); tapFocus(t); t.click();  // hold: no camera move for 600ms after a click
         // Re-measure once the click's result has rendered: a navigation or re-layout leaves the old framing on stale coordinates.
         setTimeout(() => { if (cam.mode !== 'auto' || cam.manual || cam.pend) return; const f = cam.focus;
           if (f && f.isConnected && vis(f)) { const m = cam.moves; cam.moves = Math.min(m, cam.maxMoves - 1); autoFocus(f, 700); cam.moves = m; }  // a correction, not a new move
@@ -492,7 +586,8 @@ window.D = {
   follow(on) { cam.follow = !!on; return 'ok'; },
   find: findEl, withEl,
   camFocus(e, ms = 900) { if (e) { autoFocus(e, ms); autoIdle(ms + 1200); } return 'ok'; },
-  view() { const m = new DOMMatrix(getComputedStyle(Z).transform); return {x0: -m.m41 / m.a, y0: -m.m42 / m.a, x1: (FW - m.m41) / m.a, y1: (FH - m.m42) / m.a, s: cam.s}; },
+  view() { if (PUSH()) { const S = cam.S, x = -(FX + cam.tx) / S, y = -(FY + cam.ty) / S; return {x0: Math.max(0, x), y0: Math.max(0, y), x1: Math.min(VW, x + 1920 / S), y1: Math.min(VH, y + 1080 / S), s: cam.s}; }
+    const m = new DOMMatrix(getComputedStyle(Z).transform); return {x0: -m.m41 / m.a, y0: -m.m42 / m.a, x1: (FW - m.m41) / m.a, y1: (FH - m.m42) / m.a, s: cam.s}; },
   exists(q) { return findEl(q) ? 'ok' : 'nf:' + q; },
   text() { return doc().body.innerText; }
 };

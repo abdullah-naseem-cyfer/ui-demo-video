@@ -87,6 +87,80 @@ def directed(tmp, ok):
     ok("continue on the first scene is refused", "first scene" in msg, msg)
 
 
+PHONE = """<!doctype html><title>Job</title><style>body{margin:0;font:18px sans-serif;background:#f3f5f8}header{height:80px;background:#1d4e89;color:#fff;padding:20px}
+section{padding:20px}#sig{display:block;width:350px;height:180px;background:#fff}button{width:350px;height:52px;margin-top:300px}button:focus{outline:4px solid red}</style>
+<header>Boiler service</header><section><p>Please sign here</p><canvas id=sig width=350 height=180></canvas><input aria-label=Note><button id=done>Finish job</button></section>
+<script>const x=sig.getContext('2d');let on=0;window.log=[];
+sig.onpointerdown=e=>{sig.setPointerCapture(e.pointerId);on=1;log.push('down '+e.pointerType);x.beginPath();x.moveTo(e.offsetX,e.offsetY)};
+sig.onpointermove=e=>{if(!on)return;log.push('move');for(const p of e.getCoalescedEvents())x.lineTo(p.offsetX,p.offsetY);x.stroke()};sig.onpointerup=()=>{on=0;log.push('up')};
+done.onclick=()=>localStorage.job='Done'</script>"""
+OFFICE = """<!doctype html><title>Office</title><style>body{margin:0;font:18px sans-serif;background:#fff}main{padding:300px 40px 0 700px}</style><main><h1>Jobs</h1><span id=s>Planned</span> <button id=inv>Invoice</button></main>
+<script>addEventListener('storage',()=>s.textContent=localStorage.job);inv.onclick=()=>inv.textContent='Sent'</script>"""
+
+
+def devices(tmp, ok):
+    """A phone and a computer in one film: routing, sync, "continue", touch, signing, text beside the phone."""
+    import demo
+    from playwright.sync_api import sync_playwright
+    d = os.path.join(tmp, "devices"); os.makedirs(os.path.join(d, "app"))
+    for f, body in (("phone", PHONE), ("office", OFFICE)):
+        open(os.path.join(d, "app", f + ".html"), "w").write(body)
+    sb = os.path.join(d, "storyboard.json")
+    film = {"title": "t", "fps": 15, "voices": {"narrator": {"voice": "x"}},
+            "target": {"devices": {"phone": {"file": "app/phone.html", "viewport": [390, 844], "frame": "phone"},
+                                   "office": {"file": "app/office.html", "viewport": [1280, 800], "frame": "browser"}}},
+            "scenes": [
+        {"id": "site", "say": "The customer signs on the phone, right there.", "setup": [{"beside": {"label": "On site", "title": "Signed at the door", "lines": ["One", "Two"]}}, {"counter": "Clicks"}],
+         "cues": [["signs", {"sign": "css:#sig", "ms": 900}], ["right", {"reveal": "line:0"}]]},
+        {"id": "both", "say": "Then finish the job, and the office can send the invoice at once.", "device": ["phone", "office"], "continue": True,
+         "cues": [["finish", {"moveclick": "Finish job"}], ["office", {"moveclick": "Invoice", "on_device": "office"}], ["send", {"spotlight": "css:#s", "on_device": "office"}]]}]}
+    json.dump(film, open(sb, "w"))
+    cfg = demo.load(sb)
+    sign = {"sign": "css:#sig", "ms": 900}
+    ok("sign: leads by its travel and keeps the pointer busy", demo.action_lead(sign, {}) == 0.66 and demo.crowded([(0, sign), (1.0, {"moveclick": "x"})]) and not demo.crowded([(0, sign), (1.5, {"moveclick": "x"})]))
+    demo.cmd_record(cfg, ["both"], draft=True)
+    ev = json.load(open(os.path.join(cfg["_work"], "events", "both.json")))
+    xs = [e.get("x") for e in ev if e["type"] == "click"]
+    ok("devices: each click lands on its own device, none astray", len(xs) == 2 and xs[0] < 0.3 < 0.5 < xs[1] and not [e for e in ev if e["type"] in ("stray", "orphan")], str(xs))
+    foc = [e for e in ev if e["type"] == "focus"]
+    ok("devices: focus targets come with the caption's real place", len(foc) == 1 and foc[0]["rect"][0] > 0.5 and foc[0]["cap"][1] > 0.86, str(foc))
+    ok("devices: one honest counter for both", [e["n"] for e in ev if e["type"] == "counter"] == [1, 2])
+    with sync_playwright() as p:
+        b, pg = demo.open_stage(p, cfg, stepped=True); st = demo.Stepper(pg, cfg["fps"]); demo.open_scene(pg, cfg, "site", True, st)
+        on = lambda dev, js: pg.evaluate(demo.on_device(js, dev))
+        act = lambda i, a: st.ev(demo.js_for(a, demo.on_stage(cfg, cfg["scenes"][i])))
+        on("phone", "doc().querySelector('input').focus()"); r = act(0, sign); held = on("phone", "doc().activeElement.tagName"); log = on("phone", "win().log")
+        ink = on("phone", "[...doc().querySelector('#sig').getContext('2d').getImageData(0,0,350,180).data].filter((v,i)=>i%4==3&&v>99).length")
+        ok("sign: pointer events draw two strokes", r == "ok" and log[0] == "down touch" and [x for x in log if x != "move"] == ["down touch", "up"] * 2 and ink > 400 and held == "BODY", f"{r}, {ink} px of ink, {len(log)} events")
+        text = lambda: pg.evaluate("(()=>{const r=D.on('phone').js(`document.querySelector('#beside>div').getBoundingClientRect().toJSON()`),f=D.on('phone').js(`$('shell').getBoundingClientRect().toJSON()`),c=$('cap').getBoundingClientRect();return [r.left-f.right,c.top-r.bottom,c.left-f.right]})()")
+        pg.evaluate("D.cap('A caption that is long enough to need two whole lines of text in its narrow column.')"); before = text()
+        r = act(0, {"shot": "close", "on": "css:#sig"}); st.wait(1300); after = text(); s = on("phone", "cam.s")
+        ok("beside: phone, text and caption stay apart, also up close", r == "ok" and s > 1.5 and min(before + after) > 15, f"s={s}, gaps {[round(v) for v in before + after]}")
+        a = act(0, {"reveal": "line:1"}), act(0, {"reveal": "line:7"}), act(0, {"beside": {"title": "x", "lines": list("abcd")}})
+        ok("beside: lines reveal, a missing or fourth one is reported", a[0] == "ok" and a[1].startswith("nf") and a[2].startswith("err"), str(a))
+        act(0, {"moveclick": "label:Note"}); st.wait(700); field = on("phone", "doc().activeElement.tagName")
+        act(0, {"moveclick": "Finish job"}); st.wait(700)
+        look = on("phone", "[doc().activeElement.tagName, getComputedStyle(document.querySelector('#cursor .dot')).display, getComputedStyle(document.querySelector('#cursor .arrow')).display, $('cursor').classList.contains('pointer')]")
+        ok("touch: a dot, no hand, no focus left on a tapped button", field == "INPUT" and look == ["BODY", "block", "none", False], f"{field}, {look}")
+        demo.run_setup(pg, cfg, cfg["scenes"][1], print, st.ev, st.wait)
+        ok("devices: the hidden one heard the phone, and the phone kept its state", on("office", "doc().querySelector('#s').textContent") == "Done" and len(on("phone", "win().log")) == len(log))
+        gap = pg.evaluate("(()=>{const r=n=>D.on(n).js(`$('shell').getBoundingClientRect().toJSON()`),p=r('phone'),o=r('office');return [p.left,o.left-p.right,1920-o.right,940-p.bottom,940-o.bottom]})()")
+        ok("devices: side by side, clear of the captions", min(gap) > 10, str([round(v) for v in gap]))
+        act(1, {"shot": "close", "on": "css:#s", "on_device": "office"}); st.wait(1200)
+        ok("devices: a shot moves only its own device", on("office", "cam.s") > 1.25 and on("phone", "cam.s") == 1)
+        on("office", "D.zoomAt(1040,330,2.4,0)"); st.wait(300)
+        ok("devices: the clip probe watches the second device too", any(e.get("texts") for e in pg.evaluate("D.sample(true)")))
+        b.close()
+    msgs = []
+    for bad in ({"device": "tablet"}, {"cues": [["signs", {"click": "x", "on_device": "office"}]]}):
+        json.dump({**film, "scenes": [{**film["scenes"][0], **bad}]}, open(sb, "w"))
+        try:
+            demo.load(sb)
+        except SystemExit as e:
+            msgs.append(str(e))
+    ok("devices: unknown or off-screen names are refused", len(msgs) == 2, str(msgs))
+
+
 def main(argv):
     keep = "--keep" in argv
     args = [a for a in argv[1:] if not a.startswith("--")]
@@ -131,6 +205,7 @@ def main(argv):
     ok("final: h264 video + aac audio", v and a, f"video={v} audio={a}")
 
     directed(tmp, ok)
+    devices(tmp, ok)
 
     w = max(len(r[0]) for r in rows)
     print(f"\n{'CHECK'.ljust(w)}  RESULT  DETAIL")

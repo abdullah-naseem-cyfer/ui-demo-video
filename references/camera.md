@@ -34,6 +34,13 @@ What makes a demo look like Screen Studio rather than a screen grab: a device fr
 - The tab and titlebar show the app's `document.title`.
 - `browser` uses 80px of height for chrome, so a 1440×900 app is drawn at 0.98×; 16:10 viewports still fit best.
 
+### A phone
+
+- **Alone, beside text**: `{"beside": {"label": "…", "title": "…", "lines": […]}}` in `setup` (see `storyboard.md`). It fills the empty side of the canvas, and gives the phone room: there, `medium` (1.35×) and `close` (1.8×) bring the whole phone closer instead of cropping inside the bezel.
+- **Alone in the middle, or next to another device**: shots stay wide, because a bigger phone would run into the captions or cover its neighbour. Cut to a scene with the phone alone for a close-up.
+- **Next to a computer**: `"device": ["phone", "office"]`. A 390×844 phone and a 1280×800 browser fit side by side at about 1:1. Give the apps text of 16 px or more.
+- **Touch**: a phone in `target.devices` has a soft round touch dot instead of the arrow, and a tap leaves no focus ring. For a plain target set `"cursor_style": "touch"`.
+
 ## Camera
 
 The film is cut in shots. The camera stands still until the storyboard asks for a new one; it never reacts to clicks. This is the default (`"camera": "shots"`).
@@ -92,7 +99,7 @@ the target that fits at that scale and re-measures after a navigation. Lift, til
 
 ## Cursor
 
-- **`cursor_style`** (top level): `"mac"` (the default arrow), `"large"` (1.5×, for small-screen viewing), or `"dot"` (a presentation dot with no arrow). Switch it mid-scene with `{"cursor_style": "dot"}`.
+- **`cursor_style`** (top level): `"mac"` (the default arrow), `"large"` (1.5×, for small-screen viewing), `"dot"` (a presentation dot with no arrow), or `"touch"` (a fingertip: the default on a phone in `target.devices`). Switch it mid-scene with `{"cursor_style": "dot"}`.
 - **Movement.** The cursor is moved by a slightly underdamped spring (damping 0.8) along a gentle arc, like a wrist turning. It overshoots about 1.5% at three-quarters of `ms` and is settled by `ms`, so a `moveclick` never clicks mid-wobble.
 - **Size.** It keeps its on-screen size while the camera zooms, and so does the click ripple.
 - **Pointer.** The arrow turns into a hand over anything clickable.
