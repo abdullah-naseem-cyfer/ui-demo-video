@@ -158,6 +158,13 @@ def devices(tmp, ok):
             demo.load(sb)
         except SystemExit as e:
             msgs.append(str(e))
+    pr = os.path.join(tmp, "project")
+    for f in ("phone/index.html", "office/index.html", "office/js/a.js", "office/.env", "office/auth.json", "secret.txt", "office-old/x.js"):
+        os.makedirs(os.path.dirname(os.path.join(pr, f)), exist_ok=True); open(os.path.join(pr, f), "w").close()
+    c = {"_dir": pr, "target": {"storage_state": "office/auth.json", "devices": {"p": {"file": "phone/index.html"}, "o": {"file": "office/index.html"}}}}
+    root = demo.origin_and_start(c, demo.targets(c)["p"])[2]
+    got = [f for f in ("phone/index.html", "office/js/a.js", "office/.env", "office/auth.json", "secret.txt", "office-old/x.js", "../project/secret.txt") if demo.app_file(c, root, "/" + f)]
+    ok("devices: a page reads only the apps' own folders, no dotfile or login", got == ["phone/index.html", "office/js/a.js"], str(got))
     ok("devices: unknown or off-screen names are refused", len(msgs) == 2, str(msgs))
 
 

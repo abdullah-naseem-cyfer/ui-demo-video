@@ -124,6 +124,19 @@ def origin_and_start(cfg, t=None):
     return f"{u.scheme}://{u.netloc}", start, None
 
 
+def app_file(cfg, root, path):
+    """The file a filmed page may load for URL `path`, or None: only from the folders that hold an app's own file (their shared
+    root can be a whole project), never a dotfile, never the saved login session."""
+    f = contained(root, path)
+    if not f or any(p.startswith(".") for p in os.path.relpath(f, os.path.realpath(root)).split(os.sep) if p != "."):
+        return None
+    ss = cfg["target"].get("storage_state")
+    if ss and f == os.path.realpath(os.path.join(cfg["_dir"], ss)):
+        return None
+    dirs = [os.path.realpath(os.path.dirname(os.path.join(cfg["_dir"], t["file"]))) for t in targets(cfg).values() if "file" in t]
+    return f if any(f == d or f.startswith(os.path.join(d, "")) for d in dirs) else None
+
+
 def stage_html(cfg, start, device=None):
     """The stage page. With target.devices: device=None is the outer stage, a name is that device's own stage inside it."""
     several = bool(cfg["target"].get("devices"))
@@ -193,7 +206,7 @@ def open_stage(p, cfg, headless=True, stepped=False):
                 f = None  # never serve the saved login session
             return route.fulfill(path=f) if f and os.path.isfile(f) else route.fulfill(status=404, body="not found")
         if root is not None:  # a local folder served as the app
-            f = contained(root, path)
+            f = app_file(cfg, root, path)
             if f is None:
                 return route.fulfill(status=404, body="not found")
             if os.path.isdir(f):
