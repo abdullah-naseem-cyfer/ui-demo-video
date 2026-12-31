@@ -11,6 +11,9 @@ All notable changes to this skill. Versions follow [Semantic Versioning](https:/
 - `polish.md`, `visual-language.md` and `production-craft.md` are merged into `references/craft.md`.
 - Showcase recut on cached narration: visible confirm step, one continuous take after it, real Undo in the example app.
 
+### Fixed
+- Dashed diagram edges no longer show before they are revealed.
+
 ### Added
 - `"continue": true` (start from the exact end state of the previous scene), `counter` (counts real clicks), `select` (visible native dropdown).
 - `assets/music/first-snow.mp3` (HoliznaCC0, CC0 1.0).

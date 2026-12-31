@@ -1,0 +1,19 @@
+.jobs td,.jobs th{padding:14px 18px}
+.jobs td small{display:block;color:var(--ink2);font-size:15px}
+.jobs tbody tr{cursor:pointer}
+.job{display:inline-grid;grid-template-columns:auto auto;column-gap:8px;align-items:baseline;font-weight:600;padding:5px 12px;border-radius:8px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.job small{display:inline!important;font-weight:500}
+.job.ok{color:var(--green);background:var(--green-bg)}
+.job.wait{color:var(--amber);background:var(--amber-bg)}
+.job.run{color:var(--blue);background:var(--blue-bg)}
+.sum{font-size:18px;color:var(--ink2)}
+.sum b{color:var(--ink);font-size:24px}
+.track{height:8px;border-radius:4px;background:var(--line);margin-bottom:18px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--green);border-radius:4px}
+.trace{list-style:none;margin:20px -10px 0;padding:0}
+.trace li{display:grid;grid-template-columns:92px 1fr;gap:14px;padding:11px 10px;border-top:1px solid var(--line)}
+.trace time{color:var(--ink2);font-variant-numeric:tabular-nums}
+.trace small{display:block;color:var(--ink2);font-size:15px}
+.trace .bad b{color:var(--amber)}
+.trace .good b{color:var(--green)}
+.nav-i:focus{outline:0}
