@@ -4,6 +4,10 @@ All notable changes to this skill. Versions follow [Semantic Versioning](https:/
 
 ## Unreleased
 
+### Added
+- **Cost report.** `demo.py start` marks the beginning of a film and `demo.py report` shows what it took: time worked and waited, paid audio with retakes, and Claude tokens for the main session and each helper, priced from `assets/prices.json`. Every command and paid request is logged to `~/.ui-demo-video/spend.jsonl`.
+- `examples/quick-ship`: a three-scene film, the shortest complete example.
+
 ### Changed
 - **Directed shots replace the reactive camera.** `shot: wide | medium | close` is the default; the camera moves only when cued and never rests on sliced text. `camera: "auto"` is now opt-in.
 - Intro and outro cards are drawn by the stage in the film's own theme (the system-font path is gone). Card layouts share one left edge, weights and contrast.

@@ -152,6 +152,7 @@ def cmd_generate(yes):
         mp3 = sting_path(n)[:-4] + ".src.mp3"
         with urllib.request.urlopen(req, timeout=120) as r:
             open(mp3, "wb").write(r.read())
+            __import__("spend").charge("elevenlabs", SFX_MODEL, 0, r.headers, "sound")
         # stings keep their tails: trim only the lead-in silence; level as the others
         level(mp3, sting_path(n), lv, sting_filter(n))  # the .src.mp3 stays as the paid-for original
         print("generated", n)

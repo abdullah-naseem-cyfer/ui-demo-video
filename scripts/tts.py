@@ -11,6 +11,8 @@ Keys are read from the environment (and the Windows user environment as a fallba
 """
 import base64, difflib, hashlib, json, os, re, subprocess, sys, time, urllib.error, urllib.request
 
+import spend
+
 UA = "ui-demo-video/1.0"
 PAUSE = re.compile(r"\s*\[pause(?:\s+(\d+(?:\.\d+)?))?\]\s*", re.I)
 TAG = re.compile(r"\s*\[(?!pause\b)[^\[\]\n]{1,80}\]", re.I)  # v3/v4 audio tags: "[warm]", "[laughs]"; never shown or captioned
@@ -40,8 +42,10 @@ def api_key(name):
     return k
 
 
-def _http(url, headers, data=None, ctype="application/json", timeout=180, what="TTS"):
-    """POST (or GET when data is None) with up to 3 retries on 429/5xx. Returns (body, content_type)."""
+def _http(url, headers, data=None, ctype="application/json", timeout=180, what="TTS", bill=None):
+    """POST (or GET when data is None) with up to 3 retries on 429/5xx. Returns (body, content_type).
+
+    bill=(provider, model, characters[, kind]) logs a paid request for the cost report."""
     if isinstance(data, (dict, list)):
         data = json.dumps(data).encode()
     hdrs = {**headers, "User-Agent": UA}
@@ -50,6 +54,8 @@ def _http(url, headers, data=None, ctype="application/json", timeout=180, what="
     for attempt in range(4):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, data=data, headers=hdrs), timeout=timeout) as r:
+                if bill:
+                    spend.charge(*bill[:3], r.headers, *bill[3:])
                 return r.read(), r.headers.get("Content-Type", "")
         except urllib.error.HTTPError as e:
             body = e.read()[:400].decode("utf-8", "replace")
@@ -83,6 +89,12 @@ def _voice_settings(v):
     return vs
 
 
+def _spoken_chars(text):
+    """Characters for the cost log, without <break> tags. ElevenLabs charges part of a tag (one scene, 2027-01: 2 tags cost
+    as much as 22 characters), so its own credit count is the exact figure and this one a little low."""
+    return len(re.sub(r"\s*<break[^>]*>\s*", " ", text))
+
+
 def _eleven_opts(v, prev_text, next_text):
     o = {"voice_settings": _voice_settings(v), "seed": v.get("seed", 4242)}
     if v.get("language"):
@@ -111,7 +123,7 @@ def _openrouter(text, v, prev_text, next_text):
         if v.get("instructions"):
             body["instructions"] = v["instructions"]  # unverified: assumed OpenRouter field for gpt-4o-mini-tts tone
     hdr = {"Authorization": "Bearer " + api_key("OPENROUTER_API_KEY"), "X-Title": UA}
-    raw, ct = _http("https://openrouter.ai/api/v1/audio/speech", hdr, body, what="OpenRouter TTS")
+    raw, ct = _http("https://openrouter.ai/api/v1/audio/speech", hdr, body, what="OpenRouter TTS", bill=("openrouter", model, _spoken_chars(text)))
     if "json" not in ct:
         return raw, ct or "audio/mpeg", None, None
     r = json.loads(raw)
@@ -126,7 +138,7 @@ def _elevenlabs(text, v, prev_text, next_text):
     model = v.get("model", "eleven_multilingual_v2").replace("elevenlabs/", "").replace("-", "_").replace("v2.5", "v2_5")
     body = {"text": text, "model_id": model, **_eleven_opts(v, prev_text, next_text)}
     raw, _ = _http(f"https://api.elevenlabs.io/v1/text-to-speech/{v['voice']}/with-timestamps?output_format=mp3_44100_128",
-                   {"xi-api-key": api_key("ELEVENLABS_API_KEY")}, body, what="ElevenLabs TTS")
+                   {"xi-api-key": api_key("ELEVENLABS_API_KEY")}, body, what="ElevenLabs TTS", bill=("elevenlabs", model, _spoken_chars(text)))
     r = json.loads(raw); a = r.get("alignment") or {}
     chars = list(zip(a.get("characters", []), a.get("character_start_times_seconds", []), a.get("character_end_times_seconds", [])))
     return base64.b64decode(r["audio_base64"]), "audio/mpeg", chars or None, None
@@ -136,7 +148,7 @@ def _deepgram(text, v, prev_text, next_text):
     # Verified: developers.deepgram.com/docs/tts-models and tts-media-output-settings. Audio only (no timings).
     q = f"model={v.get('voice') or v.get('model', 'aura-2-thalia-en')}&encoding=mp3&bit_rate=48000"
     raw, _ = _http("https://api.deepgram.com/v1/speak?" + q, {"Authorization": "Token " + api_key("DEEPGRAM_API_KEY")},
-                   {"text": text}, what="Deepgram TTS")
+                   {"text": text}, what="Deepgram TTS", bill=("deepgram", v.get("voice") or v.get("model", "aura-2-thalia-en"), len(text)))
     return raw, "audio/mpeg", None, None
 
 
@@ -148,7 +160,7 @@ def _openai(text, v, prev_text, next_text):
         body["instructions"] = v["instructions"]
     if v.get("speed") is not None:
         body["speed"] = v["speed"]
-    raw, _ = _http("https://api.openai.com/v1/audio/speech", {"Authorization": "Bearer " + api_key("OPENAI_API_KEY")}, body, what="OpenAI TTS")
+    raw, _ = _http("https://api.openai.com/v1/audio/speech", {"Authorization": "Bearer " + api_key("OPENAI_API_KEY")}, body, what="OpenAI TTS", bill=("openai", body["model"], len(text)))
     return raw, "audio/mpeg", None, None
 
 
@@ -239,7 +251,7 @@ def _deepgram_stt(path, v):
     # [{word,start,end,...}]. Shape from Deepgram's long-stable docs, not re-fetched this session.
     q = "model=nova-3&language=" + (v.get("language") or "en")
     raw, _ = _http("https://api.deepgram.com/v1/listen?" + q, {"Authorization": "Token " + api_key("DEEPGRAM_API_KEY")},
-                   open(path, "rb").read(), ctype="audio/mpeg", what="Deepgram STT")
+                   open(path, "rb").read(), ctype="audio/mpeg", what="Deepgram STT", bill=("deepgram", "nova-3", 0, "word timing"))
     alt = json.loads(raw)["results"]["channels"][0]["alternatives"][0]
     return [(w["word"], w["start"], w["end"]) for w in alt.get("words", [])]
 
@@ -475,6 +487,7 @@ def generate(cfg, work, ff, only=(), force=False):
         h = _hash(raw, cfg, sc.get("direction")); meta = os.path.join(work, "audio", sc["id"] + ".json")
         if not force and os.path.exists(meta) and json.load(open(meta, encoding="utf-8")).get("hash") == h:
             print(sc["id"], "unchanged, skipped"); continue
+        spend.RUN["scene"] = sc["id"]
         chunks = _flatten(raw, gap, cfg["voices"])
         parts, starts, ends, offset, keep = [], [], [], 0.0, set()
         for n, (v, text, after, sub) in enumerate(chunks):

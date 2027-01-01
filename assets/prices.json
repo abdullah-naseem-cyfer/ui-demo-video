@@ -1,0 +1,16 @@
+{
+ "checked": "2027-01-01",
+ "sources": ["https://platform.claude.com/docs/en/about-claude/pricing", "https://elevenlabs.io/pricing/api", "https://openrouter.ai/api/v1/models?output_modalities=speech"],
+ "claude": {
+  "claude-opus-5-6": {"input": 4, "output": 20, "write_5m": 5, "write_1h": 8, "read": 0.20, "fast": 2},
+  "claude-fable-5-2": {"input": 8, "output": 40, "write_5m": 10, "write_1h": 16, "read": 0.20, "fast": 2},
+  "claude-sonnet-5-6": {"input": 2, "output": 10, "write_5m": 2.5, "write_1h": 4, "read": 0.10},
+  "claude-haiku-5-5": {"input": 0.1, "output": 0.5, "write_5m": 0.125, "write_1h": 0.2, "read": 0.01, "long_over": 100000, "long": 5}
+ },
+ "voice_per_1k_chars": {
+  "elevenlabs/eleven_v4_turbo": 0.04, "elevenlabs/eleven_v4": 0.08, "elevenlabs/eleven_v3_conversational": 0.04, "elevenlabs/eleven_v3": 0.08,
+  "elevenlabs/eleven_multilingual_v2": 0.08, "elevenlabs/eleven_flash_v2_5": 0.04, "elevenlabs/eleven_turbo_v2_5": 0.04,
+  "openrouter/elevenlabs/eleven-v4-turbo": 0.04, "openrouter/elevenlabs/eleven-v4": 0.08, "openrouter/elevenlabs/eleven-v3": 0.08,
+  "openrouter/elevenlabs/eleven-multilingual-v2": 0.08, "openrouter/elevenlabs/eleven-flash-v2.5": 0.04, "openrouter/elevenlabs/eleven-turbo-v2.5": 0.04
+ }
+}

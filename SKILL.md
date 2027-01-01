@@ -37,6 +37,7 @@ Read reference files when a phase calls for them, not up front. Each is self-con
 
 ## Phase 0: Setup, keys, cost
 
+- **Start the clock first:** `python scripts/demo.py start <folder>/storyboard.json`, before planning; the file need not exist yet. Every later command logs its time and every paid voice request its characters, retakes included, for the cost report.
 - **Requirements:** Python 3.10+, `pip install playwright imageio-ffmpeg pillow`, then `python -m playwright install chromium`. ffmpeg ships with `imageio-ffmpeg`. `install.ps1` / `install.sh` do this for you, and `python scripts/selftest.py` is worth running once on a new machine; it confirms the toolchain before you spend an hour on a storyboard.
 - **Voice key:** the default provider is OpenRouter (`OPENROUTER_API_KEY`). ElevenLabs, Deepgram and OpenAI work too, each with its own environment variable; `references/voices.md` lists them. Check that the variable is set without printing it. Keys never go in the storyboard, the logs, a commit or your reply.
 - **No key yet?** Keep going. Everything up to and including the draft cut works without one, so the user can approve the plan and the motion while they sort out a key.
@@ -170,11 +171,13 @@ Fix the storyboard and re-record only the scenes that changed: `demo.py record s
 
 `demo.py join storyboard.json` writes the MP4 (chapter per scene), the SRT, and anything listed in `also_export`. Spot-check the final file at a few chapter boundaries: transitions, music level under the voice, the intro and outro.
 
+Then run `python scripts/demo.py report storyboard.json`: time, audio and Claude usage for this film, on a page in `.demo-work/<name>/`. Paste the picture it prints into your reply, in a code block, unchanged. It is for the maker, so never put it in the delivery folder. Details: `references/cost-report.md`.
+
 Report to the user:
 
 - Paths to the MP4, the SRT and each extra export, as `file://` links.
 - Length, format, and the chapter list with timestamps.
-- Voice provider and characters spent; source and licence of any music.
+- What it took, from the cost report: time worked, characters and dollars of audio, retakes, Claude tokens and their list-price value, and a link to the page. Source and licence of any music.
 - **That nobody has listened to it**, unless someone has. Name the moments worth a human ear.
 - **What isn't shown and why**: flows that weren't built, states you couldn't reach, data you hid. The user needs this before the client asks.
 - One or two useful next steps: a 45-second vertical cut, another language or accent, the user's own cloned voice, a GIF for the email.

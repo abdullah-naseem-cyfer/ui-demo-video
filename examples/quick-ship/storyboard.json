@@ -1,0 +1,178 @@
+{
+ "title": "Acme Orders: ship five orders in four clicks",
+ "output": "out/Quick-Ship.mp4",
+ "target": {
+  "file": "../acme-orders/app/index.html",
+  "start": "#/old",
+  "viewport": [
+   1104,
+   690
+  ],
+  "ready": "document.body.dataset.loaded === '1'",
+  "frame": "browser",
+  "url_label": "app.acme.com/orders"
+ },
+ "voices": {
+  "narrator": {
+   "voice": "XrExE9yKIg1WjnnlVkGX",
+   "provider": "elevenlabs",
+   "stability": 0.5,
+   "style": 0.1
+  }
+ },
+ "default_voice": "narrator",
+ "theme": {
+  "preset": "brand",
+  "accent": "#4f46e5",
+  "brand_dark": "#1e1b4b",
+  "bg1": "#3730a3",
+  "bg2": "#1e1b4b",
+  "bg3": "#0f0d2e",
+  "card": "#16133a"
+ },
+ "fps": 60,
+ "scale": 1,
+ "sync_lead_ms": 150,
+ "transition": "cut",
+ "hero": "hero",
+ "sfx": {
+  "click": true,
+  "transitions": false,
+  "logo": false
+ },
+ "outro": {
+  "title": "Made with ui-demo-video",
+  "subtitle": "One storyboard file. Recorded from the real app.",
+  "seconds": 3,
+  "transition": "dip"
+ },
+ "scenes": [
+  {
+   "id": "new",
+   "title": "Ship them together",
+   "say": "Five orders are ready. Filter to Ready to ship, [pause 0.4] tick the box at the top to select them all, [pause 0.4] and press Mark shipped.",
+   "setup": [
+    {
+     "go": "#/new"
+    },
+    {
+     "show": "app"
+    },
+    {
+     "cursor": [
+      700,
+      420
+     ]
+    },
+    {
+     "counter": "Clicks"
+    }
+   ],
+   "cues": [
+    [
+     "Filter to Ready",
+     {
+      "moveclick": "has:Ready to ship"
+     }
+    ],
+    [
+     "tick the box",
+     [
+      {
+       "moveclick": "label:Select all"
+      }
+     ]
+    ],
+    [
+     "press Mark shipped",
+     [
+      {
+       "moveclick": "css:#bulk .go"
+      },
+      {
+       "shot": "medium",
+       "on": "css:.modal",
+       "ms": 800,
+       "lead": 0,
+       "after": 100
+      }
+     ]
+    ]
+   ],
+   "tail": 0.6
+  },
+  {
+   "id": "hero",
+   "title": "All five, at once",
+   "continue": true,
+   "say": "One confirm, and all five go out together, each with an email to the customer.",
+   "cues": [
+    [
+     0.0,
+     [
+      {
+       "moveclick": "css:.modal .btn.primary",
+       "lead": 0
+      },
+      {
+       "shot": "wide",
+       "cut": true,
+       "lead": -515
+      }
+     ]
+    ]
+   ],
+   "tail": 0.8
+  },
+  {
+   "id": "payoff",
+   "title": "The result",
+   "say": "Four clicks, and the morning's orders are on their way.",
+   "setup": [
+    {
+     "counter": null
+    },
+    {
+     "tag": null
+    },
+    {
+     "card": {
+      "layout": "stats",
+      "title": "Shipping five orders",
+      "stats": [
+       [
+        "4",
+        "clicks"
+       ],
+       [
+        "1",
+        "screen"
+       ]
+      ]
+     }
+    }
+   ],
+   "cues": [
+    [
+     "Four clicks",
+     {
+      "reveal": "stat:0"
+     }
+    ],
+    [
+     "on their way",
+     {
+      "reveal": "stat:1"
+     }
+    ]
+   ],
+   "tail": 1.2
+  }
+ ],
+ "captions_at": "top",
+ "display": {
+  "Four": "4",
+  "five": "5",
+  "Five": "5"
+ }
+}

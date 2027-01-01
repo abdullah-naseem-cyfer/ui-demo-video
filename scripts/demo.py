@@ -1,5 +1,6 @@
 """ui-demo-video: narrated, captioned product demo videos of any web UI, driven from one storyboard JSON.
 
+  python demo.py start  <storyboard.json>        mark the start of a film for its cost report (before planning)
   python demo.py init   <folder>                 copy the example storyboard into <folder>
   python demo.py voices                          list voices with accents (needs ELEVENLABS_API_KEY)
   python demo.py cost   <storyboard.json>        characters to be spoken, per voice
@@ -14,12 +15,13 @@
   python demo.py join   <storyboard.json>        final MP4 with fades, chapters and an SRT file
   python demo.py login  <storyboard.json> --until <url-part>   log in by hand once, save the session for recording
   python demo.py all    <storyboard.json>        voice + record + join
+  python demo.py report <storyboard.json>        what the film took: time, audio and Claude usage, as a page
 """
 import base64, json, mimetypes, os, re, shutil, subprocess, sys, time, urllib.parse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-import tts  # noqa: E402
+import spend, tts  # noqa: E402
 from safepath import asset_path, contained  # noqa: E402
 
 FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
@@ -896,6 +898,8 @@ def main(argv):
         print("Created", f); return
     if len(argv) < 3:
         raise SystemExit(__doc__)
+    if cmd in ("start", "report"):
+        return getattr(spend, cmd)(argv[2])
     cfg = load(argv[2])
     rest, flags, pos = argv[3:], [], []
     for n, a in enumerate(rest):
@@ -937,4 +941,8 @@ def main(argv):
 
 
 if __name__ == "__main__":
-    main(sys.argv)
+    if len(sys.argv) > 2 and sys.argv[1] in spend.STEPS:
+        with spend.timed(sys.argv[2], sys.argv[1]):
+            main(sys.argv)
+    else:
+        main(sys.argv)

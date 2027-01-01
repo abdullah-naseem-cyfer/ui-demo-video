@@ -105,6 +105,7 @@ python $S/demo.py voice  my-demo/storyboard.json          # narration (cached pe
 python $S/demo.py record my-demo/storyboard.json          # record in sync with the voice
 python $S/demo.py sheet  my-demo/storyboard.json          # contact sheets for review
 python $S/demo.py join   my-demo/storyboard.json          # final MP4, SRT, extra exports
+python $S/demo.py report my-demo/storyboard.json          # time, audio and Claude usage for this film
 ```
 
 ## A storyboard at a glance
@@ -138,6 +139,7 @@ The full format and every action are documented in [`references/storyboard.md`](
 |---|---|
 | [`examples/showcase`](examples/showcase) | Every feature in one 1:40 video: brand theme, title and stats cards, a before/after flow diagram, a diagram linked to the live UI, browser frame with auto camera, callouts, circle, box, spotlight, blur, two voices, transitions, intro and outro, music, sound effects, and a 9:16 cut. |
 | [`examples/how-it-works`](examples/how-it-works) | A 2:45 technical explainer: architecture, retry flow and idempotency diagrams built step by step with the voice, a second voice, then the same flow live in the app (sample data) |
+| [`examples/quick-ship`](examples/quick-ship) | The shortest complete example: three scenes, about 20 seconds, one voice, 248 characters. |
 | [`examples/acme-orders`](examples/acme-orders) | A focused 70-second redesign demo. The sample app it records lives here too (a "today" screen and a redesign). |
 
 Re-render the showcase with `python scripts/demo.py all examples/showcase/storyboard.json` (it needs a voice key; outputs go to `examples/showcase/out/`).
