@@ -13,6 +13,7 @@ Rules and fixes: references/qc.md.
 """
 import math, json, os, re, shutil, subprocess, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import spend  # noqa: E402
 from safepath import asset_path  # noqa: E402
 SCENE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_-]{0,63}")
 KNOWN_SPECIAL = {"_intro", "_outro", "_credits"}
@@ -768,4 +769,8 @@ def selftest():
 
 
 if __name__ == "__main__":
-    selftest() if sys.argv[1:] == ["--selftest"] else main()
+    if sys.argv[1:] == ["--selftest"] or len(sys.argv) < 2:
+        selftest() if len(sys.argv) > 1 else main()
+    else:
+        with spend.timed(sys.argv[1], "review"):
+            main()
