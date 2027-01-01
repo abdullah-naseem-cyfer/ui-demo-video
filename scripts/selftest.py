@@ -12,6 +12,9 @@ DEMO = os.path.join(HERE, "demo.py")
 FF = __import__("imageio_ffmpeg").get_ffmpeg_exe()
 os.environ["UI_DEMO_LEDGER"] = os.path.join(tempfile.gettempdir(), f"ui-demo-ledger-{os.getpid()}.jsonl")  # keep test runs out of the real cost log
 
+if hasattr(sys.stdout, "reconfigure"):
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # the report draws with characters cp1252 lacks
+
 
 def run(*args):
     t = time.time()
@@ -223,7 +226,7 @@ def main(argv):
     p = subprocess.run([sys.executable, os.path.join(HERE, "spend.py"), "--selftest"], capture_output=True, text=True)
     ok("cost maths, retakes, time and helpers", p.returncode == 0, (p.stderr or p.stdout).strip()[-120:])
     rc, out, t = run("report", sb); logs.append(out)
-    ok("report: every step logged, page written", rc == 0 and "TOTAL" in out and os.path.exists(os.path.join(work, "cost-report.html")), out.strip().splitlines()[-1][:120])
+    ok("report: every step logged, page written", rc == 0 and "ui-demo-video ─" in out and "Full report:" in out and os.path.exists(os.path.join(work, "cost-report.html")), out.strip().splitlines()[-1][:120])
     if os.path.exists(os.environ["UI_DEMO_LEDGER"]):
         os.remove(os.environ["UI_DEMO_LEDGER"])
 
